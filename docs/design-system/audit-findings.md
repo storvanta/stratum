@@ -157,7 +157,7 @@
 - `.ai/rules/branding.md:25-33` — Flat ladder-style visuals; no skeuomorphism/3D/stock photos; Instrument Sans (400/500/600/700) via Bunny; no new typeface.
 - `.ai/rules/branding.md:34-42` — Logo/favicon assets are reused, never redrawn (`public/` favicons + `resources/views/components/app-logo-icon.blade.php`); `site/public/*` copies stay byte-identical to app copies.
 - `.ai/rules/branding.md:48-55` — Recurring brand idioms get class-level pest guards; when a branded surface changes, update its guard in the same task.
-- `.ai/rules/brand.md:1-5` — Before touching UI colors/brand markup/favicon/copy, read `docs/storvanta-site-identity.md`; `docs/ui-foundations.md` owns in-app badge/component idioms (Flux default + status accent pattern, dark variants).
+- `.ai/rules/brand.md:1-5` — Before touching UI colors/brand markup/favicon/copy, read `docs/storvanta-site-identity.md`; `docs/ui-foundations.md` owns in-app badge/component idioms (Flux default + status accent pattern, dark variants). (superseded 2026-12-19: storvanta-site-identity.md folded into docs/design-system/brand-identity.md (task-1299))
 
 **Pest tests pinning brand/UI idioms (file + what it asserts):**
 - `tests/Feature/BrandAssetsTest.php:10-21` — `x-app-logo-icon` renders `text-recovery-teal` and does not contain starter-kit SVG path (`M17.2 5.633`).
@@ -203,7 +203,7 @@ Classification: **VERIFIED** = claim matches implementation evidence; **OUTDATED
 - VERIFIED — `.ai/rules/branding.md:50-55` recurring idiom class-level pest guards matches existing guards (`tests/Feature/Onboarding/WelcomeTourLinksTest.php:5-50`, `tests/Feature/Pages/DashboardServerListTest.php:141-152`, `tests/Feature/ServersIndexTest.php:58-68`).
 
 ### .ai/rules/brand.md
-- VERIFIED — `.ai/rules/brand.md:1-3` points to `docs/storvanta-site-identity.md` for brand decisions and `docs/ui-foundations.md` for in-app badge/component idioms; both docs exist (`docs/storvanta-site-identity.md:1`, `docs/ui-foundations.md:1`) and are referenced by in-app components/tests (`resources/views/components/app-logo-icon.blade.php:1`, `tests/Feature/BrandAssetsTest.php:10`).
+- VERIFIED — `.ai/rules/brand.md:1-3` points to `docs/storvanta-site-identity.md` for brand decisions and `docs/ui-foundations.md` for in-app badge/component idioms; both docs exist (`docs/storvanta-site-identity.md:1`, `docs/ui-foundations.md:1`) and are referenced by in-app components/tests (`resources/views/components/app-logo-icon.blade.php:1`, `tests/Feature/BrandAssetsTest.php:10`). (superseded 2026-12-19: storvanta-site-identity.md folded into docs/design-system/brand-identity.md (task-1299))
 - VERIFIED — `.ai/rules/brand.md:3` badge/component idiom guidance is reflected by shared status components using Flux/status-accent patterns (`resources/views/components/storage-type.blade.php:1-15`, `resources/views/components/stale-badge.blade.php:1-19`, `resources/views/components/row-action.blade.php:1-4`).
 - UNKNOWN — `.ai/rules/brand.md:3` "Flux default, status accent only" is a guidance claim; compliance is partial by inspection but not mechanically enforced by a dedicated test across all badges/components (`tests/Feature/BrandAssetsTest.php:37-52` covers accent tokens only).
 

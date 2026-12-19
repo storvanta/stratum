@@ -18,8 +18,7 @@ value; this file only declares the font families and maps styles to tokens and u
   it is not a new face.
 - **`--font-mono` — system mono stack** for code, terminal output, and technical values.
   Full fallback chain: `ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas,
-  'Liberation Mono', 'Courier New', monospace`. Source: the settled "system mono stack"
-  decision in `docs/storvanta-site-identity.md` §4/§8 and the technical-value convention in
+  'Liberation Mono', 'Courier New', monospace`. Source: the settled Stage-A system mono stack decision (monospace for code and technical values, no mono webfont/dependency; see `brand-identity.md` §5) and the technical-value convention in
   `docs/ui-foundations.md`; Tailwind v4's default mono stack supplies the chain, so no mono
   webfont or dependency is added.
 - No third face, no separate display font, and no docs-site font swap as a side effect.

@@ -11,7 +11,7 @@ product's actual IP, namely the six frozen spec docs (`architecture.md`, `classi
 | [`verification-model.md`](./verification-model.md) | Recovery Score formula, staleness cap, unknown-data penalty, Proxmox restore-safety check | Verified restore, `RecoveryScoreCalculator`, `DiskLayoutAdvisory` scoring, anything touching `VerificationRun` |
 | [`roadmap.md`](./roadmap.md) | Phase-by-phase build order, deliberately-deferred backlog, pricing/GTM | Deciding what to build next, or whether something (agent, RBAC, K8s, live Proxmox API) is in scope yet |
 | [`ui-foundations.md`](./ui-foundations.md) | Component library choice (Flux), color/enum badge conventions, layout patterns, reusable domain components | Any Livewire component, any screen/view, any UI-related checklist item in any phase |
-| [`storvanta-site-identity.md`](./storvanta-site-identity.md) | Brand identity: palette, logo, voice, product tokens — NON-FROZEN, marketing-facing | any UI/theme/brand-color work or website/doc-site work |
+| [`design-system/`](./design-system/README.md) | Stage-A design system (brand identity, tokens, typography, components, layouts, patterns) — proposal, NON-FROZEN | any UI/theme/brand-color/copy work or docs-site surface work |
 | [`storvanta-website-copy.md`](./storvanta-website-copy.md) | Launch-scoped website copy — not identity, not spec | any guest-facing landing/site copy work |
 | [`reference/models-and-relations.md`](./reference/models-and-relations.md) | Model-layer reference: 28 models + 1 concern trait, 32 enums with exact cases, every migration-level FK with ON DELETE, CHECK-constrained columns, lifecycle state machines, invariants with file:line enforcers, open spec drift | Models, migrations, enums, policies, FK/plan/restore behavior |
 

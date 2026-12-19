@@ -6,5 +6,5 @@ paths:
 ---
 
 Before touching UI colors, brand markup, favicon, or user-facing copy, read
-docs/storvanta-site-identity.md for tokens, palette rules, and voice. The
+docs/design-system/brand-identity.md for tokens, palette rules, and voice. The
 ui-foundations.md doc owns in-application badges/components.
