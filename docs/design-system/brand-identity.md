@@ -20,7 +20,7 @@ Storvanta is a storage-intelligence and verified backup recovery product for Doc
 
 ### Design philosophy and visual principles
 
-- **Sophistication from typography, proportions, and consistency — not decoration.** Instrument Sans (400/500/600, already wired via Bunny/Vite per audit §1; 700 reserved for brand/wordmark emphasis, see §5 Voice and copy) provides hierarchy through weight, size, and spacing. Layout uses clear proportions, generous but purposeful whitespace, and consistent radii/elevation.
+- **Sophistication from typography, proportions, and consistency — not decoration.** Instrument Sans (400/500/600, already wired via Bunny/Vite per audit §1; 700 reserved for brand/wordmark emphasis, see §4 Voice and copy) provides hierarchy through weight, size, and spacing. Layout uses clear proportions, generous but purposeful whitespace, and consistent radii/elevation.
 - **One coherent system across phases.** Reuse Flux primitives and the shared components/conventions already audited (`x-table-scroll`, `x-row-action`, `x-stat-card`, `x-recovery-score-card`, status-badge mappings; audit §3). Extend by convention, not by one-off invention.
 - **Semantic clarity.** Color, icon, and label together communicate meaning. Domain distinctions the UI must express (audit §6) drive visual distinction.
 - **Calm density.** Infrastructure data can be dense; group it, label it, and align it. Density is acceptable when structured; emptiness is not a substitute for clarity.
@@ -216,7 +216,7 @@ These are different checks and must never collapse into one "verified" badge/sta
 - **`tier` and `data_nature` are visually distinct concepts.** Never merge them; never use one shared color or one shared "UNKNOWN" for both axes.
 - **Confidence is secondary metadata.** Display it near `tier`; never style it as a control and never branch behavior on the percentage (audit §6.4).
 
-## 5. Voice and copy
+## 4. Voice and copy
 
 ### Brand voice
 
@@ -263,7 +263,7 @@ The VitePress docs theme (`site/.vitepress/theme/custom.css`) carries the same A
 
 Color tokens, palette, and product-token mappings live in §3 and `design-tokens.md` §1 (the single source of truth); typography lives in `typography.md`.
 
-## 6. Site homepage direction (annex)
+## 5. Site homepage direction (annex)
 
 *Direction only — no `site/` file changes. This section states how the identity extends to the VitePress landing page; implementation is a separate task.*
 
