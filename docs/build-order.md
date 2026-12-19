@@ -1327,3 +1327,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-19 task-1303 Stage B shell 1/3: emit the semantic token aliases in resources/css/app.css
 - 2026-12-19 task-1304 Stage B shell 2/3: apply the token standards to the application shell (sidebar, top-bar, app layout)
 - 2026-12-19 task-1305 Stage B shell 3/3: shell visual QA capture + layouts quote rider
+- 2026-12-19 task-1306 Correct the Stage-A audit's phantom citations to real repo evidence
