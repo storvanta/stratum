@@ -11,6 +11,15 @@
  * The brand ladder is intentionally flat: brand-1/2/3 are identical so no
  * invented shades appear. Hover feedback rides VitePress's own component
  * transitions rather than a different shade.
+ *
+ * Homepage treatment (annex §5): the hero is flat (no halo), the six
+ * VPFeature cards use a light/Mist surface with a restrained radius, and all
+ * sizing/spacing stays restrained. Verified hooks in VitePress 1.6.4:
+ *   VPHero.vue  -> .VPHero, .main, .name, .text, .tagline, .actions, .image-bg
+ *                  --vp-home-hero-image-background-image / -filter
+ *   VPFeature.vue / VPFeatures.vue -> .VPFeature, .VPFeatures, .box, .icon
+ *   vp-doc.css  -> .vp-doc h2, .vp-doc p
+ *   vars.css    -> --vp-c-divider, --vp-c-text-2, --vp-home-hero-* variables
  */
 :root {
   --vp-c-brand: #2563eb;
@@ -32,3 +41,118 @@ html.dark {
   --vp-font-family-base: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
+/* --- Flat hero: VitePress's image-bg hook draws the gradient halo. -------- */
+:root {
+  --vp-home-hero-image-background-image: none;
+  --vp-home-hero-image-filter: none;
+}
+
+.VPHero {
+  padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 64px);
+  padding-bottom: 64px;
+}
+
+@media (min-width: 640px) {
+  .VPHero.VPHero {
+    padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 80px);
+    padding-bottom: 64px;
+  }
+}
+
+@media (min-width: 960px) {
+  .VPHero.VPHero {
+    padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 96px);
+    padding-bottom: 96px;
+  }
+}
+
+.VPHero .main {
+  max-width: 528px;
+}
+
+/* Restrained hero scale: prominent, never marketing-loud. */
+.VPHero .name,
+.VPHero .text {
+  max-width: 100%;
+  line-height: 40px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 640px) {
+  .VPHero .name,
+  .VPHero .text {
+    line-height: 48px;
+    font-size: 40px;
+  }
+}
+
+@media (min-width: 960px) {
+  .VPHero .name,
+  .VPHero .text {
+    line-height: 52px;
+    font-size: 44px;
+  }
+}
+
+.VPHero .tagline.tagline {
+  padding-top: 12px;
+  max-width: 100%;
+  line-height: 28px;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+@media (min-width: 960px) {
+  .VPHero .tagline.tagline {
+    line-height: 30px;
+    font-size: 18px;
+  }
+}
+
+.VPHero .actions.actions {
+  padding-top: 28px;
+}
+
+@media (min-width: 640px) {
+  .VPHero .actions.actions {
+    padding-top: 32px;
+  }
+}
+
+/* --- Flat feature cards: Mist border, neutral surface, restrained radius. - */
+:root {
+  --docs-feature-surface: #ffffff;
+  --docs-feature-border: #dce4ee;
+}
+
+html.dark {
+  --docs-feature-surface: #14243a;
+  --docs-feature-border: #2a3b52;
+}
+
+.VPFeatures .VPFeature.VPFeature {
+  border-color: var(--docs-feature-border);
+  border-radius: 8px;
+  background-color: var(--docs-feature-surface);
+  box-shadow: none;
+}
+
+/* No colored icon blobs; VitePress's own hover transition is left intact. */
+.VPFeatures .VPFeature .icon.icon {
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--vp-c-text-2);
+}
+
+/* Restrained body hierarchy, still Instrument Sans via the base token. */
+.vp-doc h2 {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.vp-doc p {
+  font-size: 16px;
+  line-height: 28px;
+}
