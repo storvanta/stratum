@@ -1325,3 +1325,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-19 task-1301 Screenshot capture tooling (playwright, dev-only) + baseline homepage shots
 - 2026-12-19 task-1302 Homepage restyle per the brand annex + after-shots
 - 2026-12-19 task-1303 Stage B shell 1/3: emit the semantic token aliases in resources/css/app.css
+- 2026-12-19 task-1304 Stage B shell 2/3: apply the token standards to the application shell (sidebar, top-bar, app layout)

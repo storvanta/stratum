@@ -5,9 +5,9 @@
     @include('partials.head')
 </head>
 
-<body class="min-h-screen bg-white dark:bg-midnight-navy">
+<body class="min-h-screen bg-surface-secondary">
     <div class="flex min-h-screen">
-    <flux:sidebar sticky collapsible="mobile" class="border-e border-mist bg-cloud-gray dark:bg-midnight-navy print:hidden">
+    <flux:sidebar sticky collapsible="mobile" class="border-e border-mist bg-surface-secondary print:hidden">
         <flux:sidebar.header>
             <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
             <flux:sidebar.collapse class="lg:hidden" />
@@ -70,7 +70,7 @@
         </div>
     </flux:sidebar>
 
-        <div class="flex min-h-0 flex-1 flex-col bg-white dark:bg-midnight-navy">
+        <div class="flex min-h-0 flex-1 flex-col bg-surface-secondary">
             <x-top-bar />
 
             {{ $slot }}

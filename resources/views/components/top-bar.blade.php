@@ -1,4 +1,4 @@
-<div data-test="top-bar" class="flex items-center gap-3 border-b border-zinc-200 bg-white px-4 py-2 dark:border-zinc-700 dark:bg-midnight-navy [grid-area:header] print:hidden">
+<div data-test="top-bar" class="flex items-center gap-3 border-b border-border bg-surface-secondary px-4 py-2 [grid-area:header] print:hidden">
     <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
     @php
@@ -8,9 +8,9 @@
     <flux:breadcrumbs class="min-w-0 [&>*]:min-w-0 [&>*>a]:min-w-0 [&>*>a]:truncate [&>*>div]:min-w-0 [&>*>div]:truncate">
         @foreach ($crumbs as $crumb)
             @if ($crumb->url)
-                <flux:breadcrumbs.item :href="$crumb->url" wire:navigate>{{ $crumb->label }}</flux:breadcrumbs.item>
+                <flux:breadcrumbs.item :href="$crumb->url" wire:navigate text-text-muted>{{ $crumb->label }}</flux:breadcrumbs.item>
             @else
-                <flux:breadcrumbs.item aria-current="page">{{ $crumb->label }}</flux:breadcrumbs.item>
+                <flux:breadcrumbs.item aria-current="page" text-text-primary>{{ $crumb->label }}</flux:breadcrumbs.item>
             @endif
         @endforeach
     </flux:breadcrumbs>

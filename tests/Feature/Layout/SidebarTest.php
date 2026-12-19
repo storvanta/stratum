@@ -13,7 +13,7 @@ test('sidebar element has opaque dark background on mobile overlay', function ()
     $response->assertOk();
 
     // Extract the <ui-sidebar ...> tag's class attribute region to scope assertions
-    // to the sidebar element only (the body tag also carries dark:bg-midnight-navy).
+    // to the sidebar element only (the body tag also carries bg-surface-secondary).
     // The Flux <flux:sidebar> component renders as <ui-sidebar> in the HTML.
     // Note: we must match <ui-sidebar followed by space or >, not <ui-sidebar-toggle>
     $html = $response->getContent();
@@ -24,11 +24,11 @@ test('sidebar element has opaque dark background on mobile overlay', function ()
     $this->assertNotEmpty($matches, 'ui-sidebar element with class attribute not found in response');
     $sidebarClassAttr = $matches[1];
 
-    // Assert the sidebar element's class attribute contains dark:bg-midnight-navy
+    // Assert the sidebar element's class attribute contains bg-surface-secondary
     $this->assertStringContainsString(
-        'dark:bg-midnight-navy',
+        'bg-surface-secondary',
         $sidebarClassAttr,
-        'Sidebar element class attribute should contain dark:bg-midnight-navy'
+        'Sidebar element class attribute should contain bg-surface-secondary'
     );
 
     // Assert the sidebar element's class attribute does NOT contain the veil class
