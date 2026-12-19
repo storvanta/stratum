@@ -7,7 +7,7 @@
 - **Primary structure:** Overview (stats/health, recent activity, attention needed). Use the `layouts.md` §3 "Overview pages" pattern inside the app shell.
 - **Components used:** Page header (`type-h1` title + short description), `x-stat-card` grid, `flux:badge`, `x-storage-size`, `flux:link`/`flux:icon`, `flux:heading`/`flux:subheading`, `x-empty-state` (shared) for the classifications-empty case, `livewire:pages::onboarding.welcome-tour` mount point.
 - **Domain displays carried:** Storage savings/coverage metrics (`x-storage-size`, tabular numeric); classification coverage counts (reference `data_nature`/`tier` concepts only as aggregate counts — when shown as badges they stay separate axes, label+icon, never merged); backup/verification/restore status badges (semantic color + label + icon). No Recovery Score band is rendered here beyond status linkage.
-- **Key Stage-B improvements:** Replace the ad-hoc "No classifications yet" muted text with the shared `x-empty-state` (audit §3 eliminate). Keep stat-card threshold colors on semantic tokens. Ensure every status/coverage indicator is label+icon (not color alone) and keep interactive links on Access Blue.
+- **Key Stage-B improvements:** Implemented — classifications empty case uses the shared `x-empty-state`, stat-card threshold colors run on semantic tokens, every status/coverage indicator is label+icon, interactive links are Access Blue.
 
 ### Servers index
 
