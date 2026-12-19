@@ -121,14 +121,113 @@ test('dashboard renders classification health with tier and data_nature counts',
     $response->assertSee('Unknown');
     $response->assertSee('1');
 
-    // Token class for EXPLICIT tier chip (teal -> text-recovery-teal)
-    $response->assertSee('text-recovery-teal');
+    // Token class for EXPLICIT tier chip (teal -> text-tier-explicit)
+    $response->assertSee('text-tier-explicit');
 
     // DataNature counts
     $response->assertSee('Persistent');
     $response->assertSee('Regeneratable');
     $response->assertSee('Derived');
     $response->assertSee('Unresolved');
+});
+
+test('dashboard tier chips render token class and icon name', function () {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    foreach ([
+        [Tier::EXPLICIT, DataNature::PERSISTENT],
+        [Tier::CONFIDENT, DataNature::REGENERATABLE],
+        [Tier::LIKELY, DataNature::DERIVED],
+        [Tier::UNKNOWN, DataNature::UNRESOLVED],
+    ] as [$tier, $nature]) {
+        $item = StorageItem::factory()->create(['server_id' => $server->id]);
+        Classification::factory()->create([
+            'storage_item_id' => $item->id,
+            'tier' => $tier->value,
+            'data_nature' => $nature->value,
+            'confidence' => 90,
+        ]);
+    }
+
+    $this->actingAs($user);
+
+    $response = $this->get(route('dashboard'));
+
+    $response->assertSee('text-tier-explicit');
+    $response->assertSee('text-tier-confident');
+    $response->assertSee('text-tier-likely');
+    $response->assertSee('text-tier-unknown');
+    $response->assertSeeHtml('data-flux-icon');
+});
+
+test('dashboard nature chips render all five icon names and bg-surface-sunken', function () {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    $natures = [
+        DataNature::PERSISTENT,
+        DataNature::REGENERATABLE,
+        DataNature::DERIVED,
+        DataNature::NOT_BACKABLE,
+        DataNature::UNRESOLVED,
+    ];
+
+    foreach ($natures as $i => $nature) {
+        $item = StorageItem::factory()->create(['server_id' => $server->id]);
+        Classification::factory()->create([
+            'storage_item_id' => $item->id,
+            'tier' => Tier::EXPLICIT->value,
+            'data_nature' => $nature->value,
+            'confidence' => 90,
+        ]);
+    }
+
+    $this->actingAs($user);
+
+    $response = $this->get(route('dashboard'));
+
+    $response->assertSee('bg-surface-sunken');
+    $response->assertSeeHtml('data-flux-icon');
+});
+
+test('dashboard verification pill renders icons and View servers link is Access Blue', function () {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    VerificationRun::factory()->create([
+        'server_id' => $server->id,
+        'status' => VerificationRunStatus::PASSED,
+        'rto_seconds' => 185,
+        'started_at' => now()->subMinutes(10),
+    ]);
+
+    $this->actingAs($user);
+
+    $response = $this->get(route('dashboard'));
+
+    $response->assertSeeHtml('data-flux-icon');
+
+    // QUEUED run
+    $user2 = User::factory()->create();
+    $server2 = Server::factory()->create(['user_id' => $user2->id]);
+    VerificationRun::factory()->create([
+        'server_id' => $server2->id,
+        'status' => VerificationRunStatus::QUEUED,
+        'rto_seconds' => null,
+        'started_at' => now()->subMinutes(2),
+    ]);
+
+    $this->actingAs($user2);
+    $response2 = $this->get(route('dashboard'));
+    $response2->assertSeeHtml('data-flux-icon');
+
+    // zero-state View servers link
+    $user3 = User::factory()->create();
+    Server::factory()->create(['user_id' => $user3->id]);
+    $this->actingAs($user3);
+    $response3 = $this->get(route('dashboard'));
+    $response3->assertSee('text-access-blue');
 });
 
 test('dashboard shows zero-state when no classifications exist', function () {

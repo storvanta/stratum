@@ -245,7 +245,7 @@ new #[Title('Dashboard')] class extends Component {
         <x-backup-savings-card :savings="$this->aggregateBackupSavings" />
     </div>
 
-    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <a href="{{ route('servers.index') }}" class="block">
             <x-stat-card title="Servers" description="Total server count" value="{{ $this->serverCount }}" />
         </a>
@@ -267,6 +267,7 @@ new #[Title('Dashboard')] class extends Component {
                 @if ($this->lastVerification)
                     <div class="mt-2 flex items-center gap-2">
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-transparent {{ \App\Support\BadgeColors::classFor($this->lastVerification->status->badgeColor()) }}">
+                            <flux:icon :name="$this->lastVerification->status->icon()" variant="mini" class="size-3.5 shrink-0" aria-hidden="true" />
                             {{ $this->lastVerification->status->label() }}
                         </span>
                         @if ($this->lastVerification->rto_seconds !== null)
@@ -275,15 +276,15 @@ new #[Title('Dashboard')] class extends Component {
                                 $seconds = $this->lastVerification->rto_seconds % 60;
                                 $rtoFormatted = $minutes . 'm' . str_pad($seconds, 2, '0', STR_PAD_LEFT) . 's';
                             @endphp
-                            <span class="text-xs font-mono text-zinc-600 dark:text-zinc-400">{{ $rtoFormatted }}</span>
+                            <span class="text-xs font-mono text-text-secondary">{{ $rtoFormatted }}</span>
                         @endif
                     </div>
-                    <div class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div class="mt-1 text-xs text-text-muted">
                         {{ $this->lastVerification->started_at->diffForHumans() }}
                     </div>
                 @else
-                    <div class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                        <a href="{{ route('servers.index') }}" class="underline hover:no-underline">{{ __('View servers') }}</a>
+                    <div class="mt-2 text-xs text-text-muted">
+                        <a href="{{ route('servers.index') }}" class="text-access-blue underline hover:no-underline">{{ __('View servers') }}</a>
                     </div>
                 @endif
             </x-stat-card>
@@ -298,17 +299,19 @@ new #[Title('Dashboard')] class extends Component {
                         @foreach (['explicit', 'confident', 'likely', 'unknown'] as $tierValue)
                             <?php $tier = \App\Enums\Tier::tryFrom($tierValue); ?>
                             @if ($tier)
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-transparent {{ \App\Support\BadgeColors::classFor($tier->badgeColor()) }}">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-transparent {{ $tier->tokenClass() }}">
+                                    <flux:icon :name="$tier->icon()" variant="mini" class="size-3.5 shrink-0" aria-hidden="true" />
                                     {{ $tier->label() }}: {{ $this->classificationSummary['tier_counts'][$tier->value] }}
                                 </span>
                             @endif
                         @endforeach
                     </div>
-                    <div class="flex flex-wrap gap-1.5 text-xs text-zinc-600 dark:text-zinc-400" role="group" aria-label="Data nature counts">
+                    <div class="flex flex-wrap gap-1.5 text-xs text-text-secondary" role="group" aria-label="Data nature counts">
                         @foreach (['persistent', 'regeneratable', 'derived', 'not_backable', 'unresolved'] as $natureValue)
                             <?php $nature = \App\Enums\DataNature::tryFrom($natureValue); ?>
                             @if ($nature)
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-sunken">
+                                    <flux:icon :name="$nature->icon()" variant="mini" class="size-3.5 shrink-0" aria-hidden="true" />
                                     {{ $nature->label() }}: {{ $this->classificationSummary['data_nature_counts'][$nature->value] }}
                                 </span>
                             @endif

@@ -31,4 +31,15 @@ enum VerificationRunStatus: string
             self::CANCELED => 'amber',
         };
     }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::PASSED => 'check-circle',
+            self::FAILED => 'x-circle',
+            self::QUEUED => 'clock',
+            self::CANCELED => 'clock',
+            self::RUNNING => 'arrow-path',
+        };
+    }
 }

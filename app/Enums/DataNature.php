@@ -31,4 +31,15 @@ enum DataNature: string
             self::UNRESOLVED => 'red',
         };
     }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::PERSISTENT => 'archive-box',
+            self::REGENERATABLE => 'arrow-path',
+            self::DERIVED => 'cube-transparent',
+            self::NOT_BACKABLE => 'minus-circle',
+            self::UNRESOLVED => 'exclamation-circle',
+        };
+    }
 }

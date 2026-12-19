@@ -1330,3 +1330,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-19 task-1306 Correct the Stage-A audit's phantom citations to real repo evidence
 - 2026-12-19 task-1307 Dashboard 1/4: shared x-empty-state component + dashboard 'No classifications yet' adoption
 - 2026-12-19 task-1308 Dashboard 2/4: tokenize x-stat-card threshold colors, surface, and value type
+- 2026-12-19 task-1309 Dashboard 3/4: dashboard body - label+icon chips, tier tokens, semantic text, Access Blue link, md grid

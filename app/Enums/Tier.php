@@ -28,4 +28,24 @@ enum Tier: string
             self::UNKNOWN => 'red',
         };
     }
+
+    public function tokenClass(): string
+    {
+        return match ($this) {
+            self::EXPLICIT => 'text-tier-explicit',
+            self::CONFIDENT => 'text-tier-confident',
+            self::LIKELY => 'text-tier-likely',
+            self::UNKNOWN => 'text-tier-unknown',
+        };
+    }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::EXPLICIT => 'check-badge',
+            self::CONFIDENT => 'check-circle',
+            self::LIKELY => 'question-mark-circle',
+            self::UNKNOWN => 'exclamation-triangle',
+        };
+    }
 }
