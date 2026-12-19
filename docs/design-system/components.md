@@ -556,7 +556,7 @@ Component reference for the Storvanta app. Grounded in `audit-findings.md` (inve
 - **States:** static.
 - **Responsive:** stacks, centered on small screens.
 - **Accessibility:** icon decorative (`aria-hidden`) with text conveying meaning; status never relies on color alone; action is a real button/link.
-- **Example:** "No classifications yet" (dashboard/servers) — currently ad-hoc muted text (audit §3 eliminate) -> replace with shared empty state; "No servers" with CTA.
+- **Example:** "No classifications yet" (dashboard/servers) — dashboard case now uses the shared x-empty-state while servers and other pages adopt it in their own Stage-B phases; "No servers" with CTA.
 - **Use when:** A view has no content, failed to load, or completed.
 - **Avoid when:** Data exists; do not show empty state alongside stale data without explanation.
 - **Mapping:** **NEW** `x-empty-state` (shared) — **EXTEND** replaces ad-hoc empty messages (dashboard "No classifications yet", per audit §3).

@@ -142,6 +142,7 @@ test('dashboard shows zero-state when no classifications exist', function () {
 
     $response->assertSee('No classifications yet');
     $response->assertSee(route('classifications.index'));
+    $response->assertSee('data-test="empty-state"', false);
 });
 
 test('dashboard classification health links to classifications page', function () {

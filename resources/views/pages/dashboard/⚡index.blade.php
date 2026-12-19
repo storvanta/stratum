@@ -315,7 +315,7 @@ new #[Title('Dashboard')] class extends Component {
                         @endforeach
                     </div>
                 @else
-                    <p class="text-zinc-500 dark:text-zinc-400 text-sm">No classifications yet</p>
+                    <x-empty-state icon="clipboard" heading="No classifications yet" />
                 @endif
             </x-stat-card>
         </a>
