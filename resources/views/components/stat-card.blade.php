@@ -32,13 +32,16 @@ $color ??= null;
 $valueSize ??= '3xl';
 $variant ??= 'metric';
 $subValue ??= null;
+$description ??= null;
+$value ??= null;
+$title ??= '';
 
 $rateColorClasses =
     $rate !== null
         ? match (true) {
             $rate === 100.0 => 'text-recovery-teal',
             $rate >= 80.0 => 'text-access-blue',
-            default => 'text-red-600 dark:text-red-400',
+            default => 'text-danger',
         }
         : null;
 
@@ -48,26 +51,26 @@ $colorClasses =
         ? match ($color) {
             'emerald' => 'text-recovery-teal',
             'blue' => 'text-access-blue',
-            'red' => 'text-red-600 dark:text-red-400',
-            'amber' => 'text-amber-600 dark:text-amber-400',
-            'zinc' => 'text-zinc-600 dark:text-zinc-400',
-            default => 'text-zinc-600 dark:text-zinc-400',
+            'red' => 'text-danger',
+            'amber' => 'text-warning',
+            'zinc' => 'text-text-secondary',
+            default => 'text-text-secondary',
         }
-        : 'text-zinc-600 dark:text-zinc-400');
+        : 'text-text-secondary');
 
 $valueSizeClasses = match ($valueSize) {
     'lg' => 'text-lg',
-    default => 'text-3xl',
+    default => 'text-numeric-data font-numeric-data leading-numeric-data tracking-numeric-data',
 };
 
 $isMetric = $variant === 'metric';
 ?>
 
-<div class="overflow-hidden rounded-xl px-4 ring-1 ring-zinc-800/10 dark:ring-white/20 p-4">
+<div class="overflow-hidden rounded-xl px-4 ring-1 ring-border p-4">
     <div class="mb-2">
         <flux:heading level="3" class="text-sm font-medium">{{ $title }}</flux:heading>
         @if ($description)
-            <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">{{ $description }}</flux:text>
+            <flux:text class="text-xs text-text-muted">{{ $description }}</flux:text>
         @endif
     </div>
 
@@ -75,11 +78,11 @@ $isMetric = $variant === 'metric';
         <div class="h-24 flex items-end justify-center">
             @if ($value !== null)
                 <div class="text-center">
-                    <flux:text class="text-3xl font-mono font-medium {{ $colorClasses }}">
+                    <flux:text class="text-numeric-data font-numeric-data leading-numeric-data tracking-numeric-data font-mono tabular-nums {{ $colorClasses }}">
                         {{ $value }}
                     </flux:text>
                     @if ($subValue)
-                        <flux:text class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                        <flux:text class="text-xs text-text-muted mt-1">
                             {{ $subValue }}
                         </flux:text>
                     @endif
@@ -94,10 +97,10 @@ $isMetric = $variant === 'metric';
         </div>
 
         @if ($value !== null)
-            <flux:text class="mt-2 {{ $valueSizeClasses }} font-mono font-medium {{ $colorClasses }}">
+            <flux:text class="mt-2 {{ $valueSizeClasses }} font-mono tabular-nums {{ $colorClasses }}">
                 {{ $value }}
                 @if ($subValue)
-                    <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400 ml-2">{{ $subValue }}</span>
+                    <span class="text-sm font-normal text-text-muted ml-2">{{ $subValue }}</span>
                 @endif
             </flux:text>
         @endif
