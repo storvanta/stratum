@@ -18,8 +18,7 @@ value; this file only declares the font families and maps styles to tokens and u
   it is not a new face.
 - **`--font-mono` — system mono stack** for code, terminal output, and technical values.
   Full fallback chain: `ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas,
-  'Liberation Mono', 'Courier New', monospace`. Source: the settled Stage-A system mono stack decision (monospace for code and technical values, no mono webfont/dependency; see `brand-identity.md` §5) and the technical-value convention in
-  `docs/ui-foundations.md`; Tailwind v4's default mono stack supplies the chain, so no mono
+  'Liberation Mono', 'Courier New', monospace`. Source: the settled Stage-A system mono stack decision (monospace for code and technical values, no mono webfont/dependency; see `brand-identity.md` §5) and the technical-value convention in §3 below; Tailwind v4's default mono stack supplies the chain, so no mono
   webfont or dependency is added.
 - No third face, no separate display font, and no docs-site font swap as a side effect.
   The sans chain and mono chain above are the complete fallback chains; keep them intact when
@@ -60,8 +59,16 @@ while the compact card style is a visual choice from this table, not a new headi
 - **Storage sizes.** Render through `App\Support\ByteSize` (`toHuman()`), not inline
   formatting: auto-scaled B/KB/MB/GB/TB/PB with binary units, one decimal for KB and two for
   MB+ (trailing zeros stripped), `0 B` for a measured zero, and `—` reserved exclusively for
-  null/unknown. Use `type-technical-value` for the value and `type-body` for its label;
-  right-align size columns per `docs/ui-foundations.md`.
+  null/unknown — a dash never stands for a real small/zero value. Use `type-technical-value`
+  for the value and `type-body` for its label; right-align size columns (see the Table
+  contract in `components.md` §4). The shared helper is `App\Support\ByteSize`
+  (`ByteSize::from($bytes)->toHuman()`; Blade calls `toNullableHuman()` for the `—`
+  fallback), so sizes never appear as inline `number_format()` per screen.
+- **Dates and timezones.** The account timezone is set in Appearance and affects display
+  only; per-plan schedules keep their own timezone. Human-facing report exports carry a
+  zone label while JSON stays ISO-8601 UTC. Render timestamps as `type-secondary` with
+  tabular figures when aligned in tables/detail rows (`components.md` §6 "Technical
+  metadata / log output"), and never let a displayed local time imply a schedule's zone.
 - **Enum labels and reason strings.** `tier`, `data_nature`, and policy labels, classification
   reason strings (`TIER via SOURCE: raw signal`), cron values, fingerprints, and version
   strings use `type-technical-value` on the mono stack with tabular figures. Keep the label

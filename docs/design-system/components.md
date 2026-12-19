@@ -166,6 +166,30 @@ Component reference for the Storvanta app. Grounded in `audit-findings.md` (inve
 - **Avoid when:** A single obvious primary action (use a button).
 - **Mapping:** `flux:button.group` / `flux:dropdown` / `flux:menu` — **EXTEND** (tokenize menu surfaces; keep destructive icon+label).
 
+### Button variant and size hierarchy
+- **Purpose:** Encode action weight by *view region*, not by global page identity — one primary per view region (the region's single main action).
+- **Variants / sizes (the matrix):**
+  - Page-header and main actions: `variant="primary"` at Flux's default size.
+  - Secondary and toolbar actions: `variant="outline"` or `variant="filled"` at the default size; compact filter toolbars and form helpers may use `size="sm"`.
+  - Table row actions render through `<x-row-action>` (it supplies `size="sm" variant="outline"` and `class="row-action"`); pass an `icon` and a visible label, and forward `wire:click`/`href`/`data-test` as ordinary attributes. Destructive row actions use `<x-row-action danger>`. Icon-only row actions use `<x-row-action square icon="…" aria-label="…" title="…">` with an empty slot.
+  - Inline micro-actions inside dense forms: `size="xs" variant="outline"`.
+  - Modal confirms: `variant="primary"` or `variant="danger"` at the default size. `variant="ghost"` is reserved for icon-only controls.
+- **States / consistency:** primary is also for form submits, empty-state CTAs, page-header main actions (Re-scan, Add Destination), and modal confirms. Same action family keeps the same icon everywhere (arrow-path for scan/classify, play for run actions) regardless of variant. Never add a second primary to the same row/region. Re-classify (xs outline, row header) vs Re-scan (primary, page header) is an intentional context difference, not drift.
+- **Accessibility:** variant changes weight, not text size — `type-button` at all sizes; icon-only controls still need `aria-label`.
+- **Use when:** Choosing a variant/size for any button in a page region.
+- **Avoid when:** Mixing a plain `flux:button` and `x-row-action` in one action column; promoting a second primary in the same region.
+- **Implementation note:** Flux applies the `color` prop only when `variant="primary"` (`vendor/livewire/flux/stubs/resources/views/flux/button/index.blade.php:147`); `.row-action` / `.row-action-danger` are emitted by `<x-row-action>` and defined unlayered in `resources/css/app.css` so they override Flux's outline utilities.
+
+### Button icon placement (`icon=` prop)
+- **Purpose:** Keep a button's icon on the same line as its label while loading.
+- **Visual definition (tokens cited):** Flux button slots wrap content in a `<span>` during loading and the Tailwind preflight `svg{display:block}` stacks slot icons above the label; the `icon=` prop makes the icon a direct child of `<button>`.
+- **Variants:** `icon=` on `wire:click` buttons (required); slot icons safe on `:href` buttons, `flux:modal.trigger` buttons, and `x-on:click` buttons.
+- **States:** loading preserves the icon/label arrangement only with the `icon=` prop.
+- **Accessibility:** icon-only uses still require `aria-label`; the icon never carries meaning alone.
+- **Use when:** Any `wire:click` button with an icon.
+- **Avoid when:** Slot icons on `wire:click` buttons — always use `icon=` instead (see `.ai/rules/pages.md` §Flux button icons for the eight shipped fixes).
+- **Mapping:** `flux:button icon="..."` — **EXTEND** (catalog rule; the detailed fix list stays in `.ai/rules/pages.md`).
+
 ## 3. Forms
 
 ### Text input
@@ -351,6 +375,20 @@ Component reference for the Storvanta app. Grounded in `audit-findings.md` (inve
 - **Use when:** >=3 comparable records or multi-attribute rows.
 - **Avoid when:** A simple key/value detail (use detail section) or a single metric.
 - **Mapping:** `flux:table.*` + `resources/views/components/table-scroll.blade.php` — **EXTEND**.
+
+### Table group-row pattern (heading rows inside `flux:table`)
+- **Purpose:** Visually separate groups of data rows (e.g. a "Stale" heading above stale storage items) while keeping the separator distinguishable from data rows.
+- **Visual definition (tokens cited):** on `<flux:table.row>` use `class="bg-zinc-50 dark:bg-zinc-800/50"` (dark pair); on `<flux:table.cell>` use `class="px-3 py-2 font-medium"` (the dense table-cell padding from `design-tokens.md` §3); icon is a small Flux icon from the compose-stack family — `flux:icon.archive-box-x-mark variant="mini" class="text-zinc-500 dark:text-zinc-400 shrink-0"`; content is wrapped in `<div class="flex items-center gap-2">` for icon + label alignment.
+- **Variants:** one heading row per group; stale heading vs other group headings use the same treatment.
+- **States:** static; screen readers currently announce the heading row as an ordinary data cell — a rowgroup/aria-label affordance is a known gap, extend the pattern when one lands.
+- **Responsive:** inherits the table's horizontal scroll via `x-table-scroll`; never a separate mobile table.
+- **Accessibility:** the group label is visible text; the icon is decorative alongside it. Known screen-reader gap noted above.
+- **Example:** "Stale" heading above stale storage items on the server show/plan pages.
+- **Use when:** A table needs heading rows between groups of data rows.
+- **Avoid when:** A plain data row; do not invent a second heading treatment per screen.
+- **Test convention:** the row carries `data-test="*-heading"` (e.g. `data-test="stale-heading"`); a test may assert the row element's `bg-zinc-50` class — a sanctioned exception under `.ai/rules/general.md` because this documented pattern's classes are the contract. Reference implementation: `resources/views/components/stale-badge.blade.php` (task-1041 centralized it) and the compose-stack header in `resources/views/pages/servers/⚡show.blade.php:1779-1783` plus the stale heading rows there and in `⚡plan.blade.php`.
+- **Staleness tiering:** plan-level staleness warnings are callouts/banners (⚡plan:674, ⚡verification:518); the plan-level amber badge on `plans/⚡index.blade.php:266-270` ("Classifications changed") is intentionally separate from the item-level `x-stale-badge` component.
+- **Mapping:** `flux:table.row` / `flux:table.cell` heading rows — **EXTEND** (documented pattern; classes are the test contract).
 
 ### List
 - **Purpose:** Show a simple sequence of items or key/value rows.
@@ -605,6 +643,70 @@ Component reference for the Storvanta app. Grounded in `audit-findings.md` (inve
 
 ## 7. Storvanta-specific displays
 
+### Enum badge color-mapping contract
+- **Purpose:** One color mapping per enum value, everywhere a badge renders — a `Tier::CONFIDENT` badge is the same color on the classification review screen, the backup plan screen, and anywhere else it appears. This table is the contract `.ai/rules/general.md` pins badge-color test assertions against.
+- **Brand rule:** teal = verified/settled, blue = interactive (identity doc §2/§9); token classes auto-swap their dark pairs. `Tier`/`DataNature`/`Policy` intentionally share a red/amber/blue/teal rhythm because `backup-model.md`'s policy table is a pure function of the other two — a REGENERATABLE+CONFIDENT row reading amber/blue/amber tells the same story the table does.
+- **Verification (2026-12-19, task-1300; closes `docs/audits/v0.1-drift-audit.md` F-7):** every named enum was checked against its live PHP source. `RestoreStatus` carries **all five** values (`app/Enums/RestoreStatus.php:24-33` — gray/blue/teal/red/amber), not just CANCELED; `DeploymentStatus` is verified at `app/Enums/DeploymentStatus.php:24-33` (PENDING gray, RUNNING blue, SUCCEEDED teal, FAILED red, SKIPPED amber); `RunState` is verified at `app/Enums/RunState.php:5-11` (IN_FLIGHT, SUCCEEDED, FAILED, CANCELED, SKIPPED — it has no `badgeColor()` of its own; the activity feed colors from each domain's status enum). Rows also reconciled with live sources: `DataNature::NOT_BACKABLE` (`app/Enums/DataNature.php:24-32`), `Policy::SKIP` (`app/Enums/Policy.php:24-32`), `VerificationRunStatus::CANCELED` (`app/Enums/VerificationRunStatus.php:24-32`), and `AlertType::NEW_MOUNTS`/`NEW_APPS`/`SERVER_UNREACHABLE` (`app/Enums/AlertType.php:34-47`). Other sources: `app/Enums/Tier.php:22-30`, `app/Enums/DiskLayoutAdvisoryStatus.php:24-32`, `app/Enums/BackupStatus.php:24-32`.
+- **Mapping contract:** one shared helper (a `TierBadge`/`StatusBadge` Blade component or a trait method on the enums returning a Flux badge color), written once and reused everywhere; never inline color logic per screen. Status never relies on color alone — every badge pairs its color with a label and icon.
+
+| Concept | Value | Badge color | Rationale |
+|---|---|---|---|
+| **Tier** | EXPLICIT | teal (recovery-teal) | Settled, verified — nothing to worry about |
+| | CONFIDENT | blue (access-blue) | High confidence, still worth a glance |
+| | LIKELY | amber | Needs a confirmation click |
+| | UNKNOWN | red | Needs action, blocks plan finalization |
+| **DataNature** | PERSISTENT | teal (recovery-teal) | Always backed up — the "safe", verified state |
+| | REGENERATABLE | amber | Included but flagged — costs something to lose |
+| | DERIVED | zinc | Cheap, disposable, low visual weight |
+| | NOT_BACKABLE | zinc | Not backable — low visual weight, distinct from UNRESOLVED |
+| | UNRESOLVED | red | Same urgency as UNKNOWN tier |
+| **Policy** | REQUIRED | blue (access-blue) | Matches PERSISTENT (interactive — backup required) |
+| | EXCLUDE | slate | Matches DERIVED |
+| | REVIEW | amber | Matches REGENERATABLE |
+| | ASK | red | Matches UNKNOWN/UNRESOLVED |
+| | SKIP | zinc | Skipped — low visual weight, distinct from EXCLUDE |
+| **DiskLayoutAdvisoryStatus** | DETECTED | amber — needs attention |
+| | SCRIPT_GENERATED | blue (access-blue) — in progress |
+| | USER_CONFIRMED_RUN | blue (access-blue) — in progress |
+| | RESTORE_VERIFIED | teal (recovery-teal) — done, verified |
+| | STALE | red — needs re-review |
+| **StorageItem** | staleness | amber — the mount no longer exists (`x-stale-badge`, not an enum) |
+| **BackupStatus** | QUEUED | gray — waiting |
+| | RUNNING | blue (access-blue) — in progress |
+| | COMPLETED | teal (recovery-teal) — done, verified |
+| | FAILED | red — failed |
+| | CANCELED | amber — canceled |
+| **RestoreStatus** | QUEUED | gray — waiting |
+| | RUNNING | blue (access-blue) — in progress |
+| | COMPLETED | teal (recovery-teal) — done, verified |
+| | FAILED | red — failed |
+| | CANCELED | amber — canceled before or during the run |
+| **DeploymentStatus** | PENDING | gray — waiting |
+| | RUNNING | blue (access-blue) — in progress |
+| | SUCCEEDED | teal (recovery-teal) — done, verified |
+| | FAILED | red — failed |
+| | SKIPPED | amber — skipped |
+| **RunState** | IN_FLIGHT | gray/zinc while the underlying status is queued/pending; blue when running — the feed colors from each domain's status enum |
+| | SUCCEEDED | teal (recovery-teal) — done, verified |
+| | FAILED | red — failed |
+| | CANCELED | amber — canceled |
+| | SKIPPED | amber — skipped |
+| **VerificationRunStatus** | QUEUED | zinc — waiting |
+| | RUNNING | blue (access-blue) — in progress |
+| | PASSED | teal (recovery-teal) — passed, verified |
+| | FAILED | red — failed |
+| | CANCELED | amber — canceled |
+| **AlertType** | VOLUME_GROWTH | amber — attention needed |
+| | DISK_USAGE | red — critical |
+| | REQUIRED_MOUNT_GONE | red — critical |
+| | NEW_MOUNTS | amber — attention needed |
+| | NEW_APPS | amber — attention needed |
+| | BACKUP_FAILED | red — critical |
+| | RESTORE_FAILED | red — critical |
+| | VERIFICATION_FAILED | red — critical |
+| | RESTORE_COMPLETED | teal (recovery-teal) — done, verified |
+| | SERVER_UNREACHABLE | red — critical |
+
 ### Tier and data_nature badges (separate axes)
 - **Purpose:** Show classification axes distinctly: `data_nature` = what the data is; `tier` = how sure the engine is.
 - **Visual definition (tokens cited):** two separate badge components/columns. Tier uses `--color-tier-explicit/confident/likely/unknown` + icon + label (`Explicit/Confident/Likely/Unknown`). Data nature uses `--color-nature-persistent/regeneratable/derived/not-backable/unresolved` + icon + label (`Persistent/Regeneratable/Derived/Not backable/Unresolved`). Both `type-label`; confidence shown as secondary text `type-secondary`/`--color-text-secondary` (e.g. "92%") beside tier only, never as a control.
@@ -682,3 +784,18 @@ Component reference for the Storvanta app. Grounded in `audit-findings.md` (inve
 - **Use when:** Storage item facts.
 - **Avoid when:** Representing backup policy or data_nature (use those badges).
 - **Mapping:** `resources/views/components/storage-type.blade.php` — **EXTEND**.
+
+### Shared domain-specific components (build once, reuse everywhere)
+These recur across multiple phases — build each as a shared component the first time it's needed, don't rebuild ad hoc per phase. The catalog entries above are their canonical visual definitions; this entry records the reuse decision and provenance:
+
+- **Reason-string display — `Classification.reason` / `BackupPlanItem.reason`.** Both carry the "TIER via SOURCE: raw signal" format established in `.ai/rules/classification.md`; render consistently (monospace or a subtle distinct style) so a user learns to recognize "this is the system explaining itself" at a glance. **Enum label pairs (`data_nature` / `tier`) render in the same mono treatment as reason strings — the classification provenance register (landed with task-964), extended to enum labels by task-1004.** This is the mono register `.ai/rules/general.md` pins; see §7 "Include/exclude reason row" and `typography.md` §3.
+- **Script/code display block.** Phase 4's Disk Layout Advisor scripts need a monospace, syntax-highlighted, copyable block; the canonical definition is §6 "Code block" (`x-code-block`), also reused for verification logs and other generated shell output.
+- **Score/metric card.** Phase 8's Recovery Score card is the most visually important surface in the app per `roadmap.md` — treat it as a genuine component with its own design pass, never a one-off inline. Canonical definitions: §4 "Recovery Score card" and §7 "Recovery Score display".
+- **Lifecycle/status stepper.** `DiskLayoutAdvisoryStatus`'s five-state lifecycle (`DETECTED → SCRIPT_GENERATED → USER_CONFIRMED_RUN → RESTORE_VERIFIED`, or `STALE`) warrants a small reusable stepper/timeline component rather than a plain text status line; the UI foundation checklist already asks for this display explicitly. **NEW** — build once, reuse where advisory lifecycle is shown.
+
+### Anti-patterns
+Short cross-references for the conventions most often re-litigated per screen (canonical rules stay in their entries):
+
+- Don't hand-roll Tailwind classes for something Flux already provides a component for (§1–§6 mappings, `design-tokens.md` §7).
+- Don't invent a new color per screen for the same enum value — check the "Enum badge color-mapping contract" above first.
+- Don't skip the empty-state or destructive-confirmation conventions because a screen "is just a quick one" (§5 "Empty, error, and success states" and "Confirmation dialog"; `layouts.md` §3 shared rules).

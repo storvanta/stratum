@@ -104,7 +104,7 @@ Named standards (these are the values new screens reuse, not new scales):
 - **component spacing:** 16px (`gap-4`) between sibling controls/cards; 12px (`gap-3`) inside compact card rows (`x-recovery-score-card`).
 - **card padding:** 24px (`p-6`) for standard cards (`x-recovery-score-card`); 16px (`p-4` with `px-4`) for compact stat cards (`x-stat-card`).
 - **form spacing:** 8px (`gap-2`) between a field and its label/input (`[data-flux-field]` in `app.css`); 16px (`gap-4`) between fields; 24px (`gap-6`) between field groups; label leading is `leading-tight`.
-- **table cell padding:** 12px horizontal / 8px vertical (`px-3 py-2`) on dense and group-header rows; table wrapper adds `px-4` because `flux:table` renders with zero horizontal padding (audit §3 / `ui-foundations.md`).
+- **table cell padding:** 12px horizontal / 8px vertical (`px-3 py-2`) on dense and group-header rows; table wrapper adds `px-4` because `flux:table` renders with zero horizontal padding (audit §3 / `components.md` §4 "Table group-row pattern").
 - **navigation spacing:** 8px (`gap-2`) between sidebar items and icon/label pairs, 16px (`gap-4`) between sidebar groups, 12px (`gap-3`) in the top bar; sidebar has `p-4` internally.
 - **grid gap:** 16px (`gap-4`) for dashboard/card grids; responsive columns follow `sm:grid-cols-2 lg:grid-cols-4` (or `md:grid-cols-2 lg:grid-cols-4` on the dashboard), never a bespoke per-page gap.
 
