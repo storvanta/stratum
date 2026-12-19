@@ -94,3 +94,23 @@ class BrandAssetsTest extends TestCase
         $this->assertStringContainsString('#14243A', $siteContent);
     }
 }
+
+public function test_semantic_token_aliases_pair_dark_values(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertStringContainsString('--color-surface: #F4F7FB', $css);
+        $this->assertStringContainsString('--color-surface: #0F1C2E', $css);
+
+        $this->assertStringContainsString('--color-interactive: #2563EB', $css);
+        $this->assertStringContainsString('--color-interactive: #60A5FA', $css);
+
+        $this->assertStringContainsString('--color-text-primary: #1E293B', $css);
+        $this->assertStringContainsString('--color-text-primary: #E6EDF5', $css);
+
+        $this->assertStringContainsString('--color-nature-not-backable: #6D28D9', $css);
+
+        $this->assertStringContainsString('--color-tier-unknown: #DC2626', $css);
+
+        $this->assertStringContainsString('--color-decorative-sky: #51A4FB', $css);
+    }

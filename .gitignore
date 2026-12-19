@@ -50,7 +50,6 @@ id_rsa*
 /.serena/
 
 # Foreman runtime state (worker report + run worktrees, both task-scoped)
-/.foreman-report.md
 /.foreman-worktrees/
 # Retired scratch tree — staged drafts live in .foreman/scratch/
 /.scratch/
