@@ -5,7 +5,8 @@
     "type": "module",
     "scripts": {
         "build": "vp build",
-        "dev": "vp dev"
+        "dev": "vp dev",
+        "shots": "node scripts/capture-shots.mjs"
     },
     "dependencies": {
         "@laravel/passkeys": "^0.2.0",
@@ -24,6 +25,7 @@
     "devDependencies": {
         "blade-formatter": "^1.44.6",
         "concurrently": "^10.0.3",
+        "playwright": "1.66.1",
         "react": "^19.2.8",
         "react-dom": "^19.2.8"
     }

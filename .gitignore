@@ -76,3 +76,4 @@ id_rsa*
 # Tool-local agent state (not tracked)
 /.pi/
 /.agents/
+/.shots/

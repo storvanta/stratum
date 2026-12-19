@@ -1322,3 +1322,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-19 task-1298 Stage A closing index (docs/design-system/README.md)
 - 2026-12-19 task-1299 Fold docs/storvanta-site-identity.md into the design system, repoint references, delete the file
 - 2026-12-19 task-1300 Slim docs/ui-foundations.md to spec: migrate UI conventions into the design system, repoint rule citations
+- 2026-12-19 task-1301 Screenshot capture tooling (playwright, dev-only) + baseline homepage shots
