@@ -178,4 +178,195 @@ new #[Title('Design system')] class extends Component {};
         </div>
     </div>
 
+    <div class="mt-8">
+        <flux:heading level="2">Status and domain badges</flux:heading>
+        <div class="mt-4 space-y-4">
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="text-sm text-text-muted w-32">Tier badges</span>
+                <div class="flex flex-col items-center gap-1">
+                    <x-tier-badge :tier="\App\Enums\Tier::EXPLICIT" />
+                    <span class="text-xs text-text-muted">text-tier-explicit</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <x-tier-badge :tier="\App\Enums\Tier::CONFIDENT" />
+                    <span class="text-xs text-text-muted">text-tier-confident</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <x-tier-badge :tier="\App\Enums\Tier::LIKELY" />
+                    <span class="text-xs text-text-muted">text-tier-likely</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <x-tier-badge :tier="\App\Enums\Tier::UNKNOWN" />
+                    <span class="text-xs text-text-muted">text-tier-unknown</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="text-sm text-text-muted w-32">Nature badges</span>
+                <div class="flex flex-col items-center gap-1">
+                    <x-nature-badge :nature="\App\Enums\DataNature::PERSISTENT" />
+                    <span class="text-xs text-text-muted">text-nature-persistent</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <x-nature-badge :nature="\App\Enums\DataNature::REGENERATABLE" />
+                    <span class="text-xs text-text-muted">text-nature-regeneratable</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <x-nature-badge :nature="\App\Enums\DataNature::DERIVED" />
+                    <span class="text-xs text-text-muted">text-nature-derived</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <x-nature-badge :nature="\App\Enums\DataNature::NOT_BACKABLE" />
+                    <span class="text-xs text-text-muted">text-nature-not-backable</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <x-nature-badge :nature="\App\Enums\DataNature::UNRESOLVED" />
+                    <span class="text-xs text-text-muted">text-nature-unresolved</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="text-sm text-text-muted w-32">Flux badge</span>
+                <div class="flex flex-col items-center gap-1">
+                    <flux:badge color="blue">Blue</flux:badge>
+                    <span class="text-xs text-text-muted">flux color</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="text-sm text-text-muted w-32">Stale badge</span>
+                <div class="flex flex-col items-center gap-1">
+                    <x-stale-badge />
+                    <span class="text-xs text-text-muted">text-warning</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-8">
+        <flux:heading level="2">Shared components</flux:heading>
+        <div class="mt-4 space-y-6">
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Empty state</span>
+                <x-empty-state heading="No data yet" />
+                <x-empty-state heading="Nothing here" align="center" />
+                <x-empty-state heading="No classifications" body="Run a scan to get started.">
+                    <flux:button size="sm">Scan</flux:button>
+                </x-empty-state>
+            </div>
+
+            @php
+                $sampleScript = "#!/bin/sh\necho 'hello world'\n";
+            @endphp
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Code block</span>
+                <x-code-block :code="$sampleScript" label="Sample script" />
+            </div>
+
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Copyable text</span>
+                <x-copyable-text text="SHA256:abcd1234ef567890" />
+            </div>
+
+            @php
+                $storageItem = new class {
+                    public int $size_bytes = 1073741824;
+                    public $size_unresolved_reason = null;
+                    public string $host_path = '/var/lib/data';
+                    public string $mount_path = '/data';
+                    public bool $is_tmpfs = false;
+                    public $mount_type = \App\Enums\MountType::VOLUME;
+                    public $mount_scope = null;
+                };
+            @endphp
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Storage size / type</span>
+                <div class="flex items-center gap-4">
+                    <x-storage-size :item="$storageItem" />
+                    <x-storage-type :item="$storageItem" />
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Row actions</span>
+                <div class="flex items-center gap-2">
+                    <x-row-action>View</x-row-action>
+                    <x-row-action danger>Delete</x-row-action>
+                    <x-row-action square icon="eye" aria-label="View" title="View"></x-row-action>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Table scroll</span>
+                <x-table-scroll label="Example table">
+                    <flux:table>
+                        <flux:table.columns>
+                            <flux:table.column>Name</flux:table.column>
+                            <flux:table.column>Value</flux:table.column>
+                        </flux:table.columns>
+                        <flux:table.rows>
+                            <flux:table.row>
+                                <flux:table.cell>Alpha</flux:table.cell>
+                                <flux:table.cell>1</flux:table.cell>
+                            </flux:table.row>
+                            <flux:table.row>
+                                <flux:table.cell>Beta</flux:table.cell>
+                                <flux:table.cell>2</flux:table.cell>
+                            </flux:table.row>
+                            <flux:table.row>
+                                <flux:table.cell>Gamma</flux:table.cell>
+                                <flux:table.cell>3</flux:table.cell>
+                            </flux:table.row>
+                        </flux:table.rows>
+                    </flux:table>
+                </x-table-scroll>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-8">
+        <flux:heading level="2">Cards and metrics</flux:heading>
+        <div class="mt-4 space-y-6">
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Stat card (metric)</span>
+                <x-stat-card title="Metric" value="82%" subValue="5 of 6" />
+            </div>
+
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Stat card (trend)</span>
+                <x-stat-card title="Trend" variant="trend" value="82%" subValue="+5%">
+                    <span class="text-sm text-text-muted">short slot</span>
+                </x-stat-card>
+            </div>
+
+            @php
+                $showcaseScore = new \App\Models\RecoveryScore([
+                    'total' => 82,
+                    'backup_completed_score' => 20,
+                    'db_dump_integrity_score' => 20,
+                    'persistent_volumes_score' => 20,
+                    'derived_excluded_score' => 10,
+                    'restore_safety_score' => 5,
+                    'verified_restore_score' => 7,
+                    'staleness_capped' => false,
+                    'unknown_data_penalty' => 0,
+                ]);
+            @endphp
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Recovery score card</span>
+                <x-recovery-score-card :score="$showcaseScore" />
+            </div>
+
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Ops in-flight (row)</span>
+                <x-ops.in-flight variant="row" label="Running backup" />
+            </div>
+
+            <div class="space-y-3">
+                <span class="text-sm text-text-muted">Ops progress line</span>
+                <x-ops.progress-line :percent="60" :bytes-done="600" :bytes-total="1000" />
+            </div>
+        </div>
+    </div>
+
 </section>

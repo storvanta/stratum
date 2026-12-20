@@ -41,3 +41,18 @@ test('the enabled showcase renders a tier token swatch class', function (): void
         'Expected a tier token swatch class in the rendered page.'
     );
 });
+
+test('the enabled showcase contains the domain component sections', function (): void {
+    config(['design-system.showcase_enabled' => true]);
+
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $response = $this->get(route('design-system.showcase'))->assertOk();
+
+    $content = $response->getContent();
+    $this->assertStringContainsString('Status and domain badges', $content);
+    $this->assertStringContainsString('Shared components', $content);
+    $this->assertStringContainsString('Cards and metrics', $content);
+    $this->assertTrue(str_contains($content, 'Explicit'));
+});

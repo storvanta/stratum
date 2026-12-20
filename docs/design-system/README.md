@@ -39,7 +39,7 @@ to individual areas. Each step lands behavior and its claim-site updates in the 
 8. Recovery/verification — verification run detail and report: bind `x-recovery-score-card` bands and check states to semantic tokens, show the component breakdown as evidence, and tokenize the restore wizard stepper with its never-in-place safety callout.
 9. Settings — secondary nav and sectioned forms for profile, appearance, security, SSH keys, and audit log; treat "Replay welcome tour" as an explicit action, not a navlist item that mimics navigation.
 10. Remaining pages — auth and onboarding tour, recovery-kit/export HTML, and any residual pages: apply the shared form, status, and print/export rules; keep the welcome-tour claim site and its five links passing in the same task.
-11. Internal design-system showcase page — post-approval, separate work (user decision 2026-12-19): a page that demonstrates the reusable components, tokens, layouts, and interaction states once Stage B primitives exist.
+11. Internal design-system showcase page — implemented: the gated /design-showcase page demonstrating the tokens, type scale, primitives, and the Stage B shared components.
 12. Site homepage build — post-approval, separate work (user decision 2026-12-19): implement the homepage direction annexed in `brand-identity.md` using the settled VitePress structure and brand rules, not as part of the app-shell rollout.
 
 ## 4. Risks and compatibility
@@ -56,6 +56,6 @@ to individual areas. Each step lands behavior and its claim-site updates in the 
 - Read this index and the relevant sibling doc before any UI work; do not start from a blank page.
 - Use shared components from `components.md` and centralized tokens from `design-tokens.md` — no page-local CSS variables, hex values, or one-off font sizes.
 - Follow the established layouts, typography, interaction, and responsive standards in `layouts.md`, `typography.md`, and `interaction-patterns.md`: the page-header composition, grid/table-scroll/empty-state contracts, visible focus, reduced motion, and label+icon status.
-- When adding a reusable component, update the internal design-system showcase page so the new primitive is demonstrated.
+- When adding a reusable component, update the shipped showcase page at /design-showcase so the new primitive is demonstrated.
 - When changing an established convention, update the relevant doc here in the same task so the standard and the code never drift.
 - Every new page should feel like the same application: same shell, header, actions, badges, density, and dark-mode behavior as its peers.

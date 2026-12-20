@@ -799,3 +799,5 @@ Short cross-references for the conventions most often re-litigated per screen (c
 - Don't hand-roll Tailwind classes for something Flux already provides a component for (§1–§6 mappings, `design-tokens.md` §7).
 - Don't invent a new color per screen for the same enum value — check the "Enum badge color-mapping contract" above first.
 - Don't skip the empty-state or destructive-confirmation conventions because a screen "is just a quick one" (§5 "Empty, error, and success states" and "Confirmation dialog"; `layouts.md` §3 shared rules).
+
+- When adding a reusable component, demonstrate it on the shipped showcase page at /design-showcase.
