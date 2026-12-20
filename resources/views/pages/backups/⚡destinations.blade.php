@@ -192,7 +192,7 @@ new #[Title('Backup Destinations')] class extends Component {
      * the required matrix comes from: it is derived from the fields
      * ResticRepository::build() actually reads. Only the credentials differ on
      * Per-field blank=keep semantics (Q3 — no all-or-nothing gate). On edit, each
-     * field shows placeholder "Leave blank to keep current" and is nullable: blank
+     * field shows placeholder"Leave blank to keep current" and is nullable: blank
      * means keep that one stored credential, filled means rotate it. On create,
      * the fields stay required as today. `formRules()` uses the per-field matrix:
      * create => required, edit => nullable. `update()` only writes the
@@ -450,9 +450,9 @@ new #[Title('Backup Destinations')] class extends Component {
      * enables.
      *
      * The delete refuses (toast, no deletion) when:
-     *  - any server has this destination as preferred_backup_destination_id
-     *    (the toast names those servers so the user can re-point them first), or
-     *  - any in-flight backup (QUEUED or RUNNING) references the destination.
+     * - any server has this destination as preferred_backup_destination_id
+     *  (the toast names those servers so the user can re-point them first), or
+     * - any in-flight backup (QUEUED or RUNNING) references the destination.
      *
      * Re-validation: at submit time we re-query both conditions fresh from the
      * database, because a backup could start or a server could be re-pointed
@@ -1139,7 +1139,7 @@ new #[Title('Backup Destinations')] class extends Component {
      * Credentials are the interesting part. On create there is nothing stored
      * yet, so the typed values are all there is — which is why a blank field
      * stays blank here and surfaces as the tester's own failure. On edit a blank
-     * field means "unchanged", and the stored value (decrypted by the cast) is
+     * field means"unchanged", and the stored value (decrypted by the cast) is
      * the honest answer to give the probe. A typed value always wins, so
      * retyping a key tests the new key rather than the saved one.
      */
@@ -1267,15 +1267,15 @@ new #[Title('Backup Destinations')] class extends Component {
     </div>
 
     {{-- Tab Navigation --}}
-    <div class="mb-6 border-b border-zinc-200 dark:border-zinc-700">
+    <div class="mb-6 border-b border-border">
         <nav class="-mb-px flex space-x-8" aria-label="Tabs" role="tablist">
-            <button wire:click="setActiveTab('destinations')" role="tab" aria-selected="{{ $activeTab === 'destinations' ? 'true' : 'false' }}" class="{{ $activeTab === 'destinations' ? 'border-access-blue text-access-blue' : 'border-transparent text-zinc-500 hover:text-zinc-700 hover:border-zinc-300 dark:hover:text-zinc-300 dark:hover:border-zinc-600' }} py-4 px-1 border-b-2 font-medium text-sm" data-test="tab-destinations">
+            <button wire:click="setActiveTab('destinations')" role="tab" aria-selected="{{ $activeTab === 'destinations' ? 'true' : 'false' }}" class="{{ $activeTab === 'destinations' ? 'border-access-blue text-access-blue' : 'border-transparent text-text-muted hover:text-text-primary hover:border-border' }} py-4 px-1 border-b-2 font-medium text-sm" data-test="tab-destinations">
                 {{ __('Destinations') }}
             </button>
-            <button wire:click="setActiveTab('history')" role="tab" aria-selected="{{ $activeTab === 'history' ? 'true' : 'false' }}" class="{{ $activeTab === 'history' ? 'border-access-blue text-access-blue' : 'border-transparent text-zinc-500 hover:text-zinc-700 hover:border-zinc-300 dark:hover:text-zinc-300 dark:hover:border-zinc-600' }} py-4 px-1 border-b-2 font-medium text-sm" data-test="tab-history">
+            <button wire:click="setActiveTab('history')" role="tab" aria-selected="{{ $activeTab === 'history' ? 'true' : 'false' }}" class="{{ $activeTab === 'history' ? 'border-access-blue text-access-blue' : 'border-transparent text-text-muted hover:text-text-primary hover:border-border' }} py-4 px-1 border-b-2 font-medium text-sm" data-test="tab-history">
                 {{ __('Run History') }}
             </button>
-            <button wire:click="setActiveTab('repositories')" role="tab" aria-selected="{{ $activeTab === 'repositories' ? 'true' : 'false' }}" class="{{ $activeTab === 'repositories' ? 'border-access-blue text-access-blue' : 'border-transparent text-zinc-500 hover:text-zinc-700 hover:border-zinc-300 dark:hover:text-zinc-300 dark:hover:border-zinc-600' }} py-4 px-1 border-b-2 font-medium text-sm" data-test="tab-repositories">
+            <button wire:click="setActiveTab('repositories')" role="tab" aria-selected="{{ $activeTab === 'repositories' ? 'true' : 'false' }}" class="{{ $activeTab === 'repositories' ? 'border-access-blue text-access-blue' : 'border-transparent text-text-muted hover:text-text-primary hover:border-border' }} py-4 px-1 border-b-2 font-medium text-sm" data-test="tab-repositories">
                 {{ __('Repositories') }}
             </button>
         </nav>
@@ -1288,8 +1288,8 @@ new #[Title('Backup Destinations')] class extends Component {
         </div>
 
         @if ($this->destinations->isEmpty())
-            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-                <flux:icon.archive-box variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
+            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+                <flux:icon.archive-box variant="solid" class="size-10 text-text-muted" />
                 <flux:heading level="2" class="mt-4">{{ __('No backup destinations yet') }}</flux:heading>
                 <flux:text class="mt-2 max-w-sm">
                     {{ __('Add a destination to store your backups. Supports S3, B2, R2, Wasabi, MinIO, and Hetzner.') }}
@@ -1324,17 +1324,17 @@ new #[Title('Backup Destinations')] class extends Component {
                                     </flux:badge>
                                 </flux:table.cell>
                                 <flux:table.cell>
-                                    <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                    <span class="font-mono text-xs text-text-muted">
                                         {{ $destination->endpoint ?? '—' }}
                                     </span>
                                 </flux:table.cell>
                                 <flux:table.cell>
-                                    <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                    <span class="font-mono text-xs text-text-muted">
                                         {{ $destination->bucket ?? '—' }}
                                     </span>
                                 </flux:table.cell>
                                 <flux:table.cell>
-                                    <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                    <span class="font-mono text-xs text-text-muted">
                                         {{ $destination->region ?? '—' }}
                                     </span>
                                 </flux:table.cell>
@@ -1400,8 +1400,8 @@ new #[Title('Backup Destinations')] class extends Component {
                     'editingDestination' => $this->editingDestination,
                 ])
 
-                <div data-test="edit-pinned-location-note" class="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900/40 ring-1 ring-zinc-200 dark:ring-zinc-700">
-                    <flux:text class="text-sm text-zinc-600 dark:text-zinc-300">
+                <div data-test="edit-pinned-location-note" class="p-3 rounded-lg bg-surface-sunken ring-1 ring-border">
+                    <flux:text class="text-sm text-text-secondary">
                         {{ __('Existing repositories keep their pinned location, path (<prefix>/server-<id>), and retention values. Changing the account defaults here — including path_prefix — affects only repositories created afterward.') }}
                     </flux:text>
                 </div>
@@ -1435,7 +1435,7 @@ new #[Title('Backup Destinations')] class extends Component {
                 @if ($repositoryCountForDelete > 0)
                     <div class="space-y-3 text-sm">
                         <div>
-                            <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Repositories to be deleted') }}:
+                            <span class="font-medium text-text-muted">{{ __('Repositories to be deleted') }}:
                             </span>
                             <span data-test="destination-delete-repository-count">{{ $repositoryCountForDelete }}</span>
                         </div>
@@ -1445,12 +1445,12 @@ new #[Title('Backup Destinations')] class extends Component {
                 @if ($backupCountForDelete > 0 || $repositoryCountForDelete > 0)
                     <div class="space-y-3 text-sm">
                         <div>
-                            <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Backup runs to be deleted') }}:
+                            <span class="font-medium text-text-muted">{{ __('Backup runs to be deleted') }}:
                             </span>
                             <span>{{ $backupCountForDelete }}</span>
                         </div>
                         <div>
-                            <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Restore records to be deleted') }}:
+                            <span class="font-medium text-text-muted">{{ __('Restore records to be deleted') }}:
                             </span>
                             <span>{{ $restoreCountForDelete }}</span>
                         </div>
@@ -1503,8 +1503,8 @@ new #[Title('Backup Destinations')] class extends Component {
 
         @if ($this->repositories->isEmpty())
             @if (!$this->hasAnyRepositories())
-                <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-                    <flux:icon.archive-box variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
+                <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+                    <flux:icon.archive-box variant="solid" class="size-10 text-text-muted" />
                     <flux:heading level="2" class="mt-4">{{ __('No repositories yet') }}</flux:heading>
                     <flux:text class="mt-2 max-w-sm">
                         {{ __('Assign a backup destination to a server; its repository is created automatically.') }}
@@ -1514,8 +1514,8 @@ new #[Title('Backup Destinations')] class extends Component {
                     </flux:button>
                 </div>
             @else
-                <div data-test="no-repository-matches" class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-                    <flux:icon.archive-box variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
+                <div data-test="no-repository-matches" class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+                    <flux:icon.archive-box variant="solid" class="size-10 text-text-muted" />
                     <flux:heading level="2" class="mt-4">{{ __('No repositories match these filters') }}</flux:heading>
                     <flux:text class="mt-2 max-w-sm">
                         {{ __('Try a different search or clear the filters.') }}
@@ -1526,7 +1526,7 @@ new #[Title('Backup Destinations')] class extends Component {
                 </div>
             @endif
         @else
-            <p class="mb-2 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Scroll sideways to see all columns.') }}</p>
+            <p class="mb-2 text-xs text-text-muted">{{ __('Scroll sideways to see all columns.') }}</p>
             <x-table-scroll data-test="repositories-table-scroll" :label="__('Repositories')">
                 <flux:table class="min-w-[56rem] lg:min-w-full">
                     <flux:table.columns>
@@ -1624,7 +1624,7 @@ new #[Title('Backup Destinations')] class extends Component {
                     'repository' => $this->revealedRepository,
                     'testPrefix' => 'reveal-repository',
                 ])
-                <div class="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-3">
+                <div class="rounded-lg bg-surface-sunken px-4 py-3">
                     <span class="font-mono text-sm break-all">{{ $revealedPassword }}</span>
                 </div>
                 <div class="flex justify-end">
@@ -1670,7 +1670,7 @@ new #[Title('Backup Destinations')] class extends Component {
                 </div>
                 <div class="space-y-1">
                     <div class="font-mono text-xs break-all">{{ $purgingRepository?->path }}</div>
-                    <div class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Backup records referencing this repository') }}: <span data-test="purge-repository-backup-count">{{ $purgingRepository?->backups()->count() }}</span></div>
+                    <div class="text-sm text-text-muted">{{ __('Backup records referencing this repository') }}: <span data-test="purge-repository-backup-count">{{ $purgingRepository?->backups()->count() }}</span></div>
                 </div>
                 <flux:field>
                     <flux:label>{{ __('Type the repository path to confirm') }}</flux:label>
@@ -1698,7 +1698,7 @@ new #[Title('Backup Destinations')] class extends Component {
                     <flux:subheading>
                         {{ __('Deleting this repository hides the record only. Its path and password are retained, so the server can be re-assigned to the same repository. The restic repository and its snapshots remain in your storage account; Purge is the way to destroy the remote snapshots.') }}
                     </flux:subheading>
-                    <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                    <p class="text-sm text-text-secondary">
                         {{ __('Choose “Forget permanently” to hard-delete the Storvanta record instead; the restic repository and its snapshots remain in storage and must be removed manually or via the recovery kit.') }}
                     </p>
                 </div>
@@ -1709,11 +1709,11 @@ new #[Title('Backup Destinations')] class extends Component {
                 @if ($repositoryBackupCountForDelete > 0 || $repositoryRestoreCountForDelete > 0)
                     <div class="space-y-3 text-sm">
                         <div>
-                            <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Backup runs to be deleted') }}:</span>
+                            <span class="font-medium text-text-muted">{{ __('Backup runs to be deleted') }}:</span>
                             <span data-test="delete-repository-backup-count">{{ $repositoryBackupCountForDelete }}</span>
                         </div>
                         <div>
-                            <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Restore records to be deleted') }}:</span>
+                            <span class="font-medium text-text-muted">{{ __('Restore records to be deleted') }}:</span>
                             <span data-test="delete-repository-restore-count">{{ $repositoryRestoreCountForDelete }}</span>
                         </div>
                     </div>
@@ -1724,12 +1724,12 @@ new #[Title('Backup Destinations')] class extends Component {
                     </div>
                 @endif
                 <div class="space-y-2">
-                    <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-                        <input type="radio" wire:model.live="deleteOutcome" value="hide" class="h-4 w-4 border-zinc-300 text-blue-600 focus:ring-blue-500" data-test="delete-outcome-hide">
+                    <label class="flex items-center gap-2 text-sm text-text-primary">
+                        <input type="radio" wire:model.live="deleteOutcome" value="hide" class="h-4 w-4 border-border text-blue-600 focus:ring-blue-500" data-test="delete-outcome-hide">
                         {{ __('Hide (tombstone) — default') }}
                     </label>
-                    <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-                        <input type="radio" wire:model.live="deleteOutcome" value="forget" class="h-4 w-4 border-zinc-300 text-blue-600 focus:ring-blue-500" data-test="delete-outcome-forget">
+                    <label class="flex items-center gap-2 text-sm text-text-primary">
+                        <input type="radio" wire:model.live="deleteOutcome" value="forget" class="h-4 w-4 border-border text-blue-600 focus:ring-blue-500" data-test="delete-outcome-forget">
                         {{ __('Forget permanently') }}
                     </label>
                 </div>
@@ -1761,8 +1761,8 @@ new #[Title('Backup Destinations')] class extends Component {
         </div>
 
         @if ($this->backupHistory->isEmpty())
-            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-                <flux:icon.clock variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
+            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+                <flux:icon.clock variant="solid" class="size-10 text-text-muted" />
                 <flux:heading level="2" class="mt-4">{{ __('No backup runs yet') }}</flux:heading>
                 <flux:text class="mt-2 max-w-sm">
                     {{ __('Run a backup to see history here.') }}
@@ -1795,7 +1795,7 @@ new #[Title('Backup Destinations')] class extends Component {
                                             {{ $backup->status->label() }}
                                         </flux:badge>
                                         @if ($backup->trigger !== null)
-                                            <flux:badge size="sm" color="zinc">
+                                            <flux:badge size="sm" color="slate">
                                                 {{ \App\Enums\BackupTrigger::labels()[$backup->trigger->value] ?? $backup->trigger->label() }}
                                             </flux:badge>
                                         @endif
@@ -1803,7 +1803,7 @@ new #[Title('Backup Destinations')] class extends Component {
                                     @if ($backup->status === \App\Enums\BackupStatus::QUEUED || $backup->status === \App\Enums\BackupStatus::RUNNING)
                                         <div data-test="backup-progress-{{ $backup->id }}" class="mt-2 space-y-1">
                                             @if ($backup->phase !== null)
-                                                <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ $backup->phase?->label() }}</div>
+                                                <div class="text-xs text-text-muted">{{ $backup->phase?->label() }}</div>
                                             @endif
                                             @if ($backup->progress_percent !== null)
                                                 <x-ops.progress-line :percent="$backup->progress_percent" :bytes-done="$backup->progress_bytes_done" :bytes-total="$backup->progress_total_bytes" size="text-xs" />
@@ -1814,7 +1814,7 @@ new #[Title('Backup Destinations')] class extends Component {
                                 <flux:table.cell>{{ $backup->server?->name ?? '—' }}</flux:table.cell>
                                 <flux:table.cell><span class="font-mono text-xs">{{ $backup->repository?->path ?? '—' }}</span></flux:table.cell>
                                 <flux:table.cell>
-                                    <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                    <span class="font-mono text-xs text-text-muted">
                                         {{ $backup->plan?->id ? 'Plan #' . $backup->plan->id : '—' }}
                                     </span>
                                 </flux:table.cell>
@@ -1834,8 +1834,8 @@ new #[Title('Backup Destinations')] class extends Component {
                                 </flux:table.cell>
                                 <flux:table.cell align="end">
                                     {{-- `.stop` so the button is the only handler that fires: without
-                                          it the click would also bubble to the row-level wire:click
-                                          above and toggleDetails would run twice, collapsing the row. --}}
+                     it the click would also bubble to the row-level wire:click
+                     above and toggleDetails would run twice, collapsing the row. --}}
                                     <x-row-action icon="chevron-down" wire:click.stop="toggleDetails({{ $backup->id }})" data-test="toggle-details-{{ $backup->id }}">
                                         {{ __('Details') }}
                                     </x-row-action>
@@ -1858,12 +1858,12 @@ new #[Title('Backup Destinations')] class extends Component {
                             </flux:table.row>
 
                             {{-- Expandable Details Row. wire:show takes a client-side JS
-                                 expression (Livewire 4 evaluates it in the Alpine scope), so it
-                                 has to read the reactive property off $wire — a bare
-                                 $expandedBackupId is not in scope and throws, hiding the row. --}}
-                            <tr wire:key="backup-expanded-{{ $backup->id }}" wire:show="$wire.expandedBackupId === {{ $backup->id }}" class="bg-zinc-50 dark:bg-zinc-800/50" {!! $expandedBackupId === $backup->id ? 'data-test="backup-expanded-' . $backup->id . '"' : '' !!}>
+                 expression (Livewire 4 evaluates it in the Alpine scope), so it
+                 has to read the reactive property off $wire — a bare
+                 $expandedBackupId is not in scope and throws, hiding the row. --}}
+                            <tr wire:key="backup-expanded-{{ $backup->id }}" wire:show="$wire.expandedBackupId === {{ $backup->id }}" class="bg-surface-sunken" {!! $expandedBackupId === $backup->id ? 'data-test="backup-expanded-' . $backup->id . '"' : '' !!}>
                                 <td colspan="11" class="px-4 py-4">
-                                    <div class="space-y-4 dark:text-zinc-300">
+                                    <div class="space-y-4 dark:text-text-primary">
                                         @php
                                             $dbDumps = $this->getDbDumpStatus($backup);
                                             $composeFiles = $this->getComposeFiles($backup);
@@ -1874,28 +1874,28 @@ new #[Title('Backup Destinations')] class extends Component {
                                         @endphp
 
                                         {{-- A FAILED run always gets a failure section — the error tail
-                                             (`manifest['error']`, already trimmed via tailErrorOutput) or
-                                             an explicit placeholder when nothing was captured. Never hide
-                                             behind the snapshot gate: restic emits no snapshot summary on
-                                             failure, which used to leave FAILED rows with "No details". --}}
+                       (`manifest['error']`, already trimmed via tailErrorOutput) or
+                       an explicit placeholder when nothing was captured. Never hide
+                       behind the snapshot gate: restic emits no snapshot summary on
+                       failure, which used to leave FAILED rows with"No details". --}}
                                         @if ($isFailed)
                                             <x-failure-note :text="$hasError ? $error : null" />
                                         @endif
 
                                         {{-- A run that never reached the backup engine (e.g. QUEUED)
-                                             has neither a snapshot block nor db_dumps, which used to
-                                             expand into an empty box. --}}
+                       has neither a snapshot block nor db_dumps, which used to
+                       expand into an empty box. --}}
                                         @if (!$hasManifestSnapshot && empty($dbDumps) && !$isFailed)
-                                            <flux:text class="text-sm text-zinc-500 dark:text-zinc-400">
+                                            <flux:text class="text-sm text-text-muted">
                                                 {{ __('No details recorded for this run') }}
                                             </flux:text>
                                         @endif
 
                                         {{-- Manifest Summary --}}
                                         @if ($hasManifestSnapshot)
-                                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-lg bg-white dark:bg-zinc-900 ring-1 ring-zinc-200 dark:ring-zinc-700">
+                                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-lg bg-surface-secondary ring-1 ring-border">
                                                 <div>
-                                                    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">
+                                                    <flux:text class="text-xs text-text-muted">
                                                         {{ __('Snapshot ID') }}</flux:text>
                                                     @if ($backup->manifest['snapshot']['snapshot_id'])
                                                         <div class="font-mono text-sm break-all" title="{{ $backup->manifest['snapshot']['snapshot_id'] }}">
@@ -1910,35 +1910,35 @@ new #[Title('Backup Destinations')] class extends Component {
                                                     @endif
                                                 </div>
                                                 <div>
-                                                    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">
+                                                    <flux:text class="text-xs text-text-muted">
                                                         {{ __('Files New') }}</flux:text>
                                                     <div class="font-mono text-sm">
                                                         {{ number_format($backup->manifest['snapshot']['files_new'] ?? 0) }}
                                                     </div>
                                                 </div>
                                                 <div>
-                                                    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">
+                                                    <flux:text class="text-xs text-text-muted">
                                                         {{ __('Bytes Added') }}</flux:text>
                                                     <div class="font-mono text-sm">
                                                         {{ ByteSize::from($backup->manifest['snapshot']['bytes_added'] ?? 0)->toNullableHuman() }}
                                                     </div>
                                                 </div>
                                                 <div>
-                                                    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">
+                                                    <flux:text class="text-xs text-text-muted">
                                                         {{ __('Total Files') }}</flux:text>
                                                     <div class="font-mono text-sm">
                                                         {{ number_format($backup->manifest['snapshot']['total_files'] ?? 0) }}
                                                     </div>
                                                 </div>
                                                 <div class="md:col-span-2">
-                                                    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">
+                                                    <flux:text class="text-xs text-text-muted">
                                                         {{ __('Scanned') }}</flux:text>
                                                     <div class="font-mono text-sm">
                                                         {{ ByteSize::from($backup->manifest['snapshot']['total_bytes'] ?? 0)->toNullableHuman() }}
                                                     </div>
                                                 </div>
                                                 <div>
-                                                    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">
+                                                    <flux:text class="text-xs text-text-muted">
                                                         {{ __('Stored (snapshot)') }}</flux:text>
                                                     <div class="font-mono text-sm">
                                                         @if (isset($backup->manifest['snapshot']['stored_bytes']))
@@ -1949,7 +1949,7 @@ new #[Title('Backup Destinations')] class extends Component {
                                                     </div>
                                                 </div>
                                                 <div class="md:col-span-2">
-                                                    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">
+                                                    <flux:text class="text-xs text-text-muted">
                                                         {{ __('Trigger') }}</flux:text>
                                                     <div class="font-mono text-sm">
                                                         @if ($backup->trigger === null)
@@ -1967,11 +1967,11 @@ new #[Title('Backup Destinations')] class extends Component {
                                         {{-- DB Dumps --}}
                                         @if (!empty($dbDumps))
                                             <div>
-                                                <flux:heading level="4" class="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-2">
+                                                <flux:heading level="4" class="text-sm font-medium text-text-muted mb-2">
                                                     {{ __('Database Dumps') }}</flux:heading>
                                                 <x-table-scroll variant="nested" :label="__('Database dumps')">
                                                     <table class="w-full text-sm min-w-[40rem]">
-                                                        <thead class="bg-zinc-50 dark:bg-zinc-800">
+                                                        <thead class="bg-surface-sunken">
                                                             <tr>
                                                                 <th class="px-4 py-2 text-left font-medium">
                                                                     {{ __('Application') }}</th>
@@ -1985,7 +1985,7 @@ new #[Title('Backup Destinations')] class extends Component {
                                                         </thead>
                                                         <tbody>
                                                             @foreach ($dbDumps as $dump)
-                                                                <tr class="border-t border-zinc-200 dark:border-zinc-700">
+                                                                <tr class="border-t border-border">
                                                                     <td class="px-4 py-2 font-mono">
                                                                         {{ $this->dbDumpApplicationLabel($backup, $dump) }}
                                                                     </td>
@@ -1996,7 +1996,7 @@ new #[Title('Backup Destinations')] class extends Component {
                                                                             {{ ucfirst($dump['status'] ?? 'failed') }}
                                                                         </flux:badge>
                                                                     </td>
-                                                                    <td class="px-4 py-2 text-zinc-600 dark:text-zinc-400">
+                                                                    <td class="px-4 py-2 text-text-secondary">
                                                                         {{ $dump['reason'] ?? '—' }}</td>
                                                                 </tr>
                                                             @endforeach
@@ -2009,11 +2009,11 @@ new #[Title('Backup Destinations')] class extends Component {
                                         {{-- Compose Files --}}
                                         @if (!empty($composeFiles))
                                             <div>
-                                                <flux:heading level="4" class="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-2">
+                                                <flux:heading level="4" class="text-sm font-medium text-text-muted mb-2">
                                                     {{ __('Compose Files') }}</flux:heading>
                                                 <x-table-scroll variant="nested" :label="__('Compose files')">
                                                     <table class="w-full text-sm min-w-[40rem]">
-                                                        <thead class="bg-zinc-50 dark:bg-zinc-800">
+                                                        <thead class="bg-surface-sunken">
                                                             <tr>
                                                                 <th class="px-4 py-2 text-left font-medium">
                                                                     {{ __('Stack') }}</th>
@@ -2027,7 +2027,7 @@ new #[Title('Backup Destinations')] class extends Component {
                                                         </thead>
                                                         <tbody>
                                                             @foreach ($composeFiles as $entry)
-                                                                <tr class="border-t border-zinc-200 dark:border-zinc-700">
+                                                                <tr class="border-t border-border">
                                                                     <td class="px-4 py-2 font-mono">
                                                                         {{ $this->composeStackLabel($backup, $entry) }}
                                                                     </td>
@@ -2038,7 +2038,7 @@ new #[Title('Backup Destinations')] class extends Component {
                                                                             {{ ucfirst($entry['status'] ?? 'failed') }}
                                                                         </flux:badge>
                                                                     </td>
-                                                                    <td class="px-4 py-2 text-zinc-600 dark:text-zinc-400">
+                                                                    <td class="px-4 py-2 text-text-secondary">
                                                                         {{ $entry['reason'] ?? '—' }}</td>
                                                                 </tr>
                                                             @endforeach
@@ -2072,23 +2072,23 @@ new #[Title('Backup Destinations')] class extends Component {
             @if ($deletingBackup)
                 <div class="space-y-3 text-sm">
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Server') }}: </span>
+                        <span class="font-medium text-text-muted">{{ __('Server') }}: </span>
                         <span>{{ $deletingBackup->server?->name ?? '—' }}</span>
                     </div>
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Repository path') }}: </span>
+                        <span class="font-medium text-text-muted">{{ __('Repository path') }}: </span>
                         <span class="font-mono text-xs break-all">{{ $deletingBackup->repository?->path ?? '—' }}</span>
                     </div>
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Snapshot ID') }}: </span>
+                        <span class="font-medium text-text-muted">{{ __('Snapshot ID') }}: </span>
                         <span class="font-mono">{{ $deletingBackup->snapshot_id ? substr($deletingBackup->snapshot_id, 0, 12) : '—' }}</span>
                     </div>
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Started') }}: </span>
+                        <span class="font-medium text-text-muted">{{ __('Started') }}: </span>
                         <span title="{{ \App\Support\LocalTime::format($deletingBackup->started_at) }}">{{ $deletingBackup->started_at?->diffForHumans() ?? '—' }}</span>
                     </div>
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Restore records to be deleted') }}:
+                        <span class="font-medium text-text-muted">{{ __('Restore records to be deleted') }}:
                         </span>
                         <span>{{ $deletingBackup->restores()->count() }}</span>
                     </div>
@@ -2133,15 +2133,15 @@ new #[Title('Backup Destinations')] class extends Component {
             @if ($cancelingBackup)
                 <div class="space-y-3 text-sm">
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Server') }}: </span>
+                        <span class="font-medium text-text-muted">{{ __('Server') }}: </span>
                         <span>{{ $cancelingBackup->server?->name ?? '—' }}</span>
                     </div>
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Destination') }}: </span>
+                        <span class="font-medium text-text-muted">{{ __('Destination') }}: </span>
                         <span>{{ $cancelingBackup->repository?->destination?->name ?? '—' }}</span>
                     </div>
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Plan') }}: </span>
+                        <span class="font-medium text-text-muted">{{ __('Plan') }}: </span>
                         <span>{{ $cancelingBackup->plan?->id ? 'Plan #' . $cancelingBackup->plan->id : '—' }}</span>
                     </div>
                 </div>

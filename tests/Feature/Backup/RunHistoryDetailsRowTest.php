@@ -255,7 +255,7 @@ it('renders the details container with dark-mode text color for readability', fu
 
     Livewire::test('pages::backups.destinations')
         ->call('setActiveTab', 'history')
-        ->assertSeeHtml('class="space-y-4 dark:text-zinc-300"');
+        ->assertSeeHtml('class="space-y-4 dark:text-text-primary"');
 });
 
 it('renders the history tab with the expanded marker for a deep-linked backup run', function (): void {

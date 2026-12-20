@@ -1,16 +1,16 @@
 {{--
-    Connection test for the destination form.
+  Connection test for the destination form.
 
-    Deliberately NOT part of destination-form.blade.php: that partial is also
-    rendered by the server create/edit modals, which have no connection test.
-    This one belongs to the destinations page only.
+  Deliberately NOT part of destination-form.blade.php: that partial is also
+  rendered by the server create/edit modals, which have no connection test.
+  This one belongs to the destinations page only.
 --}}
 @if ($editingDestination !== null)
-    <hr class="border-zinc-200 dark:border-zinc-700" />
+    <hr class="border-border" />
 
     <flux:heading level="4" class="mb-2">{{ __('Test Connection') }}</flux:heading>
 
-    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400 mb-3">
+    <flux:text class="text-xs text-text-muted mb-3">
         {{ __('Tests the saved destination\'s repository for the selected server. Unsaved edits are not tested; save and assign the destination first.') }}
     </flux:text>
 
@@ -36,7 +36,7 @@
             {{ __('Test Connection') }}
         </flux:button>
 
-        <span wire:loading wire:target="testConnection" class="text-xs text-zinc-500 dark:text-zinc-400" data-test="test-connection-loading">
+        <span wire:loading wire:target="testConnection" class="text-xs text-text-muted" data-test="test-connection-loading">
             {{ __('Checking the destination…') }}
         </span>
     </div>
