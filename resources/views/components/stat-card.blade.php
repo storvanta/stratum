@@ -13,9 +13,9 @@
  *                         (100% = emerald, >=80% = blue, <80% = red). Overrides `color` for the value text.
  *   - valueSize (string|null): Text size for value — 'lg' or '3xl' (default: '3xl')
  *   - variant (string|null): 'metric' | 'trend' (default: 'metric')
- *       - metric: value + subValue render inside h-24 flex container (text-center, 3xl + text-xs mt-1 below)
- *       - trend: slot in plain h-24, then mt-2 value with inline subValue span, then supplemental below
- *   - slot: The h-24 content area (sparkline for UNKNOWN card, empty/placeholder for others)
+ *       - metric: value + subValue render inside min-h-24 flex container (text-center, 3xl + text-xs mt-1 below)
+ *       - trend: slot in min-h-24 (grows with content), then mt-2 value with inline subValue span, then supplemental below
+ *   - slot: The min-h-24 content area (sparkline for UNKNOWN card, empty/placeholder for others)
  *   - supplemental (slot): Additional content below the value (e.g., "Unknown bytes:" line)
  */
 
@@ -43,7 +43,7 @@ $rateColorClasses =
             $rate >= 80.0 => 'text-access-blue',
             default => 'text-danger',
         }
-        : null;
+: null;
 
 $colorClasses =
     $rateColorClasses ??
@@ -75,7 +75,7 @@ $isMetric = $variant === 'metric';
     </div>
 
     @if ($isMetric)
-        <div class="h-24 flex items-end justify-center">
+        <div class="min-h-24 flex items-end justify-center">
             @if ($value !== null)
                 <div class="text-center">
                     <flux:text class="text-numeric-data font-numeric-data leading-numeric-data tracking-numeric-data font-mono tabular-nums {{ $colorClasses }}">
@@ -92,7 +92,7 @@ $isMetric = $variant === 'metric';
             @endif
         </div>
     @else
-        <div class="h-24">
+        <div class="min-h-24">
             {{ $slot }}
         </div>
 

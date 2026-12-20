@@ -10,7 +10,8 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Metrics')] class extends Component {
+new #[Title('Metrics')] class extends Component
+{
     /**
      * The authenticated user's servers with their latest metric snapshots.
      * Scoped to the owning user — never a global query.
@@ -40,7 +41,7 @@ new #[Title('Metrics')] class extends Component {
     #[Computed]
     public function hasSnapshots(): bool
     {
-        return $this->servers->contains(fn(Server $server): bool => $server->metricSnapshots->isNotEmpty());
+        return $this->servers->contains(fn (Server $server): bool => $server->metricSnapshots->isNotEmpty());
     }
 
     /**
@@ -62,7 +63,7 @@ new #[Title('Metrics')] class extends Component {
      */
     public function unknownRateTrend(Server $server): array
     {
-        return $server->metricSnapshots->map(fn(DailyMetricSnapshot $s) => $this->unknownRate($s))->values()->toArray();
+        return $server->metricSnapshots->map(fn (DailyMetricSnapshot $s) => $this->unknownRate($s))->values()->toArray();
     }
 
     /**
@@ -163,7 +164,9 @@ new #[Title('Metrics')] class extends Component {
                             $latestSnapshot = $snapshots->last();
                         @endphp
                         <x-stat-card title="{{ __('UNKNOWN Rate Trend') }}" description="{{ __('% of classified items with UNKNOWN data_nature') }}" :value="$latestRate !== null ? $latestRate . '%' : '—'" :subValue="'(' . $snapshots->count() . ' ' . Str::plural('day', $snapshots->count()) . ')'" color="{{ $latestRate !== null && $latestRate > 20 ? 'amber' : '' }}" value-size="lg" variant="trend">
-                            <x-sparkline :data="$this->unknownRateTrend($server)" color="amber" />
+                            <div class="h-24">
+                                <x-sparkline :data="$this->unknownRateTrend($server)" color="amber" />
+                            </div>
                             <flux:text class="text-secondary font-secondary leading-secondary tracking-secondary text-text-secondary mt-2">{{ __('Unknown rate :rate over the last :days days', ['rate' => $latestRate !== null ? $latestRate . '%' : __('no data'), 'days' => $snapshots->count()]) }}</flux:text>
                             <x-slot name="supplemental">
                                 @if ($latestSnapshot?->unknown_bytes !== null)
