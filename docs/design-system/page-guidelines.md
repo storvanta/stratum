@@ -35,7 +35,7 @@
 - **Primary structure:** Tables/lists with a review workflow (row actions and bulk resolve) — a tables/lists page that embeds an operational workflow for resolution.
 - **Components used:** Page header, `x-table-scroll` + `flux:table.*`, `x-tier-badge` + `x-nature-badge` (separate), `flux:button`/`flux:dropdown`/`x-row-action`, `flux:modal`, `flux:callout`, `x-storage-type`/`x-storage-size`, `x-copyable-text`, `x-empty-state`.
 - **Domain displays carried:** `tier` and `data_nature` as separate axes (distinct components/columns/colors/labels/icons). `tier=UNKNOWN` and `data_nature=UNRESOLVED` are different states and must never share one "Unknown" badge. Confidence is display-only metadata beside `tier` (e.g. "92%"), never a control and never behavior-driving. Blocking/needs-decision states (UNKNOWN/UNRESOLVED) are explicit (label+icon+reason) and connect to plan finalization blocking semantics. Storage type remains distinct from `data_nature`.
-- **Key Stage-B improvements:** Replace ad-hoc badges with `x-tier-badge`/`x-nature-badge` pair; render confidence as secondary metadata only. Make bulk/row resolve actions consistent (`x-row-action`/button group). Keep reason strings in `type-technical-value` and show promotion/correction context with clear callouts.
+- **Key Stage-B improvements:** Implemented — the shared `x-tier-badge`/`x-nature-badge` pair renders on both classification pages; confidence is display-only metadata beside `tier`; the resolve workflow's existing consistent actions (`x-row-action`/button group) are unchanged; and reason strings stay in the mono `type-technical-value` register with promotion/correction context in clear callouts.
 
 ### Plans
 
