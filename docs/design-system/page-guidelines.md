@@ -42,7 +42,7 @@
 - **Primary structure:** Tables/lists for the plan index; the per-server plan detail follows Detail + table (manifest) with an operational finalize/run workflow.
 - **Components used:** Page header, `x-table-scroll` + `flux:table.*`, `flux:badge`, `x-tier-badge`/`x-nature-badge`, `x-storage-size`, `x-row-action`/`flux:button`, `flux:callout` (blocking ASK), `x-ops.in-flight`/progress, `x-empty-state`.
 - **Domain displays carried:** Policy outcome per item (INCLUDE/EXCLUDE/REVIEW/ASK) with label+icon+semantic color and a reason. `data_nature` and `tier` displayed separately; confidence display-only. UNKNOWN/UNRESOLVED items render as blocking ASK (explicit danger/warning callout + row state) and block plan finalization; REGENERATABLE is included but flagged for review (not blocking). Sizes/paths use `x-storage-size` and mono path rules.
-- **Key Stage-B improvements:** Make the "blocked by unresolved/unknown" state unmistakable with a blocking callout naming the count/items (audit §6.5). Standardize plan-row reason rendering (include/exclude reason row pattern). Keep finalize/run as clear primary actions with loading/disabled states.
+- **Key Stage-B improvements:** Implemented — the blocking-ASK callout on the manifest names the count and items; plan-row reasons render in the established mono register; finalize/run are clear primary actions with the existing loading and disabled states.
 
 ### Backups and destinations
 
