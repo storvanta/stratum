@@ -36,6 +36,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::livewire('restores/create', 'pages::restores.create')->name('restores.create');
 
+    Route::livewire('design-showcase', 'pages::design-showcase')->name('design-system.showcase');
+
     Route::get('recovery-kit/server/{server}', [BackupRecoveryKitController::class, 'server'])->name('recovery-kit.server');
     Route::get('recovery-kit/destination/{destination}', [BackupRecoveryKitController::class, 'destination'])->name('recovery-kit.destination');
 });
