@@ -1356,3 +1356,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1331 Operations 4/5: activity page on semantic tokens; in-flight aria verified
 - 2026-12-20 task-1332 Operations 5/5: operations visual QA capture + page-guidelines stage-riders
 - 2026-12-20 task-1333 Recovery 1/4: recovery score band display on semantic tokens
+- 2026-12-20 task-1334 Recovery 2/4: verification detail on semantic tokens

@@ -530,9 +530,9 @@ new #[Title('Verification')] class extends Component {
             <x-recovery-score-card :score="$this->score" :plan="$this->latestPlan" :latestReport="$this->latestReport" :server="$this->server" :details="$this->scoreFailureDetails" :open-details="$this->openScoreDetails" />
         @else
             <flux:card class="p-6 text-center" data-test="empty-score">
-                <flux:icon.information-circle variant="mini" class="mx-auto text-zinc-400 mb-2" />
+                <flux:icon.information-circle variant="mini" class="mx-auto text-text-muted mb-2" />
                 <flux:heading level="3" class="mb-1">{{ __('No Recovery Score available') }}</flux:heading>
-                <flux:text class="text-zinc-500">{{ __('Run a verification to generate a score.') }}</flux:text>
+                <flux:text class="text-text-muted">{{ __('Run a verification to generate a score.') }}</flux:text>
             </flux:card>
 
             {{-- Report Actions (only when no score) --}}
@@ -553,10 +553,10 @@ new #[Title('Verification')] class extends Component {
     </div>
 
     @php
-        $droppedEnvFilesRun = $this->runs->first(fn ($r) => is_array($r->results ?? null) && !empty($r->results['dropped_env_files'] ?? []));
-        $droppedEnvFilesEntries = $droppedEnvFilesRun ? ($droppedEnvFilesRun->results['dropped_env_files'] ?? []) : [];
-        $skippedVolumesRun = $this->runs->first(fn ($r) => is_array($r->results ?? null) && !empty($r->results['skipped_volumes'] ?? []));
-        $skippedVolumesEntries = $skippedVolumesRun ? ($skippedVolumesRun->results['skipped_volumes'] ?? []) : [];
+        $droppedEnvFilesRun = $this->runs->first(fn($r) => is_array($r->results ?? null) && !empty($r->results['dropped_env_files'] ?? []));
+        $droppedEnvFilesEntries = $droppedEnvFilesRun ? $droppedEnvFilesRun->results['dropped_env_files'] ?? [] : [];
+        $skippedVolumesRun = $this->runs->first(fn($r) => is_array($r->results ?? null) && !empty($r->results['skipped_volumes'] ?? []));
+        $skippedVolumesEntries = $skippedVolumesRun ? $skippedVolumesRun->results['skipped_volumes'] ?? [] : [];
     @endphp
     @if (!empty($droppedEnvFilesEntries))
         <div class="mt-8" data-test="dropped-env-files">
@@ -568,7 +568,7 @@ new #[Title('Verification')] class extends Component {
                     </li>
                 @endforeach
             </ul>
-            <flux:text class="mt-2 text-sm text-zinc-500">{{ __('the verification helper container sees only the staged tree; the stack ran without it') }}</flux:text>
+            <flux:text class="mt-2 text-sm text-text-muted">{{ __('the verification helper container sees only the staged tree; the stack ran without it') }}</flux:text>
         </div>
     @endif
 
@@ -582,7 +582,7 @@ new #[Title('Verification')] class extends Component {
                     </li>
                 @endforeach
             </ul>
-            <flux:text class="mt-2 text-sm text-zinc-500">{{ __('these volumes are not declared in the compose files; the stack ran without them') }}</flux:text>
+            <flux:text class="mt-2 text-sm text-text-muted">{{ __('these volumes are not declared in the compose files; the stack ran without them') }}</flux:text>
         </div>
     @endif
 
@@ -590,7 +590,7 @@ new #[Title('Verification')] class extends Component {
     <div class="mt-6">
         @if ($this->verificationPending)
             <div wire:poll.5s="clearPendingIfStale" data-test="verification-run-pending">
-                <x-ops.in-flight variant="card" label="{{ __('Starting verification…') }}" badgeLabel="{{ __('Queued') }}" badgeColor="zinc" data-test="verification-run-pending-card">
+                <x-ops.in-flight variant="card" label="{{ __('Starting verification…') }}" badgeLabel="{{ __('Queued') }}" badgeColor="slate" data-test="verification-run-pending-card">
                     {{ __('The verification run has been queued. Waiting for it to start…') }}
                 </x-ops.in-flight>
             </div>
@@ -605,7 +605,7 @@ new #[Title('Verification')] class extends Component {
     <div class="mt-6">
         @if ($this->integrityPending)
             <div wire:poll.5s="clearPendingIfStale" data-test="integrity-run-pending">
-                <x-ops.in-flight variant="card" label="{{ __('Starting integrity check…') }}" badgeLabel="{{ __('Queued') }}" badgeColor="zinc" data-test="integrity-run-pending-card">
+                <x-ops.in-flight variant="card" label="{{ __('Starting integrity check…') }}" badgeLabel="{{ __('Queued') }}" badgeColor="slate" data-test="integrity-run-pending-card">
                     {{ __('The integrity check has been queued. Waiting for it to start…') }}
                 </x-ops.in-flight>
             </div>
@@ -637,7 +637,7 @@ new #[Title('Verification')] class extends Component {
                         <flux:table.rows wire:key="run-{{ $run->id }}">
                             <flux:table.row :key="$run->id" wire:click="toggleRunDetails({{ $run->id }})" :data-test="$this->runId === $run->id ? 'run-highlight-'.$run->id : null" x-init="{{ $this->runId === $run->id ? '$el.scrollIntoView({ behavior: \'smooth\', block: \'nearest\' })' : '' }}" :class="$this->runId === $run->id ? 'ring-2 ring-access-blue dark:ring-access-blue' : ''">
                                 <flux:table.cell>
-                                    <span class="font-mono text-sm text-zinc-400" data-test="run-id-{{ $run->id }}">#{{ $run->id }}</span>
+                                    <span class="font-mono text-sm text-text-muted" data-test="run-id-{{ $run->id }}">#{{ $run->id }}</span>
                                 </flux:table.cell>
                                 <flux:table.cell>{{ $run->kind->label() }}</flux:table.cell>
                                 <flux:table.cell>
@@ -653,7 +653,7 @@ new #[Title('Verification')] class extends Component {
                                         @endphp
                                         {{ $rtoFormatted }}
                                     @else
-                                        <span class="text-zinc-400">—</span>
+                                        <span class="text-text-muted">—</span>
                                     @endif
                                 </flux:table.cell>
                                 <flux:table.cell align="end">
@@ -680,9 +680,9 @@ new #[Title('Verification')] class extends Component {
                             </flux:table.row>
 
                             {{-- Expandable Details Row --}}
-                            <tr wire:key="run-details-{{ $run->id }}" wire:show="$wire.expandedRunId === {{ $run->id }}" class="bg-zinc-50 dark:bg-zinc-800/50" {!! $expandedRunId === $run->id ? 'data-test="run-details-' . $run->id . '"' : '' !!}>
+                            <tr wire:key="run-details-{{ $run->id }}" wire:show="$wire.expandedRunId === {{ $run->id }}" class="bg-surface-sunken" {!! $expandedRunId === $run->id ? 'data-test="run-details-' . $run->id . '"' : '' !!}>
                                 <td colspan="7" class="px-4 py-4">
-                                    <div class="space-y-4 dark:text-zinc-300">
+                                    <div class="space-y-4 dark:text-text-primary">
                                         @php
                                             $runResults = is_array($run->results) ? $run->results : [];
                                             $isFailed = $run->status === \App\Enums\VerificationRunStatus::FAILED;
@@ -711,7 +711,7 @@ new #[Title('Verification')] class extends Component {
                                                     <flux:badge color="red">{{ $failure['label'] }}</flux:badge>
                                                     <flux:text class="text-sm" data-test="failure-class-hint">{{ $failure['hint'] }}</flux:text>
                                                     @if (!empty($failure['retryable']))
-                                                        <flux:badge color="zinc" data-test="failure-retryable">{{ __('Retryable') }}</flux:badge>
+                                                        <flux:badge color="slate" data-test="failure-retryable">{{ __('Retryable') }}</flux:badge>
                                                     @endif
                                                 </div>
                                             @endif
@@ -726,8 +726,8 @@ new #[Title('Verification')] class extends Component {
                                         @endphp
 
                                         @if ($stacks->isNotEmpty() || $standaloneApps->isNotEmpty())
-                                            <div class="p-4 rounded-lg bg-white dark:bg-zinc-900 ring-1 ring-zinc-200 dark:ring-zinc-700">
-                                                <flux:text class="text-xs uppercase tracking-wide text-zinc-400 mb-2">
+                                            <div class="p-4 rounded-lg bg-surface-secondary ring-1 ring-border">
+                                                <flux:text class="text-xs uppercase tracking-wide text-text-muted mb-2">
                                                     {{ __('Applications') }}</flux:text>
                                                 <div class="overflow-x-auto">
                                                     <flux:table class="min-w-full">
@@ -750,7 +750,7 @@ new #[Title('Verification')] class extends Component {
                                                             @endphp
                                                             <flux:table.rows wire:key="stack-tbody-{{ $stack->id }}">
                                                                 {{-- Stack summary row --}}
-                                                                <flux:table.row wire:key="stack-{{ $stack->id }}" data-test="run-stack-{{ $stack->id }}" class="bg-zinc-50 dark:bg-zinc-800/50 font-medium">
+                                                                <flux:table.row wire:key="stack-{{ $stack->id }}" data-test="run-stack-{{ $stack->id }}" class="bg-surface-sunken font-medium">
                                                                     <flux:table.cell>{{ $stack->display_name }}</flux:table.cell>
                                                                     <flux:table.cell>
                                                                         <flux:badge :color="$stack->status->badgeColor()">{{ $stack->status->label() }}</flux:badge>
@@ -759,7 +759,7 @@ new #[Title('Verification')] class extends Component {
                                                                     <flux:table.cell>
                                                                         @if ($stackFailureClass)
                                                                             <span data-test="stack-failure-class">{{ $stackFailureClass->label() }}</span>
-                                                                            <flux:text class="text-sm text-zinc-500 dark:text-zinc-400" data-test="stack-failure-hint">{{ $stackFailureClass->hint() }}</flux:text>
+                                                                            <flux:text class="text-sm text-text-muted" data-test="stack-failure-hint">{{ $stackFailureClass->hint() }}</flux:text>
                                                                         @else
                                                                             —
                                                                         @endif
@@ -774,12 +774,12 @@ new #[Title('Verification')] class extends Component {
                                                                         $childSeconds = $child->rto_seconds !== null ? $child->rto_seconds % 60 : null;
                                                                         $childRtoFormatted = $childMinutes !== null ? $childMinutes . 'm' . str_pad($childSeconds, 2, '0', STR_PAD_LEFT) . 's' : '—';
                                                                     @endphp
-                                                                    <flux:table.row wire:key="stack-{{ $stack->id }}-child-{{ $child->id }}" class="border-t border-zinc-200 dark:border-zinc-700">
+                                                                    <flux:table.row wire:key="stack-{{ $stack->id }}-child-{{ $child->id }}" class="border-t border-border">
                                                                         <flux:table.cell>{{ $child->application_name }}
                                                                             @if ($child->application_id !== null)
-                                                                                <span class="block font-mono text-xs text-zinc-400" data-test="child-application-id-{{ $child->application_id }}">app #{{ $child->application_id }}</span>
+                                                                                <span class="block font-mono text-xs text-text-muted" data-test="child-application-id-{{ $child->application_id }}">app #{{ $child->application_id }}</span>
                                                                             @else
-                                                                                <span class="block font-mono text-xs text-zinc-400" data-test="child-application-id-missing">—</span>
+                                                                                <span class="block font-mono text-xs text-text-muted" data-test="child-application-id-missing">—</span>
                                                                             @endif
                                                                         </flux:table.cell>
                                                                         <flux:table.cell>
@@ -803,12 +803,12 @@ new #[Title('Verification')] class extends Component {
                                                                         $childSeconds = $child->rto_seconds !== null ? $child->rto_seconds % 60 : null;
                                                                         $childRtoFormatted = $childMinutes !== null ? $childMinutes . 'm' . str_pad($childSeconds, 2, '0', STR_PAD_LEFT) . 's' : '—';
                                                                     @endphp
-                                                                    <flux:table.row wire:key="standalone-child-{{ $child->id }}" class="border-t border-zinc-200 dark:border-zinc-700">
+                                                                    <flux:table.row wire:key="standalone-child-{{ $child->id }}" class="border-t border-border">
                                                                         <flux:table.cell>{{ $child->application_name }}
                                                                             @if ($child->application_id !== null)
-                                                                                <span class="block font-mono text-xs text-zinc-400" data-test="child-application-id-{{ $child->application_id }}">app #{{ $child->application_id }}</span>
+                                                                                <span class="block font-mono text-xs text-text-muted" data-test="child-application-id-{{ $child->application_id }}">app #{{ $child->application_id }}</span>
                                                                             @else
-                                                                                <span class="block font-mono text-xs text-zinc-400" data-test="child-application-id-missing">—</span>
+                                                                                <span class="block font-mono text-xs text-text-muted" data-test="child-application-id-missing">—</span>
                                                                             @endif
                                                                         </flux:table.cell>
                                                                         <flux:table.cell>
@@ -828,18 +828,18 @@ new #[Title('Verification')] class extends Component {
                                         @endif
 
                                         @if (isset($runResults['health_check']) || isset($runResults['disk_space']) || isset($runResults['restore_safety']))
-                                            <div class="p-4 rounded-lg bg-white dark:bg-zinc-900 ring-1 ring-zinc-200 dark:ring-zinc-700">
-                                                <flux:text class="text-xs uppercase tracking-wide text-zinc-400 mb-2">
+                                            <div class="p-4 rounded-lg bg-surface-secondary ring-1 ring-border">
+                                                <flux:text class="text-xs uppercase tracking-wide text-text-muted mb-2">
                                                     {{ __('Results') }}</flux:text>
                                                 <x-copyable-text :copy-text="$resultLines" max-height="max-h-32">
                                                     @if (isset($runResults['health_check']))
-                                                        <div><span class="text-zinc-500">health_check:</span> {{ $runResults['health_check'] }}</div>
+                                                        <div><span class="text-text-muted">health_check:</span> {{ $runResults['health_check'] }}</div>
                                                     @endif
                                                     @if (isset($runResults['disk_space']))
-                                                        <div><span class="text-zinc-500">disk_space:</span> {{ is_array($runResults['disk_space']) ? json_encode($runResults['disk_space']) : $runResults['disk_space'] }}</div>
+                                                        <div><span class="text-text-muted">disk_space:</span> {{ is_array($runResults['disk_space']) ? json_encode($runResults['disk_space']) : $runResults['disk_space'] }}</div>
                                                     @endif
                                                     @if (isset($runResults['restore_safety']))
-                                                        <div><span class="text-zinc-500">restore_safety:</span> {{ is_array($runResults['restore_safety']) ? json_encode($runResults['restore_safety']) : $runResults['restore_safety'] }}</div>
+                                                        <div><span class="text-text-muted">restore_safety:</span> {{ is_array($runResults['restore_safety']) ? json_encode($runResults['restore_safety']) : $runResults['restore_safety'] }}</div>
                                                     @endif
                                                 </x-copyable-text>
                                             </div>
@@ -853,9 +853,9 @@ new #[Title('Verification')] class extends Component {
             </x-table-scroll>
         @else
             <flux:card class="p-6 text-center" data-test="empty-runs">
-                <flux:icon.information-circle variant="mini" class="mx-auto text-zinc-400 mb-2" />
+                <flux:icon.information-circle variant="mini" class="mx-auto text-text-muted mb-2" />
                 <flux:heading level="3" class="mb-1">{{ __('No verification runs recorded') }}</flux:heading>
-                <flux:text class="text-zinc-500">{{ __('Run a verification to see history here.') }}</flux:text>
+                <flux:text class="text-text-muted">{{ __('Run a verification to see history here.') }}</flux:text>
             </flux:card>
         @endif
     </div>
@@ -869,7 +869,7 @@ new #[Title('Verification')] class extends Component {
                 @php
                     $result = $advisory->lastRestoreSafetyResult;
                     $guestType = $advisory->proxmox_guest_type;
-                    $statusColor = $result?->status?->badgeColor() ?? 'zinc';
+                    $statusColor = $result?->status?->badgeColor() ?? 'slate';
                     $statusLabel = $result?->status?->label() ?? '—';
                 @endphp
 
@@ -891,26 +891,26 @@ new #[Title('Verification')] class extends Component {
                         @if ($result)
                             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                                 <div>
-                                    <flux:text class="text-xs uppercase tracking-wide text-zinc-400">
+                                    <flux:text class="text-xs uppercase tracking-wide text-text-muted">
                                         {{ __('Run kind') }}</flux:text>
                                     <flux:heading level="4" class="mt-1">{{ $result->kind->label() }}
                                     </flux:heading>
                                 </div>
                                 <div>
-                                    <flux:text class="text-xs uppercase tracking-wide text-zinc-400">
+                                    <flux:text class="text-xs uppercase tracking-wide text-text-muted">
                                         {{ __('Started') }}</flux:text>
                                     <flux:heading level="4" class="mt-1">
                                         {{ $result->started_at?->diffForHumans() ?? '—' }}</flux:heading>
                                 </div>
                                 <div>
-                                    <flux:text class="text-xs uppercase tracking-wide text-zinc-400">
+                                    <flux:text class="text-xs uppercase tracking-wide text-text-muted">
                                         {{ __('Completed') }}</flux:text>
                                     <flux:heading level="4" class="mt-1">
                                         {{ $result->completed_at?->diffForHumans() ?? '—' }}</flux:heading>
                                 </div>
                                 @if ($result->rto_seconds !== null)
                                     <div>
-                                        <flux:text class="text-xs uppercase tracking-wide text-zinc-400">
+                                        <flux:text class="text-xs uppercase tracking-wide text-text-muted">
                                             {{ __('RTO') }}</flux:text>
                                         @php
                                             $minutes = (int) floor($result->rto_seconds / 60);
@@ -924,9 +924,9 @@ new #[Title('Verification')] class extends Component {
 
                             @if ($result->results && is_array($result->results))
                                 <div class="mt-4">
-                                    <flux:text class="text-xs uppercase tracking-wide text-zinc-400">
+                                    <flux:text class="text-xs uppercase tracking-wide text-text-muted">
                                         {{ __('Details') }}</flux:text>
-                                    <pre class="mt-2 max-h-48 overflow-auto rounded-lg bg-zinc-900/10 p-3 font-mono text-xs leading-relaxed text-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">{{ json_encode($result->results, JSON_PRETTY_PRINT) }}</pre>
+                                    <pre class="mt-2 max-h-48 overflow-auto rounded-lg bg-surface-sunken p-3 font-mono text-xs leading-relaxed text-text-primary">{{ json_encode($result->results, JSON_PRETTY_PRINT) }}</pre>
                                 </div>
                             @endif
                         @endif
@@ -935,10 +935,10 @@ new #[Title('Verification')] class extends Component {
             @endforeach
         @else
             <flux:card class="p-6 text-center" data-test="empty-advisories">
-                <flux:icon.information-circle variant="mini" class="mx-auto text-zinc-400 mb-2" />
+                <flux:icon.information-circle variant="mini" class="mx-auto text-text-muted mb-2" />
                 <flux:heading level="3" class="mb-1">{{ __('No restore-safety checks available') }}
                 </flux:heading>
-                <flux:text class="text-zinc-500">
+                <flux:text class="text-text-muted">
                     {{ __('Restore-safety checks appear here after running a verified restore on a Proxmox guest with escalated paths.') }}
                 </flux:text>
             </flux:card>
@@ -958,11 +958,11 @@ new #[Title('Verification')] class extends Component {
             @if ($this->cancelingVerificationRun)
                 <div class="space-y-3 text-sm">
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Run') }}: </span>
+                        <span class="font-medium text-text-muted">{{ __('Run') }}: </span>
                         <span>#{{ $this->cancelingVerificationRun->id }}</span>
                     </div>
                     <div>
-                        <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Kind') }}: </span>
+                        <span class="font-medium text-text-muted">{{ __('Kind') }}: </span>
                         <span>{{ $this->cancelingVerificationRun->kind->label() }}</span>
                     </div>
                 </div>
