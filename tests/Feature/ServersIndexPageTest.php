@@ -18,6 +18,7 @@ test('the servers page shows the no-servers-yet empty state', function (): void 
         ->assertOk()
         ->assertSee('No servers yet')
         ->assertSee('Add your first server')
+        ->assertSee('data-test="empty-state"', false)
         ->assertSee('Servers', false);
 });
 

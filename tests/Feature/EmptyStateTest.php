@@ -21,3 +21,16 @@ test('default slot renders', function () {
 
     expect($html)->toContain('<a href="/x">go</a>');
 });
+
+test('renders body text inside the type-secondary composition', function () {
+    $html = view('components.empty-state', ['heading' => 'No classifications yet', 'body' => 'Some body text'])->render();
+
+    expect($html)->toContain('text-secondary font-secondary');
+    expect($html)->toContain('Some body text');
+});
+
+test('renders items-center text-center when align is center', function () {
+    $html = view('components.empty-state', ['heading' => 'No classifications yet', 'align' => 'center'])->render();
+
+    expect($html)->toContain('items-center text-center');
+});

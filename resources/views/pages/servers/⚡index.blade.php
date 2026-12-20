@@ -2,13 +2,14 @@
 
 use App\Enums\ProxmoxGuestType;
 use App\Models\Server;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use Illuminate\Support\Collection;
 
-new #[Title('Servers')] class extends Component {
+new #[Title('Servers')] class extends Component
+{
     /**
      * The authenticated user's servers, each with its latest probe facts.
      *
@@ -23,7 +24,7 @@ new #[Title('Servers')] class extends Component {
     {
         return Server::query()
             ->where('user_id', Auth::id())
-            ->with(['hostFacts' => fn($q) => $q->latest('probed_at')])
+            ->with(['hostFacts' => fn ($q) => $q->latest('probed_at')])
             ->orderBy('name')
             ->get()
             ->each(function (Server $server): void {
@@ -47,20 +48,12 @@ new #[Title('Servers')] class extends Component {
     </div>
 
     @if ($this->servers->isEmpty())
-        <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-            <flux:icon.server-stack variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
-
-            <flux:heading level="2" class="mt-4">{{ __('No servers yet') }}</flux:heading>
-
-            <flux:text class="mt-2 max-w-sm">
-                {{ __('Add your first server to start classifying its storage, planning backups, and verifying recovery.') }}
-            </flux:text>
-
+        <x-empty-state icon="server-stack" align="center" heading="No servers yet" body="Add your first server to start classifying its storage, planning backups, and verifying recovery.">
             <flux:button :href="route('servers.create')" variant="primary" class="mt-6" wire:navigate data-test="add-first-server">
                 <flux:icon.plus variant="mini" />
                 {{ __('Add your first server') }}
             </flux:button>
-        </div>
+        </x-empty-state>
     @else
         <x-table-scroll class="mt-8" :label="__('Servers')">
             <flux:table class="min-w-[48rem] lg:min-w-full">
@@ -69,7 +62,7 @@ new #[Title('Servers')] class extends Component {
                     <flux:table.column>{{ __('Hostname') }}</flux:table.column>
                     <flux:table.column>{{ __('Environment') }}</flux:table.column>
                     <flux:table.column>{{ __('Last probed') }}</flux:table.column>
-                    <flux:table.column align="end" sticky class="bg-white dark:bg-midnight-navy">{{ __('Actions') }}</flux:table.column>
+                    <flux:table.column align="end" sticky class="bg-surface-secondary">{{ __('Actions') }}</flux:table.column>
                 </flux:table.columns>
 
                 <flux:table.rows>
@@ -103,7 +96,7 @@ new #[Title('Servers')] class extends Component {
                                 @endif
                             </flux:table.cell>
 
-                            <flux:table.cell align="end" sticky class="bg-white dark:bg-midnight-navy">
+                            <flux:table.cell align="end" sticky class="bg-surface-secondary">
                                 <div class="flex items-center justify-end gap-2">
                                     <x-row-action icon="eye" :href="route('servers.show', $server)" wire:navigate data-test="view-server-{{ $server->id }}">
                                         {{ __('View') }}

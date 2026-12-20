@@ -1334,3 +1334,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-19 task-1310 Dashboard 4/4: dashboard visual QA capture + page-guidelines stage-rider
 - 2026-12-20 master: style — EOF newline on tests/Feature/StatCardTokensTest.php (CI pint catch; the fixing-mode pint gate ran after the worker's commit and its fix was discarded with the worktree; prevention: worker-side pint rider in code-task specs + foreman-2 backlog "run gates before commit")
 - 2026-12-20 task-1311 Align the Stage-A docs' component claims with the implemented dashboard phase
+- 2026-12-20 task-1312 Servers 1/3: shared empty-state gains body + align; servers index adopts it; sticky column tokenized
