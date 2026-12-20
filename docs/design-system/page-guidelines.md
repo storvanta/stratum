@@ -14,7 +14,7 @@
 - **Primary structure:** Tables/lists (search/filter, table, row actions, pagination/empty state). Overview-style summary may sit above the table but the table is primary.
 - **Components used:** Page header with primary action ("Add server"), `x-table-scroll` + `flux:table.*`, `flux:link`, `flux:badge`, `x-row-action`, `flux:icon`, `x-stale-badge`, `x-storage-type`/`x-storage-size` where surfaced, `x-empty-state`.
 - **Domain displays carried:** Server connection/health status (connected/failed/pending/stale — label+icon+text, never color alone; stale via `x-stale-badge` + "last seen", not amber alone). `storage type` is factual mount metadata (neutral), distinct from `data_nature`. Any size values use `x-storage-size` / `ByteSize::toHuman()`.
-- **Key Stage-B improvements:** Unify row actions so the action column uses `x-row-action` consistently (replace the plain "View" `flux:button` mixing noted in audit §3). Keep the sticky action column on `--color-surface-secondary`. Standardize empty state to `x-empty-state`.
+- **Key Stage-B improvements:** Implemented — row actions unified on `x-row-action` (pre-existing), sticky action column on `--color-surface-secondary`, empty state on the shared `x-empty-state`.
 
 ### Server detail
 

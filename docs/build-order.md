@@ -1336,3 +1336,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1311 Align the Stage-A docs' component claims with the implemented dashboard phase
 - 2026-12-20 task-1312 Servers 1/3: shared empty-state gains body + align; servers index adopts it; sticky column tokenized
 - 2026-12-20 task-1313 Servers 2/3: migrate page neutral token sweep
+- 2026-12-20 task-1314 Servers 3/3: servers visual QA capture + page-guidelines stage-rider
