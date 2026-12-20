@@ -6,8 +6,10 @@
             <flux:navlist.item :href="route('security.edit')" wire:navigate>{{ __('Security') }}</flux:navlist.item>
             <flux:navlist.item :href="route('audit-log.index')" wire:navigate>{{ __('Audit Log') }}</flux:navlist.item>
             <flux:navlist.item :href="route('appearance.edit')" wire:navigate>{{ __('Appearance') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('dashboard', ['tour' => 1])">{{ __('Replay welcome tour') }}</flux:navlist.item>
         </flux:navlist>
+        <flux:button :href="route('dashboard', ['tour' => 1])" variant="outline" size="sm" icon="arrow-right-circle" class="mt-3 w-full justify-start" wire:navigate data-test="replay-welcome-tour">
+            {{ __('Replay welcome tour') }}
+        </flux:button>
     </div>
 
     <flux:separator class="md:hidden" />
