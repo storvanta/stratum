@@ -49,7 +49,7 @@
 - **Primary structure:** Tables/lists (destination table) plus form/modal for create/edit and an operational workflow for test/purge/delete actions.
 - **Components used:** Page header with primary action, `x-table-scroll` + `flux:table.*`, `flux:modal`/`flux:input`/`flux:select`/`flux:field`, `x-row-action`/`flux:button`, `flux:badge`, `flux:callout`, `x-empty-state`, `x-copyable-text` for identifiers.
 - **Domain displays carried:** Destination connection/test status as badge/callout (label+icon+text, never color alone). Backup run states distinguish "backup completed" from "integrity checked" and "restore verified" when shown — three separate checks/states, never one merged "Verified" pill. Sizes use `x-storage-size`.
-- **Key Stage-B improvements:** Normalize row-action styling to `x-row-action` (audit §3). Make connection-test feedback an explicit alert/callout with text (not toast-only for failures). Use shared empty state and consistent modal/form spacing.
+- **Key Stage-B improvements:** Implemented — row actions on `x-row-action`; connection-test feedback as the explicit danger/success callout partial with text; shared empty state and modal/form spacing.
 - **Repositories tab (Backup Destinations page).** The Backups page keeps **Destinations** and **Run History** and adds a flat **Repositories** tab with columns: **Server**, **path**, **Status**, **Last backup**, **Size**, **Retention**, **Actions**. The tab is horizontally scrollable on small screens inside a wrapper with `overflow-x-auto`, `tabindex="0"` and `role="region"` (`x-table-scroll`), with no separate mobile table. Status color mapping: Initialized → teal (recovery-teal), Not initialized → gray, Preferred → blue (access-blue), Historical → gray, Error → red — always paired with a text label and icon. Brand tokens: Access Blue interactive, Recovery Teal verified/healthy states and the Initialized repository state, Instrument Sans UI, **system mono for technical values** (the registered convention `.ai/rules/general.md` pins; see `components.md` §7 "Shared domain-specific components"), dark pairs on every color, Flux free components, viewport-capped modals.
 
 ### Restore wizard
@@ -71,21 +71,21 @@
 - **Primary structure:** Overview (stats/health, charts/trends). Read-only.
 - **Components used:** Page header, `x-stat-card` grid, `x-backup-savings-card`, `x-sparkline`/chart, `flux:icon`/`flux:heading`, `x-empty-state`.
 - **Domain displays carried:** Unknown-rate trend (threshold coloring uses semantic tokens + label/text, not color alone). Backup success/savings use `x-storage-size` / numeric-data tokens with tabular figures. Recovery/verification aggregates must not collapse check states into one "verified" number without labels.
-- **Key Stage-B improvements:** Add text summary/legend for charts and sparklines (audit/accessibility). Tokenize threshold colors to `--color-success/warning/danger` (or recovery band tokens) with visible labels. Standardize empty state.
+- **Key Stage-B improvements:** Implemented — the sparkline carries a text summary line; threshold colors on the semantic tokens via the shared stat card; the shared empty state.
 
 ### Alerts
 
 - **Primary structure:** Tables/lists (alert feed) with row actions (dismiss/delete) and confirmation modals.
 - **Components used:** Page header, `x-table-scroll` + `flux:table.*`, `flux:badge`, `flux:button`/`x-row-action`, `flux:modal`, `flux:icon`, pagination, `x-empty-state`.
 - **Domain displays carried:** Alert severity/status badges (label+icon+semantic color, never color alone). Alerts may reference backup/verification/restore states — keep the three check states distinct when named. Timestamps/IDs use secondary/technical text styles.
-- **Key Stage-B improvements:** Normalize action controls to `x-row-action` where tabular. Ensure confirmation modals follow the destructive-confirm pattern (specific labels, safe default focus). Use shared empty state.
+- **Key Stage-B improvements:** Implemented — row actions on `x-row-action`; destructive-confirm modals follow the pattern; the shared empty state.
 
 ### Activity
 
 - **Primary structure:** Tables/lists (chronological feed) with an in-flight operational section above.
 - **Components used:** Page header, `x-ops.in-flight`, `x-table-scroll` + `flux:table.*`, `flux:badge`, `flux:icon`, pagination, `x-empty-state`.
 - **Domain displays carried:** Run states for backups/restores/verifications/migrations as badges (label+icon, not color alone). Distinguish backup completed / integrity checked / restore verified as separate states when present; never merge into one "Verified" badge. In-flight progress uses text + progress line (animation not sole signal; reduced-motion safe).
-- **Key Stage-B improvements:** Standardize the in-flight section with `x-ops.in-flight`/`x-ops.progress-line` tokens and `aria-busy`/progress semantics. Keep filter state (type/state URL params) clear. Shared empty state.
+- **Key Stage-B improvements:** Implemented — the in-flight section on `x-ops.in-flight` with aria semantics; filter state preserved; the tokenized surfaces.
 
 ### Settings
 

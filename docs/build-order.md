@@ -1354,3 +1354,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1329 Operations 2/5: metrics sparkline legend, shared empty state, token sweep
 - 2026-12-20 task-1330 Operations 3/5: alerts empty state on the shared component; token sweep
 - 2026-12-20 task-1331 Operations 4/5: activity page on semantic tokens; in-flight aria verified
+- 2026-12-20 task-1332 Operations 5/5: operations visual QA capture + page-guidelines stage-riders
