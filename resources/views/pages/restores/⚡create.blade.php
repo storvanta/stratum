@@ -106,11 +106,7 @@ new #[Title('Restore')] class extends Component {
             return [];
         }
 
-        $applications = Application::query()
-            ->where('server_id', $server->id)
-            ->whereNull('archived_at')
-            ->orderBy('id')
-            ->get();
+        $applications = Application::query()->where('server_id', $server->id)->whereNull('archived_at')->orderBy('id')->get();
 
         if ($applications->isEmpty()) {
             return [];
@@ -119,17 +115,12 @@ new #[Title('Restore')] class extends Component {
         /** @var array<string, list<Application>> $groups */
         $groups = [];
         foreach ($applications as $application) {
-            $groupKey = $application->compose_project !== null
-                ? ComposeStack::keyFor($application->compose_project, $application->compose_working_dir)
-                : 'app-'.$application->id;
+            $groupKey = $application->compose_project !== null ? ComposeStack::keyFor($application->compose_project, $application->compose_working_dir) : 'app-' . $application->id;
 
             $groups[$groupKey][] = $application;
         }
 
-        $stackRows = ComposeStack::query()
-            ->where('server_id', $server->id)
-            ->get()
-            ->keyBy(fn (ComposeStack $stack): string => ComposeStack::keyFor($stack->compose_project, $stack->compose_working_dir));
+        $stackRows = ComposeStack::query()->where('server_id', $server->id)->get()->keyBy(fn(ComposeStack $stack): string => ComposeStack::keyFor($stack->compose_project, $stack->compose_working_dir));
 
         $resolver = app(AppRestorePathResolver::class);
         $entries = [];
@@ -148,20 +139,18 @@ new #[Title('Restore')] class extends Component {
                 $displayName = $first->displayName();
             } else {
                 $stackRow = $stackRows->get($groupKey);
-                $displayName = is_string($stackRow?->name_override) && $stackRow->name_override !== ''
-                    ? $stackRow->name_override
-                    : (ApplicationNaming::projectLabels($server->id, ApplicationNaming::factsFor(collect($groupApps)))[$first->compose_project] ?? $first->compose_project);
+                $displayName = is_string($stackRow?->name_override) && $stackRow->name_override !== '' ? $stackRow->name_override : ApplicationNaming::projectLabels($server->id, ApplicationNaming::factsFor(collect($groupApps)))[$first->compose_project] ?? $first->compose_project;
             }
 
             $entries[] = [
                 'handle' => md5($groupKey),
                 'display_name' => $displayName,
                 'path_count' => count($derived),
-                'application_ids' => array_map(static fn (Application $app): int => (int) $app->id, $groupApps),
+                'application_ids' => array_map(static fn(Application $app): int => (int) $app->id, $groupApps),
             ];
         }
 
-        usort($entries, static fn (array $a, array $b): int => strnatcasecmp($a['display_name'], $b['display_name']));
+        usort($entries, static fn(array $a, array $b): int => strnatcasecmp($a['display_name'], $b['display_name']));
 
         return $entries;
     }
@@ -557,16 +546,14 @@ new #[Title('Restore')] class extends Component {
 
         $entry = collect($this->stacksInBackup)->firstWhere('handle', $stackHandle);
 
-        if (! is_array($entry)) {
+        if (!is_array($entry)) {
             $this->dispatch('toast', text: 'Selected stack is not available for this backup', variant: 'error');
 
             return;
         }
 
         $isPicked = in_array($stackHandle, $this->pickedStackHandles, true);
-        $nextHandles = $isPicked
-            ? array_values(array_filter($this->pickedStackHandles, static fn (string $handle): bool => $handle !== $stackHandle))
-            : [...$this->pickedStackHandles, $stackHandle];
+        $nextHandles = $isPicked ? array_values(array_filter($this->pickedStackHandles, static fn(string $handle): bool => $handle !== $stackHandle)) : [...$this->pickedStackHandles, $stackHandle];
 
         $union = $this->unionPathsForStackHandles($server, $backup, $nextHandles);
 
@@ -589,7 +576,6 @@ new #[Title('Restore')] class extends Component {
         $this->showBrowseModal = false;
     }
 
-
     /**
      * @return array{0: ?Server, 1: ?Backup}
      */
@@ -599,15 +585,7 @@ new #[Title('Restore')] class extends Component {
 
         $backup = null;
         if ($server !== null) {
-            $backup = Backup::query()
-                ->where('server_id', $server->id)
-                ->restorable()
-                ->where('id', $this->backupId)
-                ->where('status', BackupStatus::COMPLETED)
-                ->whereNotNull('snapshot_id')
-                ->whereHas('repository.destination', fn ($query) => $query->where('user_id', Auth::id()))
-                ->with('repository.destination')
-                ->first();
+            $backup = Backup::query()->where('server_id', $server->id)->restorable()->where('id', $this->backupId)->where('status', BackupStatus::COMPLETED)->whereNotNull('snapshot_id')->whereHas('repository.destination', fn($query) => $query->where('user_id', Auth::id()))->with('repository.destination')->first();
         }
 
         return [$server, $backup];
@@ -629,17 +607,11 @@ new #[Title('Restore')] class extends Component {
         foreach ($handles as $handle) {
             $entry = $stacksByHandle->get($handle);
 
-            if (! is_array($entry)) {
+            if (!is_array($entry)) {
                 return null;
             }
 
-            $apps = Application::query()
-                ->whereIn('id', $entry['application_ids'])
-                ->where('server_id', $server->id)
-                ->whereNull('archived_at')
-                ->orderBy('id')
-                ->get()
-                ->all();
+            $apps = Application::query()->whereIn('id', $entry['application_ids'])->where('server_id', $server->id)->whereNull('archived_at')->orderBy('id')->get()->all();
 
             if ($apps === []) {
                 return null;
@@ -693,8 +665,8 @@ new #[Title('Restore')] class extends Component {
         </div>
 
         @if ($this->allServers->isEmpty())
-            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-                <flux:icon.archive-box variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
+            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+                <flux:icon.archive-box variant="solid" class="size-10 text-text-muted" />
 
                 <flux:heading level="2" class="mt-4">{{ __('No servers yet') }}</flux:heading>
 
@@ -708,8 +680,8 @@ new #[Title('Restore')] class extends Component {
                 </flux:button>
             </div>
         @elseif ($this->servers->isEmpty())
-            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-                <flux:icon.archive-box variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
+            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+                <flux:icon.archive-box variant="solid" class="size-10 text-text-muted" />
 
                 <flux:heading level="2" class="mt-4">{{ __('No restorable backups yet') }}</flux:heading>
 
@@ -730,7 +702,7 @@ new #[Title('Restore')] class extends Component {
                         $latestRestore = $this->newestInFlightRestore;
                         $label = '1 restore running for ' . $this->selectedServer->name;
                         $badgeLabel = $latestRestore ? $latestRestore->status->label() : '';
-                        $badgeColor = $latestRestore ? $latestRestore->status->badgeColor() : 'zinc';
+                        $badgeColor = $latestRestore ? $latestRestore->status->badgeColor() : 'slate';
                     @endphp
                     <x-ops.in-flight variant="sticky" :label="$label" :badgeLabel="$badgeLabel" :badgeColor="$badgeColor" :percent="$latestRestore?->progress_percent" :bytes-done="$latestRestore?->progress_bytes_done" :bytes-total="$latestRestore?->progress_total_bytes" :dismiss="'dismissRestoreBar'" data-test="restore-in-flight-bar">
                     </x-ops.in-flight>
@@ -770,11 +742,11 @@ new #[Title('Restore')] class extends Component {
                     <flux:heading size="sm">{{ __('Choose what to restore') }}</flux:heading>
 
                     @if ($this->stacksInBackup !== [])
-                        <div class="mt-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700" data-test="apps-in-backup">
+                        <div class="mt-4 rounded-lg border border-border p-4" data-test="apps-in-backup">
                             <div class="flex items-center justify-between gap-3">
                                 <div>
                                     <flux:heading size="xs">{{ __('Apps in this backup') }}</flux:heading>
-                                    <flux:text size="sm" class="text-zinc-500">
+                                    <flux:text size="sm" class="text-text-muted">
                                         {{ __('Pick a stack to fill the restore selection with its backed-up paths.') }}
                                     </flux:text>
                                 </div>
@@ -786,33 +758,26 @@ new #[Title('Restore')] class extends Component {
                                         $isSelectedStack = in_array($stack['handle'], $this->pickedStackHandles, true);
                                         $pathCount = (int) $stack['path_count'];
                                     @endphp
-                                    <button
-                                        type="button"
-                                        wire:click="applyStackToggle('{{ $stack['handle'] }}')"
-                                        wire:key="restore-stack-{{ $stack['handle'] }}"
-                                        data-test="restore-stack-{{ $stack['handle'] }}"
-                                        @class([
-                                            'flex w-full items-center justify-between gap-4 rounded-lg border px-3 py-2 text-left transition',
-                                            'border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-900/30' => $isSelectedStack,
-                                            'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/60' => ! $isSelectedStack,
-                                        ])
-                                        aria-pressed="{{ $isSelectedStack ? 'true' : 'false' }}"
-                                    >
+                                    <button type="button" wire:click="applyStackToggle('{{ $stack['handle'] }}')" wire:key="restore-stack-{{ $stack['handle'] }}" data-test="restore-stack-{{ $stack['handle'] }}" @class([
+                                        'flex w-full items-center justify-between gap-4 rounded-lg border px-3 py-2 text-left transition',
+                                        'border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-900/30' => $isSelectedStack,
+                                        'border-border hover:border-border hover:bg-surface-sunken' => !$isSelectedStack,
+                                    ]) aria-pressed="{{ $isSelectedStack ? 'true' : 'false' }}">
                                         <div class="min-w-0">
                                             <div class="flex items-center gap-2">
-                                                <span class="truncate font-medium text-zinc-900 dark:text-zinc-100">{{ $stack['display_name'] }}</span>
+                                                <span class="truncate font-medium text-text-primary">{{ $stack['display_name'] }}</span>
                                                 @if ($isSelectedStack)
                                                     <flux:icon.check-circle variant="mini" class="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                                                 @endif
                                             </div>
-                                            <flux:text size="sm" class="text-zinc-500">
+                                            <flux:text size="sm" class="text-text-muted">
                                                 {{ trans_choice(':count path|:count paths', $pathCount, ['count' => $pathCount]) }}
                                             </flux:text>
                                         </div>
                                         <span @class([
                                             'text-sm font-medium',
                                             'text-blue-700 dark:text-blue-300' => $isSelectedStack,
-                                            'text-zinc-600 dark:text-zinc-300' => ! $isSelectedStack,
+                                            'text-text-secondary' => !$isSelectedStack,
                                         ])>
                                             {{ $isSelectedStack ? __('Selected') : __('Use paths') }}
                                         </span>
@@ -826,20 +791,20 @@ new #[Title('Restore')] class extends Component {
                         <div class="space-y-3">
                             @if ($this->hasBrowseSelection)
                                 {{-- Browse mode: component checkboxes disabled with caption --}}
-                                <div class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                                <div class="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
                                     <div>
                                         <flux:text class="font-medium">{{ __('Database') }}</flux:text>
-                                        <flux:text size="sm" class="text-zinc-500">
+                                        <flux:text size="sm" class="text-text-muted">
                                             {{ __('Specific files selected via file browser') }}
                                         </flux:text>
                                     </div>
                                     <flux:checkbox disabled />
                                 </div>
 
-                                <div class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                                <div class="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
                                     <div>
                                         <flux:text class="font-medium">{{ __('Persistent files') }}</flux:text>
-                                        <flux:text size="sm" class="text-zinc-500">
+                                        <flux:text size="sm" class="text-text-muted">
                                             {{ __('Specific files selected via file browser') }}
                                         </flux:text>
                                     </div>
@@ -847,11 +812,11 @@ new #[Title('Restore')] class extends Component {
                                 </div>
 
                                 {{-- Cache: deliberately unavailable/greyed out, never just an unchecked box --}}
-                                <div class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3 opacity-60 dark:border-zinc-700 dark:bg-zinc-800/50">
+                                <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-sunken p-3 opacity-60">
                                     <div>
-                                        <flux:text class="font-medium text-zinc-500 dark:text-zinc-400">
+                                        <flux:text class="font-medium text-text-muted">
                                             {{ __('Cache') }}</flux:text>
-                                        <flux:text size="sm" class="text-zinc-400">
+                                        <flux:text size="sm" class="text-text-muted">
                                             {{ __('Never backed up — excluded data is not a restore option') }}
                                         </flux:text>
                                     </div>
@@ -879,20 +844,20 @@ new #[Title('Restore')] class extends Component {
                                 </div>
                             @else
                                 {{-- Component mode: normal checkboxes --}}
-                                <div class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                                <div class="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
                                     <div>
                                         <flux:text class="font-medium">{{ __('Database') }}</flux:text>
-                                        <flux:text size="sm" class="text-zinc-500">
+                                        <flux:text size="sm" class="text-text-muted">
                                             {{ $this->backupHasDumps ? __('Restores the pg_dump/mysqldump output from the snapshot') : __('This backup contains no database dumps') }}
                                         </flux:text>
                                     </div>
                                     <flux:checkbox wire:model="restoreDatabases" :disabled="! $this->backupHasDumps" data-test="restore-component-databases" />
                                 </div>
 
-                                <div class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                                <div class="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
                                     <div>
                                         <flux:text class="font-medium">{{ __('Persistent files') }}</flux:text>
-                                        <flux:text size="sm" class="text-zinc-500">
+                                        <flux:text size="sm" class="text-text-muted">
                                             {{ __('Every persistent path in the snapshot') }}
                                         </flux:text>
                                     </div>
@@ -900,11 +865,11 @@ new #[Title('Restore')] class extends Component {
                                 </div>
 
                                 {{-- Cache: deliberately unavailable/greyed out, never just an unchecked box --}}
-                                <div class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3 opacity-60 dark:border-zinc-700 dark:bg-zinc-800/50">
+                                <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-sunken p-3 opacity-60">
                                     <div>
-                                        <flux:text class="font-medium text-zinc-500 dark:text-zinc-400">
+                                        <flux:text class="font-medium text-text-muted">
                                             {{ __('Cache') }}</flux:text>
-                                        <flux:text size="sm" class="text-zinc-400">
+                                        <flux:text size="sm" class="text-text-muted">
                                             {{ __('Never backed up — excluded data is not a restore option') }}
                                         </flux:text>
                                     </div>
@@ -922,11 +887,14 @@ new #[Title('Restore')] class extends Component {
 
                         <flux:card class="sm:col-span-2">
                             <flux:heading size="sm">{{ __('Destination') }}</flux:heading>
-                            <flux:text size="sm">
-                                {{ __('Data always lands in a fresh folder; your running data is never overwritten.') }}
-                            </flux:text>
-                            <div class="mt-3 rounded-lg bg-zinc-100 px-3 py-2 font-mono text-sm dark:bg-zinc-800 break-all">
-                                {{ $this->targetPreview }}<span class="text-zinc-400">/…</span>
+                            <flux:callout variant="warning" class="mt-3" data-test="never-in-place-callout">
+                                <div class="flex items-start gap-2">
+                                    <flux:icon.shield-exclamation variant="solid" class="size-5 shrink-0 mt-0.5 text-warning" />
+                                    <flux:text size="sm">{{ __('Data always lands in a fresh folder; your running data is never overwritten.') }}</flux:text>
+                                </div>
+                            </flux:callout>
+                            <div class="mt-3 rounded-lg bg-surface-sunken px-3 py-2 font-mono text-sm break-all">
+                                {{ $this->targetPreview }}<span class="text-text-muted">/…</span>
                             </div>
 
                             <div class="mt-4 flex justify-end">
@@ -946,13 +914,13 @@ new #[Title('Restore')] class extends Component {
                         @if (in_array($restore->status, [RestoreStatus::QUEUED, RestoreStatus::RUNNING]))
                             <div wire:key="restore-{{ $restore->id }}" @if ($this->restoreId === $restore->id) data-test="restore-highlight-{{ $restore->id }}" x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })" class="ring-2 ring-access-blue dark:ring-access-blue" @endif>
                                 <x-ops.in-flight variant="row" :label="'#' . $restore->id . ' · backup #' . $restore->backup_id" :badgeLabel="$restore->status->label()" :badgeColor="$restore->status->badgeColor()" :percent="$restore->progress_percent" :bytes-done="$restore->progress_bytes_done" :bytes-total="$restore->progress_total_bytes" data-test="restore-history-row">
-                                    <div class="block truncate font-mono text-sm text-zinc-500">
+                                    <div class="block truncate font-mono text-sm text-text-muted">
                                         {{ $restore->target_path ?? '—' }}
                                     </div>
                                 </x-ops.in-flight>
                             </div>
                         @else
-                            <div wire:key="restore-{{ $restore->id }}" class="flex items-center justify-between gap-4 border-b border-zinc-100 py-2 last:border-0 dark:border-zinc-800 @if ($this->restoreId === $restore->id) ring-2 ring-access-blue dark:ring-access-blue @endif" @if ($this->restoreId === $restore->id) data-test="restore-highlight-{{ $restore->id }}" x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })" @endif>
+                            <div wire:key="restore-{{ $restore->id }}" class="flex items-center justify-between gap-4 border-b border-border py-2 last:border-0 @if ($this->restoreId === $restore->id) ring-2 ring-access-blue dark:ring-access-blue @endif" @if ($this->restoreId === $restore->id) data-test="restore-highlight-{{ $restore->id }}" x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })" @endif>
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
                                         <span class="font-medium">#{{ $restore->id }} · backup #{{ $restore->backup_id }}</span>
@@ -981,12 +949,12 @@ new #[Title('Restore')] class extends Component {
                                             </flux:text>
                                         @endforeach
                                     @else
-                                        <flux:text size="sm" class="block truncate font-mono text-zinc-500">
+                                        <flux:text size="sm" class="block truncate font-mono text-text-muted">
                                             {{ $restore->target_path ?? '—' }}
                                         </flux:text>
                                     @endif
                                     @if ($restore->status === RestoreStatus::FAILED && $restore->error)
-                                        <flux:text size="sm" class="block truncate text-red-600 dark:text-red-400">
+                                        <flux:text size="sm" class="block truncate text-danger">
                                             {{ $restore->error }}
                                         </flux:text>
                                     @endif
@@ -994,7 +962,7 @@ new #[Title('Restore')] class extends Component {
                                         <x-restore.compose-downloads :restore="$restore" :entries="$this->composeArtifactsFor($restore)" :labels="$this->composeProjectLabelsFor($restore)" :warnings="$this->composeWarningsFor($restore)" :deploy-after-restore="$deployAfterRestore" />
                                     @endif
                                 </div>
-                                <flux:text size="sm" class="shrink-0 text-zinc-500">
+                                <flux:text size="sm" class="shrink-0 text-text-muted">
                                     {{ $restore->started_at?->diffForHumans() ?? 'queued' }}
                                 </flux:text>
                             </div>
@@ -1004,7 +972,7 @@ new #[Title('Restore')] class extends Component {
                             @endif
                         @endif
                     @empty
-                        <flux:text size="sm" class="text-zinc-500">{{ __('No restores for this server yet.') }}
+                        <flux:text size="sm" class="text-text-muted">{{ __('No restores for this server yet.') }}
                         </flux:text>
                     @endforelse
                 </div>
@@ -1031,12 +999,12 @@ new #[Title('Restore')] class extends Component {
                                 </flux:text>
                                 <div class="mt-2 flex flex-wrap gap-1.5">
                                     @foreach (array_slice($this->selectedBrowsePaths, 0, 3) as $path)
-                                        <span class="inline-flex items-center rounded bg-zinc-100 px-2 py-0.5 text-xs font-mono text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+                                        <span class="inline-flex items-center rounded bg-surface-sunken px-2 py-0.5 text-xs font-mono text-text-primary">
                                             {{ Str::limit($path, 40) }}
                                         </span>
                                     @endforeach
                                     @if (count($this->selectedBrowsePaths) > 3)
-                                        <span class="inline-flex items-center rounded bg-zinc-100 px-2 py-0.5 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                                        <span class="inline-flex items-center rounded bg-surface-sunken px-2 py-0.5 text-xs text-text-muted">
                                             {{ __('and :count more', ['count' => count($this->selectedBrowsePaths) - 3]) }}
                                         </span>
                                     @endif
@@ -1045,7 +1013,7 @@ new #[Title('Restore')] class extends Component {
 
                             <div>
                                 <flux:label>{{ __('Restore destination') }}</flux:label>
-                                <div class="rounded-lg bg-zinc-100 px-3 py-2 font-mono text-sm break-all dark:bg-zinc-800">
+                                <div class="rounded-lg bg-surface-sunken px-3 py-2 font-mono text-sm break-all">
                                     {{ $this->targetPreview }}
                                 </div>
                                 <flux:text size="sm" class="mt-2">
@@ -1054,7 +1022,7 @@ new #[Title('Restore')] class extends Component {
                             </div>
 
                             <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-900/30">
-                                <flux:text size="sm" class="text-amber-800 dark:text-amber-200">
+                                <flux:text size="sm" class="text-warning">
                                     {{ __('Parent folders of selected paths are included in the restored tree (restic materializes the parent chain).') }}
                                 </flux:text>
                             </div>
@@ -1062,7 +1030,7 @@ new #[Title('Restore')] class extends Component {
                     @else
                         <div>
                             <flux:label>{{ __('Restore destination') }}</flux:label>
-                            <div class="rounded-lg bg-zinc-100 px-3 py-2 font-mono text-sm break-all dark:bg-zinc-800">
+                            <div class="rounded-lg bg-surface-sunken px-3 py-2 font-mono text-sm break-all">
                                 {{ $this->targetPreview }}
                             </div>
                             <flux:text size="sm" class="mt-2">
