@@ -1,15 +1,19 @@
 <?php
 
+use App\Enums\AlertType;
 use App\Models\Alert;
+use App\Models\AlertDismissal;
 use App\Support\ByteSize;
 use Flux\Flux;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Alerts')] class extends Component {
+new #[Title('Alerts')] class extends Component
+{
     use WithPagination;
 
     /**
@@ -39,21 +43,14 @@ new #[Title('Alerts')] class extends Component {
      * A dismissal row for the same (server_id, dedup_key) marks the row as
      * "dismissed" (muted, acknowledged) while keeping it visible and deletable.
      *
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, Alert>
+     * @return LengthAwarePaginator<int, Alert>
      */
     #[Computed]
-    public function alerts(): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    public function alerts(): LengthAwarePaginator
     {
         $serverIds = Auth::user()?->servers()->pluck('id') ?? collect();
 
-        return Alert::query()
-            ->whereIn('alerts.server_id', $serverIds)
-            ->with('server')
-            ->select('alerts.*')
-            ->selectRaw('exists (select 1 from alert_dismissals d where d.server_id = alerts.server_id and d.dedup_key = alerts.dedup_key) as is_dismissed')
-            ->orderBy('alerts.created_at', 'desc')
-            ->orderBy('alerts.id', 'desc')
-            ->paginate(25);
+        return Alert::query()->whereIn('alerts.server_id', $serverIds)->with('server')->select('alerts.*')->selectRaw('exists (select 1 from alert_dismissals d where d.server_id = alerts.server_id and d.dedup_key = alerts.dedup_key) as is_dismissed')->orderBy('alerts.created_at', 'desc')->orderBy('alerts.id', 'desc')->paginate(25);
     }
 
     /**
@@ -125,7 +122,7 @@ new #[Title('Alerts')] class extends Component {
         $alert = Alert::findOrFail($alertId);
         $this->authorize('update', $alert);
 
-        if ($alert->alert_type === \App\Enums\AlertType::SERVER_UNREACHABLE || $alert->dedup_key === null || $alert->dedup_key === '') {
+        if ($alert->alert_type === AlertType::SERVER_UNREACHABLE || $alert->dedup_key === null || $alert->dedup_key === '') {
             Flux::toast(variant: 'danger', text: __('This alert cannot be dismissed.'));
 
             $this->confirmingDismissAlertId = null;
@@ -133,7 +130,7 @@ new #[Title('Alerts')] class extends Component {
             return;
         }
 
-        \App\Models\AlertDismissal::query()->firstOrCreate([
+        AlertDismissal::query()->firstOrCreate([
             'server_id' => $alert->server_id,
             'dedup_key' => $alert->dedup_key,
         ]);
@@ -168,22 +165,22 @@ new #[Title('Alerts')] class extends Component {
     {
         $context = $alert->context;
 
-        if (!is_array($context)) {
+        if (! is_array($context)) {
             return [];
         }
 
         $details = [];
 
         if (($context['used_pct'] ?? null) !== null) {
-            $details[] = $this->formatPercent((float) $context['used_pct']) . ' ' . __('used');
+            $details[] = $this->formatPercent((float) $context['used_pct']).' '.__('used');
         }
 
         if (($context['threshold_pct'] ?? null) !== null) {
-            $details[] = __('threshold') . ' ' . $this->formatPercent((float) $context['threshold_pct']);
+            $details[] = __('threshold').' '.$this->formatPercent((float) $context['threshold_pct']);
         }
 
         if (($context['threshold_bytes'] ?? null) !== null) {
-            $details[] = __('threshold') . ' ' . ByteSize::from((int) $context['threshold_bytes'])->toNullableHuman();
+            $details[] = __('threshold').' '.ByteSize::from((int) $context['threshold_bytes'])->toNullableHuman();
         }
 
         $contributions = $context['contributions'] ?? [];
@@ -193,10 +190,10 @@ new #[Title('Alerts')] class extends Component {
                 $label = (string) ($contribution['label'] ?? 'unknown');
                 $growth = $contribution['growth_bytes'] ?? null;
 
-                return $growth === null ? $label : $label . ' +' . ByteSize::from((int) $growth)->toNullableHuman();
+                return $growth === null ? $label : $label.' +'.ByteSize::from((int) $growth)->toNullableHuman();
             }, $contributions);
 
-            $details[] = __('Named causes:') . ' ' . implode(', ', $causes);
+            $details[] = __('Named causes:').' '.implode(', ', $causes);
         }
 
         return $details;
@@ -209,7 +206,7 @@ new #[Title('Alerts')] class extends Component {
     {
         $formatted = rtrim(rtrim(number_format($value, 1, '.', ''), '0'), '.');
 
-        return $formatted . '%';
+        return $formatted.'%';
     }
 };
 
@@ -243,7 +240,7 @@ new #[Title('Alerts')] class extends Component {
                                         {{ $alert->alert_type->label() }}
                                     </flux:badge>
                                     @if ($alert->is_dismissed)
-                                        <flux:badge data-test="alert-dismissed" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor('zinc') }} bg-transparent">
+                                        <flux:badge data-test="alert-dismissed" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-text-muted bg-transparent">
                                             {{ __('Dismissed') }}
                                         </flux:badge>
                                     @endif
@@ -260,7 +257,7 @@ new #[Title('Alerts')] class extends Component {
                                     $contextDetails = $this->alertContextDetails($alert);
                                 @endphp
                                 @if ($contextDetails !== [])
-                                    <div class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                    <div class="mt-1 text-xs text-text-muted">
                                         {{ implode(' · ', $contextDetails) }}
                                     </div>
                                 @endif
@@ -298,13 +295,7 @@ new #[Title('Alerts')] class extends Component {
             </div>
         @endif
     @else
-        <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-            <flux:icon name="bell-slash" class="size-10 text-zinc-300 dark:text-zinc-600" />
-            <flux:heading level="3" class="mt-4">{{ __('No alerts') }}</flux:heading>
-            <flux:text class="mt-2 max-w-sm">
-                {{ __('You have no alerts yet.') }}
-            </flux:text>
-        </div>
+        <x-empty-state icon="bell-slash" align="center" heading="No alerts" body="You have no alerts yet." />
     @endif
 
     <flux:modal name="confirm-delete-alert" class="max-w-lg" wire:model="confirmingDeleteAlertId" @close="$set('confirmingDeleteAlertId', null)">
