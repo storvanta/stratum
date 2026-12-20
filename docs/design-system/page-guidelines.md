@@ -57,14 +57,14 @@
 - **Primary structure:** Wizard (stepper/progress, step content, back/next, review/confirm). Never in-place.
 - **Components used:** Page header, step indicator, `flux:card` step surfaces, `flux:select`/`flux:input`/`flux:field`, `livewire:restore.file-browser`, `flux:button` primary/secondary, `flux:callout` (safety warning), `x-copyable-text`/`x-code-block` for resulting commands/paths, `x-empty-state`.
 - **Domain displays carried:** Restore target path is a fresh location (`type-technical-value`/mono, copyable); the UI states plainly that restore is never in-place (domain rule). Backup snapshot/source identity uses labels and technical values; sizes via `x-storage-size`. Status/progress uses label+icon+text (not color/animation alone).
-- **Key Stage-B improvements:** Tokenize the stepper (current = Access Blue + "Step n of m" text; completed = success/check icon; pending = muted) so progress is not color-only. Add an explicit non-in-place safety callout at target selection. Keep file-browser and actions accessible (focus moves to step heading on advance).
+- **Key Stage-B improvements:** Implemented — the stepper flow's never-in-place note is an explicit warning callout with the copy byte-complete; the target preview surface tokenized.
 
 ### Verification
 
 - **Primary structure:** Detail/overview hybrid for a selected run (Recovery Score + checks) plus tables/lists for runs/history and an operational workflow trigger.
 - **Components used:** Page header, `x-recovery-score-card`, `flux:card`, `x-table-scroll` + `flux:table.*`, `flux:badge`, `x-ops.in-flight`/progress, `flux:button`/`x-row-action`, `flux:modal`/`flux:callout`, `x-empty-state`.
 - **Domain displays carried:** Recovery Score display with band (0–39 Low, 40–69 Medium, 70–89 Good, 90–100 Excellent) — numeric score + band label + icon + band color, never color/number alone. The three checks are distinct line items: backup completed (`--color-check-backup-completed`), integrity checked (`--color-check-integrity-checked`), restore verified (`--color-check-restore-verified`) — never merged into one "Verified" pill. `data_nature`/`tier` context, if shown, remains on separate axes with display-only confidence.
-- **Key Stage-B improvements:** Bind score bands and check states to the design-token semantic colors; ensure the component breakdown reads as evidence (labels + values). Keep run selection (URL `run`) and report generation actions clear, with loading/empty states.
+- **Key Stage-B improvements:** Implemented — the Recovery Score card renders the band - color + label + icon - on the semantic recovery tokens; the component breakdown reads as evidence with pass/fail/na on semantic tokens; run selection and report actions unchanged.
 
 ### Metrics
 

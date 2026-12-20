@@ -1358,3 +1358,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1333 Recovery 1/4: recovery score band display on semantic tokens
 - 2026-12-20 task-1334 Recovery 2/4: verification detail on semantic tokens
 - 2026-12-20 task-1335 Recovery 3/4: restore wizard never-in-place callout; token sweep
+- 2026-12-20 task-1336 Recovery 4/4: recovery visual QA capture + page-guidelines stage-riders
