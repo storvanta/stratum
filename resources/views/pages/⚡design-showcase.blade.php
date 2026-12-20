@@ -369,4 +369,5 @@ new #[Title('Design system')] class extends Component {};
         </div>
     </div>
 
+    {{-- showcase captured 2026-12-20 --}}
 </section>

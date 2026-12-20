@@ -1367,3 +1367,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1343 Fix: stat-card slots grow with content; the two reported overflows verified fixed by measurement
 - 2026-12-20 task-1344 Showcase 1/3: the gated design-system page (foundations)
 - 2026-12-20 task-1345 Showcase 2/3: domain components demonstrated; the claim sites follow
+- 2026-12-20 task-1346 Showcase 3/3: showcase visual QA capture
