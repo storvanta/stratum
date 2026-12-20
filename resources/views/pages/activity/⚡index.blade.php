@@ -101,8 +101,8 @@ new #[Title('Activity')] class extends Component {
     @endif
 
     @if ($this->runs->total() === 0 && blank($this->type) && blank($this->state))
-        <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700" data-test="activity-empty-state">
-            <flux:icon.clock variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
+        <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center" data-test="activity-empty-state">
+            <flux:icon.clock variant="solid" class="size-10 text-text-muted" />
             <flux:heading level="2" class="mt-4">{{ __('No runs yet') }}</flux:heading>
             <flux:text class="mt-2 max-w-sm">
                 {{ __('Runs will appear here once you start a backup, restore, verification, or deployment.') }}
@@ -124,13 +124,13 @@ new #[Title('Activity')] class extends Component {
                     @forelse ($this->runs as $item)
                         <flux:table.row :key="$item->type->value . '-' . $item->id">
                             <flux:table.cell>
-                                <flux:badge color="zinc">{{ $item->type->label() }}</flux:badge>
+                                <flux:badge color="slate">{{ $item->type->label() }}</flux:badge>
                             </flux:table.cell>
                             <flux:table.cell>
                                 <flux:link :href="$item->url" wire:navigate>
                                     {{ $item->title }}
                                     @if ($item->context !== '')
-                                        <span class="text-zinc-500">· {{ $item->context }}</span>
+                                        <span class="text-text-muted">· {{ $item->context }}</span>
                                     @endif
                                 </flux:link>
                             </flux:table.cell>

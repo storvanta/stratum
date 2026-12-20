@@ -59,6 +59,7 @@ $isSticky = $variant === 'sticky';
         'class' => 'sticky top-0 z-[90] bg-cloud-gray/95 dark:bg-midnight-navy/95 border-b border-zinc-200 dark:border-zinc-700 shadow-sm backdrop-blur-sm supports-[backdrop-filter]:bg-cloud-gray/80 dark:supports-[backdrop-filter]:bg-midnight-navy/80',
         'role' => 'status',
         'aria-live' => 'polite',
+        'aria-busy' => 'true',
     ]) }}>
         <div class="flex items-center justify-between gap-4 px-4 py-3">
             <div class="flex-1 min-w-0">
@@ -97,11 +98,13 @@ $isSticky = $variant === 'sticky';
                 'class' => 'flex items-center justify-between gap-4',
                 'role' => 'status',
                 'aria-live' => 'polite',
+                'aria-busy' => 'true',
             ])
             : $attributes->merge([
                 'class' => 'flex items-center justify-between gap-4',
                 'role' => 'status',
                 'aria-live' => 'polite',
+                'aria-busy' => 'true',
             ]);
     @endphp
     <div {{ $rowAttributes }}>
