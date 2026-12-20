@@ -21,7 +21,7 @@
 - **Primary structure:** Detail pages (header identity + status + primary actions, then content sections). Mixed with tables/lists for stacks/storage and operational workflow blocks.
 - **Components used:** Page header (server name, status, primary actions), `flux:card` sections, `flux:table.*` / `x-table-scroll`, `x-row-action`, `x-storage-type`, `x-storage-size`, `x-stale-badge`, `flux:badge`/`flux:callout`/`flux:modal`, `x-code-block`/`x-copyable-text` for scripts/commands, `x-empty-state` per section.
 - **Domain displays carried:** `data_nature` and `tier` shown as separate badges when classification is surfaced (separate axes, separate labels/icons/colors; confidence display-only beside `tier`). `storage type` is distinct from `data_nature`. Staleness via `x-stale-badge`+text. Recovery/verification status uses distinct check states (backup completed / integrity checked / restore verified) as separate line items, never one merged "Verified" pill. Paths/commands use mono technical styling and copy affordances.
-- **Key Stage-B improvements:** Break the monolithic page into clear section components (audit §3 eliminate) while keeping one header + sectioned body. Replace bespoke table/script blocks with `x-table-scroll`/`x-code-block`. Keep action styling consistent (`x-row-action`). Make blocking/attention states explicit with callouts (label+icon+reason).
+- **Key Stage-B improvements:** Implemented — the page decomposes into four section partials under `pages/servers/partials/` (`show-host-facts`, `show-storage`, `show-applications`, `show-advisories`), advisory scripts render on the shared `x-code-block`, row actions use `x-row-action`, and blocking/attention states are explicit callouts (label+icon+reason).
 
 ### Server create/edit/migrate
 

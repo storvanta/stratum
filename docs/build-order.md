@@ -1343,3 +1343,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1318 Server detail 4/7: extract the Disk layout advisories section into a partial
 - 2026-12-20 task-1319 Server detail 5/7: shared x-code-block; advisory scripts adopt it
 - 2026-12-20 task-1320 Server detail 6/7: zinc sweep across the show page and its partials
+- 2026-12-20 task-1321 Server detail 7/7: show-page visual QA capture + page-guidelines stage-rider
