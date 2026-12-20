@@ -26,6 +26,14 @@ test('data nature icon map covers every case', function () {
     expect(DataNature::UNRESOLVED->icon())->toBe('exclamation-circle');
 });
 
+test('data nature token class map covers every case', function () {
+    expect(DataNature::PERSISTENT->tokenClass())->toBe('text-nature-persistent');
+    expect(DataNature::REGENERATABLE->tokenClass())->toBe('text-nature-regeneratable');
+    expect(DataNature::DERIVED->tokenClass())->toBe('text-nature-derived');
+    expect(DataNature::NOT_BACKABLE->tokenClass())->toBe('text-nature-not-backable');
+    expect(DataNature::UNRESOLVED->tokenClass())->toBe('text-nature-unresolved');
+});
+
 test('verification run status icon map covers every case', function () {
     expect(VerificationRunStatus::PASSED->icon())->toBe('check-circle');
     expect(VerificationRunStatus::FAILED->icon())->toBe('x-circle');

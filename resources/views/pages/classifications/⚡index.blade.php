@@ -284,14 +284,10 @@ new #[Title('Classification Results')] class extends Component {
                                     <span class="font-mono text-xs">{{ $correction->path_signature }}</span>
                                 </flux:table.cell>
                                 <flux:table.cell>
-                                    <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor($correction->data_nature->badgeColor()) }} bg-transparent">
-                                        {{ $correction->data_nature->label() }}
-                                    </flux:badge>
+                                    <x-nature-badge :nature="$correction->data_nature" />
                                 </flux:table.cell>
                                 <flux:table.cell>
-                                    <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor($correction->original_tier->badgeColor()) }} bg-transparent">
-                                        {{ $correction->original_tier->label() }}
-                                    </flux:badge>
+                                    <x-tier-badge :tier="$correction->original_tier" />
                                 </flux:table.cell>
                                 <flux:table.cell align="end">
                                     {{ ByteSize::from($correction->size_bytes)->toNullableHuman() }}

@@ -718,7 +718,7 @@ Component reference for the Storvanta app. Grounded in `audit-findings.md` (inve
 - **Example:** `Persistent` (green/archive) + `Confident` (blue/check) + "96%" confidence note.
 - **Use when:** Classification lists, plan items, review flows.
 - **Avoid when:** Merging into one "status" pill; never color by confidence percentage.
-- **Mapping:** classification badges in `pages::servers.classifications` / `pages::classifications.index` — **EXTEND**/**NEW** `x-tier-badge` + `x-nature-badge` (split from ad-hoc badge usage).
+- **Mapping:** classification badges in `pages::servers.classifications` / `pages::classifications.index` — `x-tier-badge` + `x-nature-badge` shipped and adopted on the per-server classifications page and the classifications index.
 
 ### Recovery Score display
 - **Purpose:** Present the Recovery Score as a trustworthy, banded evidence summary.

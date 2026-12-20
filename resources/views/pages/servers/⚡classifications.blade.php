@@ -823,14 +823,10 @@ new #[Title('Classification results')] class extends Component {
                                     <flux:table.cell>{{ $item->application?->displayName() ?? '—' }}</flux:table.cell>
                                     <flux:table.cell>{{ $item->mount_path }}</flux:table.cell>
                                     <flux:table.cell>
-                                        <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor($effectiveNature->badgeColor()) }} bg-transparent">
-                                            {{ $effectiveNature->label() }}
-                                        </flux:badge>
+                                        <x-nature-badge :nature="$effectiveNature" />
                                     </flux:table.cell>
                                     <flux:table.cell>
-                                        <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor($effectiveTier->badgeColor()) }} bg-transparent">
-                                            {{ $effectiveTier->label() }}
-                                        </flux:badge>
+                                        <x-tier-badge :tier="$effectiveTier" />
                                     </flux:table.cell>
                                     <flux:table.cell align="end">
                                         @if ($isResolved)

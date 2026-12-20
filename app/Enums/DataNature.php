@@ -42,4 +42,18 @@ enum DataNature: string
             self::UNRESOLVED => 'exclamation-circle',
         };
     }
+
+    /**
+     * The CSS token class for this data nature (tokenClass).
+     */
+    public function tokenClass(): string
+    {
+        return match ($this) {
+            self::PERSISTENT => 'text-nature-persistent',
+            self::REGENERATABLE => 'text-nature-regeneratable',
+            self::DERIVED => 'text-nature-derived',
+            self::NOT_BACKABLE => 'text-nature-not-backable',
+            self::UNRESOLVED => 'text-nature-unresolved',
+        };
+    }
 }
