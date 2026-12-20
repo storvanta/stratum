@@ -381,7 +381,7 @@ it('SCRIPT_GENERATED advisory renders pool control and regenerate button', funct
         ->assertSee('storage-pool-'.$advisory->id)
         ->assertSee('regenerate-script-'.$advisory->id)
         ->assertSee('Regenerate script')
-        ->assertSee('copy-host-script-'.$advisory->id)
+        ->assertSeeHtml('aria-label="Copy host script"')
         ->assertSee('confirm-run-trigger-'.$advisory->id);
 });
 
@@ -520,8 +520,8 @@ it('SCRIPT_GENERATED card contains copy control with data-test', function (): vo
     $this->actingAs($f['user'])
         ->get(route('servers.show', $f['server']))
         ->assertOk()
-        ->assertSee('copy-host-script-'.$advisory->id)
-        ->assertSee('copy-guest-script-'.$advisory->id);
+        ->assertSeeHtml('aria-label="Copy host script"')
+        ->assertSeeHtml('aria-label="Copy guest script"');
 });
 
 it('STALE advisory shows no regenerate control', function (): void {

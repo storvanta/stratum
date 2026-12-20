@@ -117,37 +117,13 @@
                                     </div>
 
                                     {{-- Host script preview --}}
-                                    <div x-data="{
-                                        copied: false,
-                                        copy() {
-                                            try {
-                                                if (window.isSecureContext && typeof navigator.clipboard?.writeText === 'function') {
-                                                    navigator.clipboard.writeText(this.$refs.hostScript.innerText);
-                                                    this.copied = true;
-                                                    setTimeout(() => this.copied = false, 2000);
-                                                } else {
-                                                    const ta = document.createElement('textarea');
-                                                    ta.value = this.$refs.hostScript.innerText;
-                                                    document.body.appendChild(ta);
-                                                    ta.select();
-                                                    document.execCommand('copy');
-                                                    document.body.removeChild(ta);
-                                                    this.copied = true;
-                                                    setTimeout(() => this.copied = false, 2000);
-                                                }
-                                            } catch (e) { this.copied = false; }
-                                        }
-                                    }" class="rounded-lg bg-zinc-900/10 p-4 dark:bg-zinc-900 mb-3">
-                                        <pre x-ref="hostScript" class="max-h-72 overflow-y-auto overflow-x-auto whitespace-pre font-mono text-xs leading-relaxed text-zinc-800 dark:text-zinc-100">{{ $advisory->host_script_content ?? $advisory->script_content }}</pre>
+                                    <div class="rounded-lg bg-zinc-900/10 p-4 dark:bg-zinc-900 mb-3">
+                                        <x-code-block x-ref="hostScript" :code="$advisory->host_script_content ?? $advisory->script_content" ariaLabel="{{ __('Copy host script') }}" />
                                     </div>
 
                                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                         <flux:text class="text-xs text-zinc-500">{{-- blade-formatter-disable --}}{{ __('Generated') }}: {{ $advisory->generated_at?->diffForHumans() }}{{-- blade-formatter-enable --}}</flux:text>
                                         <div class="flex flex-wrap gap-2">
-                                            <flux:button x-on:click="copy" variant="outline" size="sm" data-test="copy-host-script-{{ $advisory->id }}">
-                                                <flux:icon.clipboard variant="mini" />
-                                                <span x-text="copied ? '{{ __('Copied') }}' : '{{ __('Copy') }}'"></span>
-                                            </flux:button>
                                             @if (!$advisory->host_confirmed_at)
                                                 <flux:button wire:click="confirmHostRun({{ $advisory->id }})" variant="primary" size="sm" data-test="confirm-host-{{ $advisory->id }}">
                                                     {{ __('Host step done — continue to guest step') }}
@@ -176,37 +152,13 @@
                                     @endif
 
                                     {{-- Guest script preview --}}
-                                    <div x-data="{
-                                        copied: false,
-                                        copy() {
-                                            try {
-                                                if (window.isSecureContext && typeof navigator.clipboard?.writeText === 'function') {
-                                                    navigator.clipboard.writeText(this.$refs.guestScript.innerText);
-                                                    this.copied = true;
-                                                    setTimeout(() => this.copied = false, 2000);
-                                                } else {
-                                                    const ta = document.createElement('textarea');
-                                                    ta.value = this.$refs.guestScript.innerText;
-                                                    document.body.appendChild(ta);
-                                                    ta.select();
-                                                    document.execCommand('copy');
-                                                    document.body.removeChild(ta);
-                                                    this.copied = true;
-                                                    setTimeout(() => this.copied = false, 2000);
-                                                }
-                                            } catch (e) { this.copied = false; }
-                                        }
-                                    }" class="rounded-lg bg-zinc-900/10 p-4 dark:bg-zinc-900 mb-3" :class="$advisory->host_confirmed_at ? '' : 'pointer-events-none'">
-                                        <pre x-ref="guestScript" class="max-h-72 overflow-y-auto overflow-x-auto whitespace-pre font-mono text-xs leading-relaxed text-zinc-800 dark:text-zinc-100">{{ $advisory->guest_script_content }}</pre>
+                                    <div class="rounded-lg bg-zinc-900/10 p-4 dark:bg-zinc-900 mb-3" :class="$advisory->host_confirmed_at ? '' : 'pointer-events-none'">
+                                        <x-code-block x-ref="guestScript" :code="$advisory->guest_script_content" ariaLabel="{{ __('Copy guest script') }}" />
                                     </div>
 
                                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                         <flux:text class="text-xs text-zinc-500">{{-- blade-formatter-disable --}}{{ __('Generated') }}: {{ $advisory->generated_at?->diffForHumans() }}{{-- blade-formatter-enable --}}</flux:text>
                                         <div class="flex flex-wrap gap-2">
-                                            <flux:button x-on:click="copy" variant="outline" size="sm" data-test="copy-guest-script-{{ $advisory->id }}" :disabled="! $advisory->host_confirmed_at">
-                                                <flux:icon.clipboard variant="mini" />
-                                                <span x-text="copied ? '{{ __('Copied') }}' : '{{ __('Copy') }}'"></span>
-                                            </flux:button>
                                             @if ($advisory->host_confirmed_at)
                                                 <flux:modal.trigger name="confirm-run-{{ $advisory->id }}">
                                                     <flux:button variant="primary" data-test="confirm-run-trigger-{{ $advisory->id }}">
@@ -237,16 +189,16 @@
                                         <flux:card class="p-4">
                                             <flux:heading level="4" class="mb-2">
                                                 {{ __('Host script — run on the Proxmox host (PVE)') }}</flux:heading>
-                                            <pre class="max-h-72 overflow-y-auto overflow-x-auto whitespace-pre rounded-lg bg-zinc-900/10 p-4 font-mono text-xs leading-relaxed text-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">{{ $advisory->host_script_content }}</pre>
+                                            <x-code-block :code="$advisory->host_script_content" ariaLabel="{{ __('Copy host script') }}" />
                                         </flux:card>
                                         <flux:card class="p-4">
                                             <flux:heading level="4" class="mb-2">
                                                 {{ __('Guest script — run inside the VM/LXC') }}</flux:heading>
-                                            <pre class="max-h-72 overflow-y-auto overflow-x-auto whitespace-pre rounded-lg bg-zinc-900/10 p-4 font-mono text-xs leading-relaxed text-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">{{ $advisory->guest_script_content }}</pre>
+                                            <x-code-block :code="$advisory->guest_script_content" ariaLabel="{{ __('Copy guest script') }}" />
                                         </flux:card>
                                     </div>
                                 @elseif ($advisory->script_content)
-                                    <pre class="mt-3 max-h-96 overflow-y-auto overflow-x-auto whitespace-pre rounded-lg bg-zinc-900/10 p-4 font-mono text-xs leading-relaxed text-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">{{ $advisory->script_content }}</pre>
+                                    <x-code-block :code="$advisory->script_content" ariaLabel="{{ __('Copy script') }}" />
                                 @endif
                             </div>
                         @endif
