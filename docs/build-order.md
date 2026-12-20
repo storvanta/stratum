@@ -1361,3 +1361,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1336 Recovery 4/4: recovery visual QA capture + page-guidelines stage-riders
 - 2026-12-20 task-1337 Settings 1/3: replay welcome tour as an explicit settings action
 - 2026-12-20 task-1338 Settings 2/3: settings pages on semantic tokens
+- 2026-12-20 task-1339 Settings 3/3: settings visual QA capture + page-guidelines stage-rider
