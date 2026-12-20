@@ -559,7 +559,7 @@ Component reference for the Storvanta app. Grounded in `audit-findings.md` (inve
 - **Example:** "No classifications yet" (dashboard/servers) — dashboard case now uses the shared x-empty-state while servers and other pages adopt it in their own Stage-B phases; "No servers" with CTA.
 - **Use when:** A view has no content, failed to load, or completed.
 - **Avoid when:** Data exists; do not show empty state alongside stale data without explanation.
-- **Mapping:** **NEW** `x-empty-state` (shared) — **EXTEND** replaces ad-hoc empty messages (dashboard "No classifications yet", per audit §3).
+- **Mapping:** `x-empty-state` (shared, shipped 2026-12-19) — replaces ad-hoc empty messages; the dashboard classifications-empty case adopted it (task-1307); servers and other pages adopt it in their own Stage-B phases.
 
 ## 6. Technical content
 
