@@ -1340,3 +1340,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1315 Server detail 1/7: extract the Host facts section into a partial
 - 2026-12-20 task-1316 Server detail 2/7: extract the Storage section into a partial
 - 2026-12-20 task-1317 Server detail 3/7: extract the Applications section into a partial
+- 2026-12-20 task-1318 Server detail 4/7: extract the Disk layout advisories section into a partial
