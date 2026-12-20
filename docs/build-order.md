@@ -1351,3 +1351,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1326 Plans 2/3: zinc and raw-hue sweep across both plan pages
 - 2026-12-20 task-1327 Plans 3/3: plans visual QA capture + page-guidelines stage-rider
 - 2026-12-20 task-1328 Operations 1/5: destinations surfaces on semantic tokens
+- 2026-12-20 task-1329 Operations 2/5: metrics sparkline legend, shared empty state, token sweep

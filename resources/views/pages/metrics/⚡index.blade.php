@@ -148,7 +148,7 @@ new #[Title('Metrics')] class extends Component {
                             <flux:link :href="route('servers.show', $server)" wire:navigate>{{ $server->name }}
                             </flux:link>
                         </flux:heading>
-                        <flux:text class="text-zinc-400">{{ $server->hostname }}</flux:text>
+                        <flux:text class="text-text-muted">{{ $server->hostname }}</flux:text>
                     </div>
 
                     @php
@@ -162,11 +162,12 @@ new #[Title('Metrics')] class extends Component {
                             $latestRate = $this->unknownRate($snapshots->last());
                             $latestSnapshot = $snapshots->last();
                         @endphp
-                        <x-stat-card title="{{ __('UNKNOWN Rate Trend') }}" description="{{ __('% of classified items with UNKNOWN data_nature') }}" :value="$latestRate !== null ? $latestRate . '%' : '—'" :subValue="'(' . $snapshots->count() . ' ' . Str::plural('day', $snapshots->count()) . ')'" color="{{ $latestRate !== null && $latestRate > 20 ? 'amber' : 'zinc' }}" value-size="lg" variant="trend">
+                        <x-stat-card title="{{ __('UNKNOWN Rate Trend') }}" description="{{ __('% of classified items with UNKNOWN data_nature') }}" :value="$latestRate !== null ? $latestRate . '%' : '—'" :subValue="'(' . $snapshots->count() . ' ' . Str::plural('day', $snapshots->count()) . ')'" color="{{ $latestRate !== null && $latestRate > 20 ? 'amber' : '' }}" value-size="lg" variant="trend">
                             <x-sparkline :data="$this->unknownRateTrend($server)" color="amber" />
+                            <flux:text class="text-secondary font-secondary leading-secondary tracking-secondary text-text-secondary mt-2">{{ __('Unknown rate :rate over the last :days days', ['rate' => $latestRate !== null ? $latestRate . '%' : __('no data'), 'days' => $snapshots->count()]) }}</flux:text>
                             <x-slot name="supplemental">
                                 @if ($latestSnapshot?->unknown_bytes !== null)
-                                    <flux:text class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                    <flux:text class="mt-1 text-xs text-text-muted">
                                         {{ __('Unknown bytes:') }}
                                         {{ $this->formatBytes($latestSnapshot->unknown_bytes) }}
                                     </flux:text>
@@ -183,7 +184,7 @@ new #[Title('Metrics')] class extends Component {
                         @endphp
                         <x-stat-card title="{{ __('Restore Success Rate') }}" description="{{ __('Successful restores / total restores') }}" :value="$restoreRate !== null ? $restoreRate . '%' : null" :subValue="$restoreRate !== null ? $restoreTotal - $restoreFailed . ' of ' . $restoreTotal . ' successful' : null" :rate="$restoreRate" value-size="3xl" variant="metric">
                             @if ($restoreRate === null)
-                                <flux:text class="text-zinc-400 dark:text-zinc-500">{{ __('No restores recorded') }}
+                                <flux:text class="text-text-muted">{{ __('No restores recorded') }}
                                 </flux:text>
                             @endif
                         </x-stat-card>
@@ -197,7 +198,7 @@ new #[Title('Metrics')] class extends Component {
                         @endphp
                         <x-stat-card title="{{ __('Verified-Restore Pass Rate') }}" description="{{ __('Passed verification runs / total runs') }}" :value="$verificationRate !== null ? $verificationRate . '%' : null" :subValue="$verificationRate !== null ? $verificationTotal - $verificationFailed . ' of ' . $verificationTotal . ' passed' : null" :rate="$verificationRate" value-size="3xl" variant="metric">
                             @if ($verificationRate === null)
-                                <flux:text class="text-zinc-400 dark:text-zinc-500">
+                                <flux:text class="text-text-muted">
                                     {{ __('No verifications recorded') }}</flux:text>
                             @endif
                         </x-stat-card>
@@ -207,12 +208,6 @@ new #[Title('Metrics')] class extends Component {
             @endif
         @endforeach
     @else
-        <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-            <flux:icon name="chart-bar" class="size-10 text-zinc-300 dark:text-zinc-600" />
-            <flux:heading level="3" class="mt-4">{{ __('No metrics yet') }}</flux:heading>
-            <flux:text class="mt-2 max-w-sm">
-                {{ __('Daily metric snapshots are collected automatically. Metrics will appear here once snapshots exist for your servers.') }}
-            </flux:text>
-        </div>
+        <x-empty-state icon="chart-bar" align="center" heading="No metrics yet" body="Daily metric snapshots are collected automatically. Metrics will appear here once snapshots exist for your servers." />
     @endif
 </section>

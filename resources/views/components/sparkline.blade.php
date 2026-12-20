@@ -8,10 +8,10 @@ $colors = [
     'blue' => ['stroke' => 'var(--color-access-blue)', 'fill' => 'color-mix(in oklab, var(--color-access-blue) 10%, transparent)'],
     'emerald' => ['stroke' => 'var(--color-recovery-teal)', 'fill' => 'color-mix(in oklab, var(--color-recovery-teal) 10%, transparent)'],
     'red' => ['stroke' => '#ef4444', 'fill' => 'rgba(239, 68, 68, 0.1)'],
-    'zinc' => ['stroke' => 'var(--color-muted-slate)', 'fill' => 'color-mix(in oklab, var(--color-muted-slate) 10%, transparent)'],
+    'muted' => ['stroke' => 'var(--color-muted-slate)', 'fill' => 'color-mix(in oklab, var(--color-muted-slate) 10%, transparent)'],
 ];
 
-$colorConfig = $colors[$color] ?? $colors['zinc'];
+$colorConfig = $colors[$color] ?? $colors['muted'];
 $strokeColor = $colorConfig['stroke'];
 $fillColor = $colorConfig['fill'];
 
@@ -19,7 +19,7 @@ $validData = array_values(array_filter($data, fn($v): bool => $v !== null));
 $count = count($validData);
 
 if ($count < 2) {
-    echo '<div class="w-full h-full flex items-center justify-center text-zinc-400 dark:text-zinc-500 text-xs">—</div>';
+    echo '<div class="w-full h-full flex items-center justify-center text-text-muted text-xs">—</div>';
     return;
 }
 

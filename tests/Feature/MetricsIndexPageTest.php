@@ -73,7 +73,9 @@ test('an authenticated user can view their own metrics with snapshots', function
         ->assertSee('66.7%')
         // Verified-restore pass rate - latest snapshot: 4 passed out of 4 total = 100%
         ->assertSee('Verified-Restore Pass Rate')
-        ->assertSee('100%');
+        ->assertSee('100%')
+        // UNKNOWN rate sparkline legend
+        ->assertSee('Unknown rate');
 });
 
 test('a user cannot see another user server metrics', function (): void {
@@ -100,7 +102,8 @@ test('the page shows an empty state when the user has no snapshots', function ()
         ->get(route('metrics.index'))
         ->assertOk()
         ->assertSee('No metrics yet')
-        ->assertSee('Daily metric snapshots are collected automatically');
+        ->assertSee('Daily metric snapshots are collected automatically')
+        ->assertSee('data-test="empty-state"', false);
 });
 
 test('the page shows an empty state when the user owns servers but has no snapshots', function (): void {
@@ -130,7 +133,7 @@ test('unknown rate trend sparkline only renders when there are at least 2 snapsh
         ->assertOk()
         ->assertSee('Test Server')
         // With only 1 data point, the sparkline shows placeholder container (not bare em-dash)
-        ->assertSee('w-full h-full flex items-center justify-center text-zinc-400 dark:text-zinc-500 text-xs', false);
+        ->assertSee('w-full h-full flex items-center justify-center text-text-muted text-xs', false);
 
     // Add second snapshot with classified_items > 0 (2 non-null points) - should render polyline
     DailyMetricSnapshot::factory()->create([
@@ -212,7 +215,7 @@ test('unknown rate trend sparkline shows placeholder when 2 snapshots but one ha
         ->assertOk()
         ->assertSee('Test Server')
         // Only 1 non-null point (the other is null), so placeholder renders
-        ->assertSee('w-full h-full flex items-center justify-center text-zinc-400 dark:text-zinc-500 text-xs', false);
+        ->assertSee('w-full h-full flex items-center justify-center text-text-muted text-xs', false);
 });
 
 test('restore success rate shows no restores recorded when total is zero', function (): void {
