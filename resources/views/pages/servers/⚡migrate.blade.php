@@ -49,7 +49,8 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-new #[Title('Migrate')] class extends Component {
+new #[Title('Migrate')] class extends Component
+{
     use ProvidesRestoreArtifacts;
 
     public Server $server;
@@ -99,9 +100,9 @@ new #[Title('Migrate')] class extends Component {
 
         // Resolve a deep-linked deployment only when its restore belongs to this server.
         if ($this->deploymentId !== null) {
-            $deployment = Deployment::query()->whereKey($this->deploymentId)->whereHas('restore', fn($query) => $query->where('server_id', $server->id))->first();
+            $deployment = Deployment::query()->whereKey($this->deploymentId)->whereHas('restore', fn ($query) => $query->where('server_id', $server->id))->first();
 
-            if (!$deployment instanceof Deployment) {
+            if (! $deployment instanceof Deployment) {
                 $this->deploymentId = null;
             }
         }
@@ -187,7 +188,7 @@ new #[Title('Migrate')] class extends Component {
         return Restore::query()
             ->executingOn($this->selectedTarget)
             ->where('status', RestoreStatus::COMPLETED)
-            ->whereDoesntHave('deployments', fn($query) => $query->whereIn('status', [DeploymentStatus::PENDING, DeploymentStatus::RUNNING]))
+            ->whereDoesntHave('deployments', fn ($query) => $query->whereIn('status', [DeploymentStatus::PENDING, DeploymentStatus::RUNNING]))
             ->with(['backup', 'deployments'])
             ->orderByDesc('id')
             ->get();
@@ -265,7 +266,7 @@ new #[Title('Migrate')] class extends Component {
             $rows = DuSizeParser::parseAll($result->stdout);
 
             if ($rows !== []) {
-                $sizeByPath = collect($rows)->mapWithKeys(fn(array $row): array => [$row['path'] => $row['size_bytes']]);
+                $sizeByPath = collect($rows)->mapWithKeys(fn (array $row): array => [$row['path'] => $row['size_bytes']]);
 
                 $sizes = [];
 
@@ -281,7 +282,7 @@ new #[Title('Migrate')] class extends Component {
             // Zero parseable rows: du's own missing-path exits (1 or 2) mean every
             // probed path is confirmed absent; anything else is a probe failure.
             if ($result->exitCode !== 1 && $result->exitCode !== 2) {
-                throw new RuntimeException('du probe failed with exit code ' . $result->exitCode);
+                throw new RuntimeException('du probe failed with exit code '.$result->exitCode);
             }
 
             $sizes = [];
@@ -348,7 +349,7 @@ new #[Title('Migrate')] class extends Component {
             return collect();
         }
 
-        return $plan->items->filter(fn(BackupPlanItem $item): bool => (in_array($item->policy, [Policy::EXCLUDE, Policy::ASK], true) || !$item->included) && !$this->deploySourceRequirement()->isStaleForDeploy($item))->values();
+        return $plan->items->filter(fn (BackupPlanItem $item): bool => (in_array($item->policy, [Policy::EXCLUDE, Policy::ASK], true) || ! $item->included) && ! $this->deploySourceRequirement()->isStaleForDeploy($item))->values();
     }
 
     /**
@@ -368,7 +369,7 @@ new #[Title('Migrate')] class extends Component {
     #[Computed]
     public function databaseApplications(): Collection
     {
-        return Application::query()->where('server_id', $this->server->id)->where('image', '!=', '')->get()->filter(fn(Application $app): bool => DatabaseContainerDetector::imageBaseMatchesDatabase($app->image))->values();
+        return Application::query()->where('server_id', $this->server->id)->where('image', '!=', '')->get()->filter(fn (Application $app): bool => DatabaseContainerDetector::imageBaseMatchesDatabase($app->image))->values();
     }
 
     /**
@@ -379,7 +380,7 @@ new #[Title('Migrate')] class extends Component {
     #[Computed]
     public function availableBackups(): Collection
     {
-        return Backup::query()->where('server_id', $this->server->id)->restorable()->where('status', BackupStatus::COMPLETED)->whereNotNull('snapshot_id')->whereHas('repository.destination', fn($q) => $q->where('user_id', Auth::id()))->with('repository.destination')->orderByDesc('id')->limit(50)->get();
+        return Backup::query()->where('server_id', $this->server->id)->restorable()->where('status', BackupStatus::COMPLETED)->whereNotNull('snapshot_id')->whereHas('repository.destination', fn ($q) => $q->where('user_id', Auth::id()))->with('repository.destination')->orderByDesc('id')->limit(50)->get();
     }
 
     /**
@@ -501,7 +502,7 @@ new #[Title('Migrate')] class extends Component {
 
         $restore = Restore::query()->whereKey($id)->first();
 
-        if (!$restore instanceof Restore) {
+        if (! $restore instanceof Restore) {
             return null;
         }
 
@@ -509,7 +510,7 @@ new #[Title('Migrate')] class extends Component {
         // out of the UI; this is NOT an authorization failure (no 403). See
         // docs/ui-foundations.md § Authorization — the 403 contract applies to
         // mutating actions, not to render-path computed properties.
-        if (!Auth::user()?->can('view', $restore)) {
+        if (! Auth::user()?->can('view', $restore)) {
             return null;
         }
 
@@ -541,7 +542,7 @@ new #[Title('Migrate')] class extends Component {
 
         $restore = Restore::query()->whereKey($restoreId)->first();
 
-        if (!$restore instanceof Restore) {
+        if (! $restore instanceof Restore) {
             $this->closeCancelModal();
 
             return;
@@ -568,7 +569,7 @@ new #[Title('Migrate')] class extends Component {
             ->whereIn('status', [RestoreStatus::QUEUED, RestoreStatus::RUNNING])
             ->first();
 
-        if (!$cancelable instanceof Restore) {
+        if (! $cancelable instanceof Restore) {
             Flux::toast(text: __('The restore is no longer cancelable'), variant: 'warning');
 
             $this->closeCancelModal();
@@ -625,7 +626,7 @@ new #[Title('Migrate')] class extends Component {
 
         $restore = Restore::query()->whereKey($restoreId)->first();
 
-        if (!$restore instanceof Restore) {
+        if (! $restore instanceof Restore) {
             return;
         }
 
@@ -659,7 +660,7 @@ new #[Title('Migrate')] class extends Component {
             return;
         }
 
-        if ($hasNullOnlyBlock && !$force) {
+        if ($hasNullOnlyBlock && ! $force) {
             // Null-only block: blocked unless force-confirmed
             Flux::toast(variant: 'warning', text: __('a deployed stack may still use this tree'));
 
@@ -667,7 +668,7 @@ new #[Title('Migrate')] class extends Component {
         }
 
         // The restore must actually execute on the selected target.
-        if (!Restore::query()->executingOn($target)->whereKey($restoreId)->exists()) {
+        if (! Restore::query()->executingOn($target)->whereKey($restoreId)->exists()) {
             return;
         }
 
@@ -712,7 +713,7 @@ new #[Title('Migrate')] class extends Component {
      */
     private function deploySourceRequirement(): DeploySourceRequirement
     {
-        return $this->deploySourceRequirementInstance ??= new DeploySourceRequirement();
+        return $this->deploySourceRequirementInstance ??= new DeploySourceRequirement;
     }
 
     /**
@@ -751,11 +752,11 @@ new #[Title('Migrate')] class extends Component {
         }
 
         // Convert array to ManifestComposeFile objects for type safety
-        $manifestComposeFiles = collect($manifestComposeFiles)->map(fn(array $file) => new ManifestComposeFile(project: $file['project'] ?? null, status: $file['status'] ?? null, workingDir: $file['working_dir'] ?? null, files: $file['files'] ?? null))->all();
+        $manifestComposeFiles = collect($manifestComposeFiles)->map(fn (array $file) => new ManifestComposeFile(project: $file['project'] ?? null, status: $file['status'] ?? null, workingDir: $file['working_dir'] ?? null, files: $file['files'] ?? null))->all();
 
         $requirement = $this->deploySourceRequirement();
 
-        return $requirement->get($plan, $manifestComposeFiles)->reject(fn(BackupPlanItem $item): bool => $requirement->isStaleForDeploy($item))->values();
+        return $requirement->get($plan, $manifestComposeFiles)->reject(fn (BackupPlanItem $item): bool => $requirement->isStaleForDeploy($item))->values();
     }
 
     /**
@@ -772,7 +773,7 @@ new #[Title('Migrate')] class extends Component {
     #[Computed]
     public function unresolvedDeploySources(): Collection
     {
-        return $this->deploySourceItems->filter(fn(BackupPlanItem $item): bool => $this->deploySourceRequirement()->requiresUserDeploySource($item) && empty($this->effectiveDeploySourcePath($item)))->values();
+        return $this->deploySourceItems->filter(fn (BackupPlanItem $item): bool => $this->deploySourceRequirement()->requiresUserDeploySource($item) && empty($this->effectiveDeploySourcePath($item)))->values();
     }
 
     /**
@@ -811,7 +812,7 @@ new #[Title('Migrate')] class extends Component {
             ->get();
 
         if ($this->deploymentId !== null) {
-            $deployment = Deployment::query()->whereKey($this->deploymentId)->whereHas('restore', fn($query) => $query->where('server_id', $this->server->id)->whereNotNull('target_server_id'))->first();
+            $deployment = Deployment::query()->whereKey($this->deploymentId)->whereHas('restore', fn ($query) => $query->where('server_id', $this->server->id)->whereNotNull('target_server_id'))->first();
 
             if ($deployment instanceof Deployment) {
                 $deepLinked = Restore::query()
@@ -821,7 +822,7 @@ new #[Title('Migrate')] class extends Component {
                     ->with(['server', 'targetServer', 'backup', 'deployments'])
                     ->first();
 
-                if ($deepLinked instanceof Restore && !$restores->contains('id', $deepLinked->id)) {
+                if ($deepLinked instanceof Restore && ! $restores->contains('id', $deepLinked->id)) {
                     $restores = $restores->push($deepLinked)->sortByDesc('id')->values();
                 }
             }
@@ -836,7 +837,7 @@ new #[Title('Migrate')] class extends Component {
     #[Computed]
     public function hasRunningMigration(): bool
     {
-        return $this->recentMigrations->contains(fn(Restore $restore): bool => $restore->status->isInFlight());
+        return $this->recentMigrations->contains(fn (Restore $restore): bool => $restore->status->isInFlight());
     }
 
     /**
@@ -849,10 +850,10 @@ new #[Title('Migrate')] class extends Component {
     private function seedDeploySourcePaths(): void
     {
         foreach ($this->deploySourceItems as $item) {
-            if (!$this->deploySourceRequirement()->requiresUserDeploySource($item)) {
+            if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
                 continue;
             }
-            if (!array_key_exists($item->id, $this->deploySourcePaths)) {
+            if (! array_key_exists($item->id, $this->deploySourcePaths)) {
                 $this->deploySourcePaths[$item->id] = $this->effectiveDeploySourcePath($item);
             }
         }
@@ -866,7 +867,7 @@ new #[Title('Migrate')] class extends Component {
      */
     private function effectiveDeploySourcePath(BackupPlanItem $item): string
     {
-        if (!$this->deploySourceRequirement()->requiresUserDeploySource($item)) {
+        if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
             return '';
         }
 
@@ -880,15 +881,15 @@ new #[Title('Migrate')] class extends Component {
     {
         $this->authorize('update', $this->server);
 
-        $item = BackupPlanItem::query()->whereKey($key)->whereHas('plan', fn($q) => $q->where('server_id', $this->server->id))->first();
+        $item = BackupPlanItem::query()->whereKey($key)->whereHas('plan', fn ($q) => $q->where('server_id', $this->server->id))->first();
 
-        if (!$item instanceof BackupPlanItem) {
+        if (! $item instanceof BackupPlanItem) {
             Flux::toast(variant: 'danger', text: __('Invalid deploy source path'));
 
             return;
         }
 
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             Flux::toast(variant: 'danger', text: __('Invalid deploy source path'));
 
             return;
@@ -932,7 +933,7 @@ new #[Title('Migrate')] class extends Component {
             ->where('status', DeploymentStatus::FAILED)
             ->get()
             ->mapWithKeys(
-                fn($d) => [
+                fn ($d) => [
                     $d->id => [
                         'status' => $d->status,
                         'phase' => $d->phase,
@@ -1056,7 +1057,7 @@ new #[Title('Migrate')] class extends Component {
      */
     private function getFailedProjectSlugsWithRetainedDatabase(Restore $restore): array
     {
-        return $restore->deployments->filter(fn($d) => $d->status === DeploymentStatus::FAILED && str_contains((string) $d->error, 'already contains tables'))->pluck('project')->filter()->values()->all();
+        return $restore->deployments->filter(fn ($d) => $d->status === DeploymentStatus::FAILED && str_contains((string) $d->error, 'already contains tables'))->pluck('project')->filter()->values()->all();
     }
 
     public function updatedTargetServerId(): void
@@ -1176,7 +1177,7 @@ new #[Title('Migrate')] class extends Component {
                 return;
             }
 
-            if (!Backup::restorable()->whereKey($backup->id)->exists()) {
+            if (! Backup::restorable()->whereKey($backup->id)->exists()) {
                 $audit->record(AuditAction::MIGRATION_RUN, AuditResult::FAILURE, Server::class, $this->server->id, "{$this->server->name} → {$target->name}", ['source_server_id' => $this->server->id, 'target_server_id' => $target->id, 'error' => "Backup {$backup->id} is not restorable", 'source_mode' => $this->sourceMode, 'backup_id' => $this->backupId]);
                 Flux::toast(variant: 'danger', text: __('Backup :id is not restorable', ['id' => $backup->id]));
 
@@ -1205,7 +1206,7 @@ new #[Title('Migrate')] class extends Component {
         foreach ($this->deploySourceItems as $item) {
             // Items that need no user deploy source (REGENERATABLE or DERIVED)
             // auto-resolve to a system-created path — skip them here.
-            if (!$this->deploySourceRequirement()->requiresUserDeploySource($item)) {
+            if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
                 continue;
             }
 
@@ -1218,8 +1219,8 @@ new #[Title('Migrate')] class extends Component {
 
         // Check for unresolved deploy sources when deployAfterRestore is true
         if ($this->deployAfterRestore && $this->unresolvedDeploySources->isNotEmpty()) {
-            $unresolvedNames = $this->unresolvedDeploySources->map(fn($item) => ($item->storageItem?->name ?? ($item->mount_path ?? 'Unknown')) . ' (' . $item->mount_path . ')')->join(', ');
-            $audit->record(AuditAction::MIGRATION_RUN, AuditResult::FAILURE, Server::class, $this->server->id, "{$this->server->name} → {$target->name}", ['source_server_id' => $this->server->id, 'target_server_id' => $target->id, 'error' => 'Unresolved deploy sources: ' . $unresolvedNames, 'source_mode' => $this->sourceMode, 'backup_id' => $this->sourceMode === 'backup' ? $this->backupId : null]);
+            $unresolvedNames = $this->unresolvedDeploySources->map(fn ($item) => ($item->storageItem?->name ?? ($item->mount_path ?? 'Unknown')).' ('.$item->mount_path.')')->join(', ');
+            $audit->record(AuditAction::MIGRATION_RUN, AuditResult::FAILURE, Server::class, $this->server->id, "{$this->server->name} → {$target->name}", ['source_server_id' => $this->server->id, 'target_server_id' => $target->id, 'error' => 'Unresolved deploy sources: '.$unresolvedNames, 'source_mode' => $this->sourceMode, 'backup_id' => $this->sourceMode === 'backup' ? $this->backupId : null]);
             Flux::toast(variant: 'danger', text: __('Deploy source paths required for: :names', ['names' => $unresolvedNames]));
 
             return;
@@ -1269,7 +1270,7 @@ new #[Title('Migrate')] class extends Component {
 
             try {
                 $restore = DB::transaction(
-                    fn() => Restore::create([
+                    fn () => Restore::create([
                         'server_id' => $this->server->id,
                         'backup_id' => $backup->id,
                         'target_server_id' => $target->id,
@@ -1441,7 +1442,7 @@ new #[Title('Migrate')] class extends Component {
                 <div class="flex items-center justify-between">
                     <flux:heading size="sm">{{ __('What will be copied') }}</flux:heading>
                     @if ($this->includedTotalSize !== null && $this->includedTotalSize > 0)
-                        <flux:text size="sm" class="text-zinc-500 dark:text-zinc-400">
+                        <flux:text size="sm" class="text-text-muted">
                             {{ __('Total') }}: {{ ByteSize::from($this->includedTotalSize)->toNullableHuman() }}
                         </flux:text>
                     @endif
@@ -1472,7 +1473,7 @@ new #[Title('Migrate')] class extends Component {
                                                 @if ($item->size_bytes !== null)
                                                     {{ ByteSize::from($item->size_bytes)->toNullableHuman() }}
                                                 @else
-                                                    <span class="text-zinc-400">—</span>
+                                                    <span class="text-text-muted">—</span>
                                                 @endif
                                             </flux:table.cell>
                                         </flux:table.row>
@@ -1488,7 +1489,7 @@ new #[Title('Migrate')] class extends Component {
                     <div class="mt-4">
                         <flux:heading level="4" class="mb-2 flex items-center gap-2">
                             {{ __('Databases') }}
-                            <flux:icon.archive-box variant="mini" class="text-zinc-400" />
+                            <flux:icon.archive-box variant="mini" class="text-text-muted" />
                         </flux:heading>
                         <flux:callout variant="info" icon="information-circle" class="mb-3">
                             <flux:callout.text class="text-sm">
@@ -1522,7 +1523,7 @@ new #[Title('Migrate')] class extends Component {
                     <div class="mt-4">
                         <flux:heading level="4" class="mb-2">{{ __('Not copied — excluded') }}</flux:heading>
                         @if ($this->deploySourceItems->contains(fn($item) => $this->deploySourceRequirement()->requiresUserDeploySource($item)))
-                            <flux:text size="sm" class="text-zinc-500 dark:text-zinc-400">
+                            <flux:text size="sm" class="text-text-muted">
                                 {{ __('The path points to where the excluded persistent data lives on the target; missing paths are created there.') }}
                             </flux:text>
                         @endif
@@ -1553,7 +1554,7 @@ new #[Title('Migrate')] class extends Component {
                                                 @if ($item->size_bytes !== null)
                                                     {{ ByteSize::from($item->size_bytes)->toNullableHuman() }}
                                                 @else
-                                                    <span class="text-zinc-400">—</span>
+                                                    <span class="text-text-muted">—</span>
                                                 @endif
                                             </flux:table.cell>
                                             <flux:table.cell>
@@ -1564,10 +1565,10 @@ new #[Title('Migrate')] class extends Component {
                                                     </flux:field>
                                                 @elseif (in_array($item->policy, [Policy::SKIP, Policy::EXCLUDE]) && !$item->included)
                                                     {{-- SKIP/EXCLUDE items that don't require a deploy source --}}
-                                                    <span class="text-zinc-500 dark:text-zinc-400 text-sm italic">{{ __('Deploy source not required') }}</span>
+                                                    <span class="text-text-muted text-sm italic">{{ __('Deploy source not required') }}</span>
                                                 @else
                                                     {{-- Informational only for ASK and other excluded items --}}
-                                                    <span class="text-zinc-500 dark:text-zinc-400 text-sm italic">{{ __('Not copied') }}</span>
+                                                    <span class="text-text-muted text-sm italic">{{ __('Not copied') }}</span>
                                                 @endif
                                             </flux:table.cell>
                                         </flux:table.row>
@@ -1641,7 +1642,7 @@ new #[Title('Migrate')] class extends Component {
                         @endif
                     </div>
 
-                    <div class="text-zinc-500 dark:text-zinc-400 italic">
+                    <div class="text-text-muted italic">
                         @if ($this->deployAfterRestore && $composeProjects)
                             {{ __('Named docker volumes are remapped, database dumps are imported, and data is moved to the deploy root.') }}
                         @else
@@ -1654,7 +1655,7 @@ new #[Title('Migrate')] class extends Component {
                 @if ($this->deploySourceItems->contains(fn($item) => $this->deploySourceRequirement()->requiresUserDeploySource($item)))
                     <div class="mt-6">
                         <flux:heading level="4" class="mb-2">{{ __('Deploy source paths') }}</flux:heading>
-                        <flux:text size="sm" class="text-zinc-500 dark:text-zinc-400">
+                        <flux:text size="sm" class="text-text-muted">
                             {{ __('The path points to where the excluded persistent data lives on the target; missing paths are created there.') }}
                         </flux:text>
                         <flux:callout variant="info" icon="information-circle" class="mb-3">
@@ -1703,7 +1704,7 @@ new #[Title('Migrate')] class extends Component {
                 <div class="flex items-center justify-between">
                     <div>
                         <flux:heading size="sm">{{ __('Ready to migrate') }}</flux:heading>
-                        <flux:text size="sm" class="text-zinc-500 dark:text-zinc-400">
+                        <flux:text size="sm" class="text-text-muted">
                             {{ __('From') }} <strong>{{ $server->name }}</strong> {{ __('to') }}
                             <strong>{{ $this->selectedTarget->name }}</strong>
                         </flux:text>
@@ -1754,7 +1755,7 @@ new #[Title('Migrate')] class extends Component {
                             <flux:checkbox wire:model="deployAfterRestore" data-test="deploy-after-restore" aria-describedby="managed-orchestrator-hint" :label="__('Start stacks after the data lands')" />
                         </flux:field>
                         @if ($this->managedBy() !== null)
-                            <p id="managed-orchestrator-hint" class="text-sm text-zinc-500 dark:text-zinc-400" data-test="callout-managed-orchestrator">
+                            <p id="managed-orchestrator-hint" class="text-sm text-text-muted" data-test="callout-managed-orchestrator">
                                 {{ __('This server\'s stacks are managed by :orchestrator. Storvanta will deliver the data but not start the stack unless you tick the box.', ['orchestrator' => $this->managedBy()]) }}
                             </p>
                         @endif
@@ -1769,12 +1770,12 @@ new #[Title('Migrate')] class extends Component {
                 <div class="flex items-center justify-between">
                     <flux:heading size="sm">{{ __('Free up space') }}</flux:heading>
                 </div>
-                <flux:text size="sm" class="mt-2 text-zinc-500 dark:text-zinc-400">
+                <flux:text size="sm" class="mt-2 text-text-muted">
                     {{ __('Completed restore trees on :target. Removing one frees disk space; the restore record is kept.', ['target' => $this->selectedTarget->name]) }}
                 </flux:text>
 
                 @if ($this->listableRestoreTrees->isEmpty())
-                    <flux:text size="sm" class="mt-3 text-zinc-500 dark:text-zinc-400">
+                    <flux:text size="sm" class="mt-3 text-text-muted">
                         {{ __('No completed restore trees on this target.') }}
                     </flux:text>
                 @else
@@ -1807,7 +1808,7 @@ new #[Title('Migrate')] class extends Component {
                                         <flux:table.cell align="end" sticky class="bg-white dark:bg-midnight-navy">
                                             @if ($restoreTree->hasSucceededDeploymentWithTrueFlag())
                                                 {{-- True-flag deployment: unconditionally blocked, no force affordance --}}
-                                                <span class="text-xs text-zinc-500 dark:text-zinc-400" title="{{ __('a deployed stack may still use this tree') }}" data-test="free-space-blocked-{{ $restoreTree->id }}">
+                                                <span class="text-xs text-text-muted" title="{{ __('a deployed stack may still use this tree') }}" data-test="free-space-blocked-{{ $restoreTree->id }}">
                                                     {{ __('a deployed stack may still use this tree') }}
                                                 </span>
                                             @elseif ($restoreTree->hasSucceededDeploymentWithOnlyNullFlag())
@@ -1836,13 +1837,13 @@ new #[Title('Migrate')] class extends Component {
             <flux:heading size="sm">{{ __('Recent migrations') }}</flux:heading>
             <div class="mt-3" @if ($this->hasRunningMigration) wire:poll.5s @endif data-test="migration-history">
                 @forelse ($this->recentMigrations as $restore)
-                    <div wire:key="migration-{{ $restore->id }}" class="flex items-center justify-between gap-4 border-b border-zinc-100 py-2 last:border-0 dark:border-zinc-800">
+                    <div wire:key="migration-{{ $restore->id }}" class="flex items-center justify-between gap-4 border-b border-border py-2 last:border-0">
                         <div class="min-w-0">
                             @if ($restore->status->isInFlight())
                                 <div class="min-w-0">
                                     <a href="{{ route('restores.create', ['restore' => $restore->id]) }}" class="block" wire:navigate data-test="migration-row-link">
                                         <span class="font-medium text-sm">#{{ $restore->id }} · backup #{{ $restore->backup_id }}</span>
-                                        <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ $restore->server?->name ?? '—' }} -> {{ $restore->targetServer?->name ?? '—' }}</span>
+                                        <span class="text-sm text-text-muted">{{ $restore->server?->name ?? '—' }} -> {{ $restore->targetServer?->name ?? '—' }}</span>
                                     </a>
                                     <x-ops.in-flight variant="row" :badgeLabel="$restore->status->label()" :badgeColor="$restore->status->badgeColor()" :percent="$restore->progress_percent" :bytes-done="$restore->progress_bytes_done" :bytes-total="$restore->progress_total_bytes" class="ml-2">
                                         <x-slot:actions>
@@ -1850,7 +1851,7 @@ new #[Title('Migrate')] class extends Component {
                                                 {{ __('Cancel') }}
                                             </x-row-action>
                                         </x-slot:actions>
-                                        <div class="block whitespace-pre-wrap break-words font-mono text-sm text-zinc-500">
+                                        <div class="block whitespace-pre-wrap break-words font-mono text-sm text-text-muted">
                                             {{ $restore->target_path ?? '—' }}
                                         </div>
                                     </x-ops.in-flight>
@@ -1859,7 +1860,7 @@ new #[Title('Migrate')] class extends Component {
                                 <a href="{{ route('restores.create', ['restore' => $restore->id]) }}" class="block" wire:navigate data-test="migration-row-link">
                                     <div class="flex items-center gap-2">
                                         <span class="font-medium">#{{ $restore->id }} · backup #{{ $restore->backup_id }}</span>
-                                        <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ $restore->server?->name ?? '—' }} -> {{ $restore->targetServer?->name ?? '—' }}</span>
+                                        <span class="text-sm text-text-muted">{{ $restore->server?->name ?? '—' }} -> {{ $restore->targetServer?->name ?? '—' }}</span>
                                         <flux:badge :color="$restore->status->badgeColor()" class="ml-2">
                                             {{ $restore->status->label() }}
                                         </flux:badge>
@@ -1887,7 +1888,7 @@ new #[Title('Migrate')] class extends Component {
                                         </flux:text>
                                     @endforeach
                                 @else
-                                    <flux:text size="sm" class="block whitespace-pre-wrap break-words font-mono text-zinc-500">
+                                    <flux:text size="sm" class="block whitespace-pre-wrap break-words font-mono text-text-muted">
                                         {{ $restore->target_path ?? '—' }}
                                     </flux:text>
                                 @endif
@@ -1898,7 +1899,7 @@ new #[Title('Migrate')] class extends Component {
                                     @endif
 
                                     {{-- Deployment block --}}
-                                    <div class="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800" @if (!$this->hasRunningMigration) wire:poll.5s @endif data-test="deployment-block">
+                                    <div class="mt-3 border-t border-border pt-3" @if (!$this->hasRunningMigration) wire:poll.5s @endif data-test="deployment-block">
                                         @php
                                             $deployments = $restore->deployments;
                                             $labels = $this->composeProjectLabelsFor($restore);
@@ -1926,12 +1927,12 @@ new #[Title('Migrate')] class extends Component {
 
                                         @if (!$hasAnyProject && !$hasSentinelFailure)
                                             @if (!$restore->deploy_after_restore)
-                                                <flux:text size="sm" class="text-zinc-500" data-test="deployment-not-requested">
+                                                <flux:text size="sm" class="text-text-muted" data-test="deployment-not-requested">
                                                     {{ __('Not deployed') }}
                                                 </flux:text>
                                             @else
                                                 <div data-test="deployment-empty">
-                                                    <flux:text size="sm" class="text-zinc-500">
+                                                    <flux:text size="sm" class="text-text-muted">
                                                         {{ __('No compose projects to deploy') }}
                                                     </flux:text>
                                                     @if ($showRetryButton)
@@ -1980,7 +1981,7 @@ new #[Title('Migrate')] class extends Component {
                                                         </flux:text>
                                                     @endif
                                                     @if ($deployment->phase !== null)
-                                                        <flux:text size="xs" class="text-zinc-500">
+                                                        <flux:text size="xs" class="text-text-muted">
                                                             {{ $deployment->phase->label() }}
                                                         </flux:text>
                                                     @endif
@@ -2011,16 +2012,16 @@ new #[Title('Migrate')] class extends Component {
                                     {{ $restore->error }}
                                 </flux:text>
                             @endif
-                            <flux:text size="sm" class="block truncate text-zinc-500">
+                            <flux:text size="sm" class="block truncate text-text-muted">
                                 {{ __('Target') }}: {{ $restore->targetServer?->name ?? '—' }}
                             </flux:text>
                         </div>
-                        <flux:text size="sm" class="shrink-0 text-zinc-500">
+                        <flux:text size="sm" class="shrink-0 text-text-muted">
                             {{ $restore->started_at?->diffForHumans() ?? 'queued' }}
                         </flux:text>
                     </div>
                 @empty
-                    <flux:text size="sm" class="text-zinc-500">{{ __('No migrations for this server yet.') }}
+                    <flux:text size="sm" class="text-text-muted">{{ __('No migrations for this server yet.') }}
                     </flux:text>
                 @endforelse
             </div>
@@ -2057,7 +2058,7 @@ new #[Title('Migrate')] class extends Component {
                                 @if ($this->includedItems->isNotEmpty())
                                     <div>
                                         <span class="font-medium">{{ __('Persistent volumes') }}</span>
-                                        <span class="ml-2 text-zinc-500">({{ $this->includedItems->count() }}
+                                        <span class="ml-2 text-text-muted">({{ $this->includedItems->count() }}
                                             {{ Str::plural('item', $this->includedItems->count()) }},
                                             {{ ByteSize::from($this->includedTotalSize ?? 0)->toNullableHuman() }})</span>
                                     </div>
@@ -2065,11 +2066,11 @@ new #[Title('Migrate')] class extends Component {
                                 @if ($this->databaseApplications->isNotEmpty())
                                     <div>
                                         <span class="font-medium">{{ __('Databases') }}</span>
-                                        <span class="ml-2 text-zinc-500">({{ $this->databaseApplications->count() }}
+                                        <span class="ml-2 text-text-muted">({{ $this->databaseApplications->count() }}
                                             {{ Str::plural('database', $this->databaseApplications->count()) }})</span>
                                     </div>
                                 @endif
-                                <div class="text-zinc-500 italic">
+                                <div class="text-text-muted italic">
                                     {{ __('Cache and excluded paths are never copied') }}
                                 </div>
                             </div>
@@ -2142,7 +2143,7 @@ new #[Title('Migrate')] class extends Component {
                 @if ($this->cancelingRestore)
                     <div class="space-y-3 text-sm">
                         <div>
-                            <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Migration') }}: </span>
+                            <span class="font-medium text-text-muted">{{ __('Migration') }}: </span>
                             <span>#{{ $this->cancelingRestore->id }}</span>
                         </div>
                     </div>
@@ -2183,7 +2184,7 @@ new #[Title('Migrate')] class extends Component {
                     </div>
                 @endif
 
-                <flux:text size="sm" class="text-zinc-600 dark:text-zinc-400">
+                <flux:text size="sm" class="text-text-muted">
                     {{ __('Warning: removal destroys whatever the volume holds.') }}
                 </flux:text>
 

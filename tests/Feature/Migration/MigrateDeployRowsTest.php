@@ -847,7 +847,7 @@ test('data-only restore renders relaunch command', function (): void {
     // Verify relaunch-commands component IS rendered for data-only restore
     // It shows "No captured runtime env" when no apps with runtime_env exist
     $component->assertSee('No captured runtime env');
-    $component->assertSee('border-t border-zinc-100 pt-3', escape: false);
+    $component->assertSee('border-t border-border pt-3', escape: false);
     // Verify deploy path is NOT rendered
     $component->assertDontSee('data-test="deploy-path"', escape: false);
 });
@@ -1745,7 +1745,7 @@ test('deploy on completed restore with zero deployments renders relaunch command
     // Verify relaunch-commands component IS rendered for deploy-on restore with zero deployments
     // It shows "No captured runtime env" when no apps with runtime_env exist
     $component->assertSee('No captured runtime env');
-    $component->assertSee('border-t border-zinc-100 pt-3', escape: false);
+    $component->assertSee('border-t border-border pt-3', escape: false);
     // Verify deployment-empty state is shown (no deployments)
     $component->assertSee('data-test="deployment-empty"', escape: false);
     $component->assertSee('No compose projects to deploy');
@@ -1878,7 +1878,7 @@ test('only __deployment__ failure renders target_path and relaunch marker with s
 
     // Should render the relaunch command (since no project deployment has started)
     $component->assertSee('No captured runtime env');
-    $component->assertSee('border-t border-zinc-100 pt-3', escape: false);
+    $component->assertSee('border-t border-border pt-3', escape: false);
 
     // The whole-run failure should render as a failure block
     $component->assertSee('Cannot resolve target home directory');
@@ -1935,7 +1935,7 @@ test('failed project row with no started_at renders target_path not plan deploy_
 
     // Should render the relaunch command (since no project deployment has started)
     $component->assertSee('No captured runtime env');
-    $component->assertSee('border-t border-zinc-100 pt-3', escape: false);
+    $component->assertSee('border-t border-border pt-3', escape: false);
 
     // The failed project row should still render with its error
     $component->assertSee('web-sunshine');
