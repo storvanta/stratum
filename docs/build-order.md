@@ -1345,3 +1345,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1320 Server detail 6/7: zinc sweep across the show page and its partials
 - 2026-12-20 task-1321 Server detail 7/7: show-page visual QA capture + page-guidelines stage-rider
 - 2026-12-20 task-1322 Classifications 1/3: shared x-tier-badge and x-nature-badge; axis sites adopt them
+- 2026-12-20 task-1323 Classifications 2/3: zinc sweep across both classification pages

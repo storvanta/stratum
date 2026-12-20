@@ -741,8 +741,8 @@ new #[Title('Classification results')] class extends Component {
             <flux:heading level="2" class="flex-1">
                 {{ $this->server->name }}
             </flux:heading>
-            <flux:text class="text-zinc-400">{{ $this->server->hostname }}</flux:text>
-            <flux:link :href="route('servers.show', $this->server)" wire:navigate aria-label="Open server" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300">
+            <flux:text class="text-text-muted">{{ $this->server->hostname }}</flux:text>
+            <flux:link :href="route('servers.show', $this->server)" wire:navigate aria-label="Open server" class="text-text-muted hover:text-text-secondary">
                 <flux:icon name="arrow-up-right" class="size-4" />
             </flux:link>
             <flux:button size="xs" variant="outline" icon="arrow-path" wire:click="reclassify" loading="reclassify" data-test="reclassify">
@@ -838,7 +838,7 @@ new #[Title('Classification results')] class extends Component {
                                         @endif
                                     </flux:table.cell>
                                     <flux:table.cell>
-                                        <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                        <span class="font-mono text-xs text-text-muted">
                                             {{ $classification->reason }}
                                         </span>
                                     </flux:table.cell>
@@ -1022,7 +1022,7 @@ new #[Title('Classification results')] class extends Component {
                                                 </div>
                                             @endif
                                         @else
-                                            <flux:text class="text-zinc-400">—</flux:text>
+                                            <flux:text class="text-text-muted">—</flux:text>
                                         @endif
                                     </flux:table.cell>
                                 </flux:table.row>
@@ -1053,8 +1053,8 @@ new #[Title('Classification results')] class extends Component {
                     </flux:subheading>
                 </div>
 
-                <div class="space-y-3 max-h-[40svh] sm:max-h-96 overflow-y-auto border border-zinc-200 dark:border-zinc-700 rounded-lg p-4" tabindex="0" role="region" aria-label="{{ __('Unresolved paths') }}">
-                    <div class="text-sm text-zinc-500 dark:text-zinc-400 mb-2">
+                <div class="space-y-3 max-h-[40svh] sm:max-h-96 overflow-y-auto border border-border rounded-lg p-4" tabindex="0" role="region" aria-label="{{ __('Unresolved paths') }}">
+                    <div class="text-sm text-text-muted mb-2">
                         {{ __('Total size: :size', ['size' => $totalSize > 0 ? \App\Support\ByteSize::from($totalSize)->toHuman() : '—']) }}
                     </div>
                     @foreach ($unresolvedClassifications as $classification)
@@ -1062,11 +1062,11 @@ new #[Title('Classification results')] class extends Component {
                             $item = $classification->storageItem;
                             $appName = $item->application?->displayName() ?? '—';
                         @endphp
-                        <div class="flex items-center justify-between py-2 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+                        <div class="flex items-center justify-between py-2 border-b border-border last:border-0">
                             <div class="flex-1 min-w-0">
                                 <div class="font-mono text-sm truncate">{{ $appName }}:
                                     {{ $item->mount_path }}</div>
-                                <div class="text-xs text-zinc-500 dark:text-zinc-400">
+                                <div class="text-xs text-text-muted">
                                     {{ $item->size_bytes > 0 ? \App\Support\ByteSize::from($item->size_bytes)->toHuman() : '—' }}
                                     · {{ $item->mount_type?->label() ?? '—' }}
                                 </div>
@@ -1085,7 +1085,7 @@ new #[Title('Classification results')] class extends Component {
                         <flux:select.option value="{{ \App\Enums\DataNature::DERIVED->value }}">
                             {{ \App\Enums\DataNature::DERIVED->label() }}</flux:select.option>
                     </flux:select>
-                    <flux:text size="sm" class="mt-1 text-zinc-500 dark:text-zinc-400">
+                    <flux:text size="sm" class="mt-1 text-text-muted">
                         {{ __('PERSISTENT = backed up. REGENERATABLE = excluded, can be rebuilt. DERIVED = excluded, derived from other data.') }}
                     </flux:text>
                 </div>

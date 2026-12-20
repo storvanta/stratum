@@ -174,8 +174,8 @@ new #[Title('Classification Results')] class extends Component {
     <x-table-scroll class="mt-8" :label="__('Servers')">
         @if ($this->servers->isEmpty())
             {{-- Empty state - no servers --}}
-            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-                <flux:icon.magnifying-glass variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
+            <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+                <flux:icon.magnifying-glass variant="solid" class="size-10 text-text-muted" />
 
                 <flux:heading level="2" class="mt-4">{{ __('No classification results yet') }}</flux:heading>
 
@@ -255,8 +255,8 @@ new #[Title('Classification Results')] class extends Component {
         </div>
 
         @if ($this->resolutionLog->isEmpty())
-            <div class="mt-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-                <flux:icon.clipboard class="size-10 text-zinc-400 dark:text-zinc-500" />
+            <div class="mt-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+                <flux:icon.clipboard class="size-10 text-text-muted" />
                 <flux:heading level="3" class="mt-4">{{ __('No corrections yet') }}</flux:heading>
                 <flux:text class="mt-2 max-w-sm">
                     {{ __('Resolve an UNKNOWN classification, confirm a LIKELY one, or override a CONFIDENT/LIKELY row to populate your resolution log.') }}
@@ -309,7 +309,7 @@ new #[Title('Classification Results')] class extends Component {
                                             {{ $this->isPromoting($correction->id) ? __('Hide snippet') : __('Review as curated rule') }}
                                         </flux:button>
                                     @else
-                                        <flux:text class="text-zinc-400 text-xs">
+                                        <flux:text class="text-text-muted text-xs">
                                             {{ __('Resolve a path from a live scan to enable promotion') }}
                                         </flux:text>
                                     @endif
@@ -318,7 +318,7 @@ new #[Title('Classification Results')] class extends Component {
                             @if (($this->promoteSnippet[$correction->id] ?? null) !== null)
                                 <flux:table.row :key="'promote-'.$correction->id" class="{{ $this->isPromoting($correction->id) ? '' : 'hidden' }}">
                                     <flux:table.cell :colspan="9">
-                                        <pre class="bg-zinc-900 text-zinc-100 text-xs p-3 rounded overflow-x-auto font-mono whitespace-pre-wrap break-words">{{ $this->promoteSnippet[$correction->id] }}</pre>
+                                        <pre class="bg-surface-sunken text-text-primary text-xs p-3 rounded overflow-x-auto font-mono whitespace-pre-wrap break-words">{{ $this->promoteSnippet[$correction->id] }}</pre>
                                     </flux:table.cell>
                                 </flux:table.row>
                             @endif
