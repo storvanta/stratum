@@ -46,8 +46,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Server')] class extends Component
-{
+new #[Title('Server')] class extends Component {
     public Server $server;
 
     public string $deleteServerName = '';
@@ -103,7 +102,7 @@ new #[Title('Server')] class extends Component
         $composeProject = $item->application?->compose_project;
 
         if (is_string($composeProject) && $composeProject !== '') {
-            $prefix = $composeProject.'_';
+            $prefix = $composeProject . '_';
 
             if (str_starts_with($item->name, $prefix)) {
                 return substr($item->name, strlen($prefix));
@@ -141,7 +140,7 @@ new #[Title('Server')] class extends Component
             ->pluck('id')
             ->toArray();
 
-        return collect($advisoryIds)->mapWithKeys(fn (int $advisoryId): array => [$advisoryId => $default])->all();
+        return collect($advisoryIds)->mapWithKeys(fn(int $advisoryId): array => [$advisoryId => $default])->all();
     }
 
     /**
@@ -273,7 +272,7 @@ new #[Title('Server')] class extends Component
                     'size' => ByteSize::from($total)->toNullableHuman(),
                     'used' => ByteSize::from($used)->toNullableHuman(),
                     'avail' => ByteSize::from(max(0, $total - $used))->toNullableHuman(),
-                    'use_percent' => $total > 0 ? (int) round(($used / $total) * 100).'%' : '—',
+                    'use_percent' => $total > 0 ? (int) round(($used / $total) * 100) . '%' : '—',
                     'is_shared' => $isShared,
                     'shared_source_host' => $sharedSourceHost,
                 ]);
@@ -305,7 +304,7 @@ new #[Title('Server')] class extends Component
             ->with(['application', 'classifications'])
             ->orderBy('mount_path')
             ->get()
-            ->reject(fn (StorageItem $item): bool => $item->is_not_backable)
+            ->reject(fn(StorageItem $item): bool => $item->is_not_backable)
             ->values();
     }
 
@@ -317,7 +316,7 @@ new #[Title('Server')] class extends Component
     #[Computed]
     public function nonStaleItems(): Collection
     {
-        return $this->storageItems->reject(fn (StorageItem $item): bool => $item->is_stale)->values();
+        return $this->storageItems->reject(fn(StorageItem $item): bool => $item->is_stale)->values();
     }
 
     /**
@@ -392,12 +391,7 @@ new #[Title('Server')] class extends Component
     #[Computed]
     public function mountlessApplications(): Collection
     {
-        return Application::query()
-            ->where('server_id', $this->server->id)
-            ->whereNull('archived_at')
-            ->whereDoesntHave('storageItems')
-            ->orderBy('name')
-            ->get();
+        return Application::query()->where('server_id', $this->server->id)->whereNull('archived_at')->whereDoesntHave('storageItems')->orderBy('name')->get();
     }
 
     /**
@@ -408,10 +402,7 @@ new #[Title('Server')] class extends Component
     #[Computed]
     public function applicationsWithoutIdentityKey(): Collection
     {
-        return $this->applications
-            ->filter(fn (Application $app): bool => $app->identity_key === null)
-            ->sortBy('id')
-            ->values();
+        return $this->applications->filter(fn(Application $app): bool => $app->identity_key === null)->sortBy('id')->values();
     }
 
     /**
@@ -420,11 +411,7 @@ new #[Title('Server')] class extends Component
     #[Computed]
     public function newMountsAlert(): ?Alert
     {
-        return Alert::query()
-            ->where('server_id', $this->server->id)
-            ->where('alert_type', AlertType::NEW_MOUNTS)
-            ->latest('created_at')
-            ->first();
+        return Alert::query()->where('server_id', $this->server->id)->where('alert_type', AlertType::NEW_MOUNTS)->latest('created_at')->first();
     }
 
     /**
@@ -467,7 +454,7 @@ new #[Title('Server')] class extends Component
             ->where('user_id', Auth::id())
             ->get(['path_signature', 'data_nature'])
             ->mapWithKeys(
-                fn (UserClassificationCorrection $c): array => [
+                fn(UserClassificationCorrection $c): array => [
                     $c->path_signature => $c->data_nature,
                 ],
             );
@@ -495,7 +482,7 @@ new #[Title('Server')] class extends Component
     #[Computed]
     public function stackRecords(): array
     {
-        return ComposeStack::where('server_id', $this->server->id)->get()->keyBy(fn (ComposeStack $stack): string => ComposeStack::keyFor($stack->compose_project, $stack->compose_working_dir))->all();
+        return ComposeStack::where('server_id', $this->server->id)->get()->keyBy(fn(ComposeStack $stack): string => ComposeStack::keyFor($stack->compose_project, $stack->compose_working_dir))->all();
     }
 
     /**
@@ -597,7 +584,7 @@ new #[Title('Server')] class extends Component
     {
         // The confirmation modal must be opened first — there is no one-click
         // clear path. A direct call with the modal closed is a no-op.
-        if (! $this->showAcceptHostKeyModal) {
+        if (!$this->showAcceptHostKeyModal) {
             return;
         }
 
@@ -649,7 +636,7 @@ new #[Title('Server')] class extends Component
             return;
         }
 
-        if (! $this->isValidStoragePool($storagePool)) {
+        if (!$this->isValidStoragePool($storagePool)) {
             Flux::toast(variant: 'danger', text: __('Invalid storage pool name. Only alphanumeric characters, underscore, dot, dash, and slash are allowed.'));
 
             return;
@@ -707,7 +694,7 @@ new #[Title('Server')] class extends Component
             return;
         }
 
-        if (! $this->isValidStoragePool($storagePool)) {
+        if (!$this->isValidStoragePool($storagePool)) {
             Flux::toast(variant: 'danger', text: __('Invalid storage pool name. Only alphanumeric characters, underscore, dot, dash, and slash are allowed.'));
 
             return;
@@ -823,7 +810,7 @@ new #[Title('Server')] class extends Component
      */
     private function isScanActive(): bool
     {
-        if (! $this->server->connection_status?->isActive()) {
+        if (!$this->server->connection_status?->isActive()) {
             return false;
         }
 
@@ -864,7 +851,7 @@ new #[Title('Server')] class extends Component
     {
         $this->authorize('delete', $this->server);
 
-        if (trim($this->deleteServerName) !== $this->server->name || ! $this->acknowledgeRemoteDeletion) {
+        if (trim($this->deleteServerName) !== $this->server->name || !$this->acknowledgeRemoteDeletion) {
             Flux::toast(variant: 'danger', text: __('Type the server name and acknowledge the remote data warning before deleting.'));
 
             return;
@@ -1106,7 +1093,7 @@ new #[Title('Server')] class extends Component
 
         $stack = ComposeStack::where('server_id', $this->server->id)->where('compose_project', $composeProject)->where('compose_working_dir', $composeWorkingDir)->first();
 
-        if (! $stack || $stack->name_override === null) {
+        if (!$stack || $stack->name_override === null) {
             Flux::toast(variant: 'info', text: __('This stack already uses the computed name.'));
 
             return;
@@ -1150,14 +1137,14 @@ new #[Title('Server')] class extends Component
         $proposals = ApplicationIdentityProposal::query()->where('server_id', $this->server->id)->where('status', 'pending')->with('application')->get();
 
         // Load candidate applications for each proposal
-        $allCandidateIds = $proposals->flatMap(fn ($p) => $p->candidate_application_ids ?? [])->unique()->values();
+        $allCandidateIds = $proposals->flatMap(fn($p) => $p->candidate_application_ids ?? [])->unique()->values();
         $candidates = Application::query()->whereIn('id', $allCandidateIds)->with('storageItems')->get()->keyBy('id');
 
         foreach ($proposals as $proposal) {
             $proposal->setRelation(
                 'candidateApplications',
                 collect($proposal->candidate_application_ids ?? [])
-                    ->map(fn (int $id) => $candidates->get($id))
+                    ->map(fn(int $id) => $candidates->get($id))
                     ->filter()
                     ->values(),
             );
@@ -1229,7 +1216,7 @@ new #[Title('Server')] class extends Component
         // Check if the application has any non-stale StorageItems
         $canDismiss = in_array($application->id, $this->dismissibleApplicationIds, true);
 
-        if (! $canDismiss) {
+        if (!$canDismiss) {
             Flux::toast(variant: 'danger', text: __('Cannot dismiss an application with active storage items.'));
 
             return;
@@ -1368,7 +1355,7 @@ new #[Title('Server')] class extends Component
 
         $stack = ComposeStack::where('server_id', $this->server->id)->where('compose_project', $composeProject)->where('compose_working_dir', $composeWorkingDir)->first();
 
-        if (! $stack || $stack->excluded_at === null) {
+        if (!$stack || $stack->excluded_at === null) {
             Flux::toast(variant: 'info', text: __('This stack is not excluded from backups.'));
 
             $this->closeIncludeStackModal();
@@ -1537,8 +1524,8 @@ new #[Title('Server')] class extends Component
 
             @if ($server->host_key_fingerprint)
                 <div class="mt-2 flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-2">
-                    <flux:text class="text-zinc-400">{{ __('Host key fingerprint:') }}</flux:text>
-                    <flux:text class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-mono text-zinc-600 dark:text-zinc-300">{{ $server->host_key_fingerprint }}
+                    <flux:text class="text-text-muted">{{ __('Host key fingerprint:') }}</flux:text>
+                    <flux:text class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-mono text-text-secondary">{{ $server->host_key_fingerprint }}
                     </flux:text>
                 </div>
             @endif
@@ -1624,7 +1611,7 @@ new #[Title('Server')] class extends Component
 
     @if ($this->hostFact)
         <div class="mt-8">
-@include('pages.servers.partials.show-host-facts')
+            @include('pages.servers.partials.show-host-facts')
         </div>
     @else
         <flux:callout variant="info" icon="information-circle" class="mt-8">
@@ -1634,15 +1621,15 @@ new #[Title('Server')] class extends Component
 
     @if ($this->applications->isNotEmpty() || $this->mountlessApplications->isNotEmpty())
         <div class="mt-10">
-@include('pages.servers.partials.show-applications')
+            @include('pages.servers.partials.show-applications')
         </div>
     @endif
 
     <div class="mt-10">
-@include('pages.servers.partials.show-storage')
+        @include('pages.servers.partials.show-storage')
     </div>
 
-@include('pages.servers.partials.show-advisories')
+    @include('pages.servers.partials.show-advisories')
 
     <flux:modal name="confirm-server-delete" class="max-w-lg" wire:model="showDeleteServerModal" @close="closeDeleteServerModal">
         <form wire:submit="deleteServer" class="space-y-6">
@@ -1656,15 +1643,15 @@ new #[Title('Server')] class extends Component
 
             <div class="space-y-3 text-sm">
                 <div>
-                    <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Repositories to be deleted') }}:</span>
+                    <span class="font-medium text-text-muted">{{ __('Repositories to be deleted') }}:</span>
                     <span data-test="server-delete-repository-count">{{ $this->repositoryCount }}</span>
                 </div>
                 <div>
-                    <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Backup runs to be deleted') }}:</span>
+                    <span class="font-medium text-text-muted">{{ __('Backup runs to be deleted') }}:</span>
                     <span data-test="server-delete-backup-count">{{ $this->backupCount }}</span>
                 </div>
                 <div>
-                    <span class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Restore records to be deleted') }}:</span>
+                    <span class="font-medium text-text-muted">{{ __('Restore records to be deleted') }}:</span>
                     <span data-test="server-delete-restore-count">{{ $this->restoreCount }}</span>
                 </div>
                 <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 ring-1 ring-amber-200 dark:ring-amber-900">
@@ -1704,8 +1691,8 @@ new #[Title('Server')] class extends Component
                 </flux:subheading>
 
                 @if ($server->host_key_fingerprint)
-                    <div class="mt-4 p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800">
-                        <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">
+                    <div class="mt-4 p-3 rounded-lg bg-surface-sunken">
+                        <flux:text class="text-xs text-text-muted">
                             {{ __('Current stored fingerprint:') }}</flux:text>
                         <flux:text class="font-mono text-sm break-all">{{ $server->host_key_fingerprint }}
                         </flux:text>
@@ -1784,8 +1771,8 @@ new #[Title('Server')] class extends Component
 
                     @if ($excludeServiceNames)
                         <div class="mt-3">
-                            <flux:text class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Affected services:') }}</flux:text>
-                            <ul class="mt-1 list-disc list-inside text-sm text-zinc-600 dark:text-zinc-400">
+                            <flux:text class="text-sm font-medium text-text-primary">{{ __('Affected services:') }}</flux:text>
+                            <ul class="mt-1 list-disc list-inside text-sm text-text-muted">
                                 @foreach ($excludeServiceNames as $service)
                                     <li>{{ $service }}</li>
                                 @endforeach
@@ -1835,8 +1822,8 @@ new #[Title('Server')] class extends Component
 
                     @if ($includeServiceNames)
                         <div class="mt-3">
-                            <flux:text class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Affected services:') }}</flux:text>
-                            <ul class="mt-1 list-disc list-inside text-sm text-zinc-600 dark:text-zinc-400">
+                            <flux:text class="text-sm font-medium text-text-primary">{{ __('Affected services:') }}</flux:text>
+                            <ul class="mt-1 list-disc list-inside text-sm text-text-muted">
                                 @foreach ($includeServiceNames as $service)
                                     <li>{{ $service }}</li>
                                 @endforeach
@@ -1880,7 +1867,7 @@ new #[Title('Server')] class extends Component
 
                     @if ($excludeApp->compose_service)
                         <div class="mt-2">
-                            <flux:text class="text-sm text-zinc-600 dark:text-zinc-400">
+                            <flux:text class="text-sm text-text-muted">
                                 {{ __('Compose service:') }} <code>{{ $excludeApp->compose_service }}</code>
                             </flux:text>
                         </div>
@@ -1922,7 +1909,7 @@ new #[Title('Server')] class extends Component
 
                     @if ($includeApp->compose_service)
                         <div class="mt-2">
-                            <flux:text class="text-sm text-zinc-600 dark:text-zinc-400">
+                            <flux:text class="text-sm text-text-muted">
                                 {{ __('Compose service:') }} <code>{{ $includeApp->compose_service }}</code>
                             </flux:text>
                         </div>

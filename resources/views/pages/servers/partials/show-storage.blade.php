@@ -51,10 +51,10 @@
                                         <x-storage-type :item="$item" />
                                         <x-stale-badge />
                                         @if ($classification)
-                                            <div class="font-mono text-xs text-zinc-500 dark:text-zinc-400">{{-- blade-formatter-disable --}}{{ $classification->data_nature->label() }} / {{ $classification->tier->label() }}{{-- blade-formatter-enable --}}</div>
+                                            <div class="font-mono text-xs text-text-muted">{{-- blade-formatter-disable --}}{{ $classification->data_nature->label() }} / {{ $classification->tier->label() }}{{-- blade-formatter-enable --}}</div>
                                         @endif
                                         @if ($item->stale_since)
-                                            <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">{{-- blade-formatter-disable --}}{{ __('Stale since') }} {{ \App\Support\LocalTime::format($item->stale_since, 'M j, Y') }}{{-- blade-formatter-enable --}}</flux:text>
+                                            <flux:text class="text-xs text-text-muted">{{-- blade-formatter-disable --}}{{ __('Stale since') }} {{ \App\Support\LocalTime::format($item->stale_since, 'M j, Y') }}{{-- blade-formatter-enable --}}</flux:text>
                                         @endif
                                         @if ($canDismiss && $item->application)
                                             <x-row-action danger icon="trash" wire:click="confirmDismissApplication({{ $item->application->id }})" data-test="application-dismiss">

@@ -2,23 +2,23 @@
 
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <flux:card class="p-4">
-                    <flux:text class="text-xs uppercase tracking-wide text-zinc-400">{{ __('OS') }}</flux:text>
+                    <flux:text class="text-xs uppercase tracking-wide text-text-muted">{{ __('OS') }}</flux:text>
                     <flux:heading level="3" class="mt-1">{{ $this->hostFact->os ?? __('Unknown') }}
                     </flux:heading>
                 </flux:card>
                 <flux:card class="p-4">
-                    <flux:text class="text-xs uppercase tracking-wide text-zinc-400">{{ __('Kernel') }}</flux:text>
+                    <flux:text class="text-xs uppercase tracking-wide text-text-muted">{{ __('Kernel') }}</flux:text>
                     <flux:heading level="3" class="mt-1 truncate">{{ $this->hostFact->kernel ?? __('Unknown') }}
                     </flux:heading>
                 </flux:card>
                 <flux:card class="p-4">
-                    <flux:text class="text-xs uppercase tracking-wide text-zinc-400">{{ __('Docker version') }}
+                    <flux:text class="text-xs uppercase tracking-wide text-text-muted">{{ __('Docker version') }}
                     </flux:text>
                     <flux:heading level="3" class="mt-1">{{ $this->hostFact->docker_version ?? __('Unknown') }}
                     </flux:heading>
                 </flux:card>
                 <flux:card class="p-4">
-                    <flux:text class="text-xs uppercase tracking-wide text-zinc-400">{{ __('Last probed') }}
+                    <flux:text class="text-xs uppercase tracking-wide text-text-muted">{{ __('Last probed') }}
                     </flux:text>
                     <flux:heading level="3" class="mt-1">
                         {{ $this->hostFact->probed_at?->diffForHumans() ?? __('Never') }}</flux:heading>
@@ -58,7 +58,7 @@
                     </flux:table.rows>
                 </flux:table>
             </x-table-scroll>
-            <flux:text class="mt-2 text-sm text-zinc-500 dark:text-zinc-400" data-test="disk-layout-measured-at">
+            <flux:text class="mt-2 text-sm text-text-muted" data-test="disk-layout-measured-at">
                 @if ($this->diskLayoutReadings['measured_at'] !== null)
                     {{ __('Usage measured :age', ['age' => $this->diskLayoutReadings['measured_at']->diffForHumans()]) }}
                 @else

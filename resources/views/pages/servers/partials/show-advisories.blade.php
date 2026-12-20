@@ -30,19 +30,19 @@
 
                         @unless ($advisory === null || $advisory->status === \App\Enums\DiskLayoutAdvisoryStatus::STALE)
                             <div class="-mx-4 overflow-x-auto px-4 focus-visible:ring-2 focus-visible:ring-blue-500" data-test="advisory-stepper-scroll" tabindex="0" role="region" aria-label="{{ __('Advisory lifecycle') }}">
-                                <div class="mt-4 flex min-w-max items-center gap-2 text-sm text-zinc-500">
+                                <div class="mt-4 flex min-w-max items-center gap-2 text-sm text-text-muted">
                                     @foreach ($lifecycleSteps as $stepIndex => $step)
                                         @php $isDone = $currentStepIndex !== false && $currentStepIndex >= $stepIndex; @endphp
-                                        <span :class="$isDone ? 'text-zinc-900 dark:text-white' : ''">
+                                        <span :class="$isDone ? 'text-text-primary' : ''">
                                             @if ($isDone)
                                                 <flux:icon.check-circle variant="mini" class="text-recovery-teal" />
                                             @else
-                                                <flux:icon.circle variant="mini" class="text-zinc-300" />
+                                                <flux:icon.circle variant="mini" class="text-text-muted" />
                                             @endif
                                             {{ $step->label() }}
                                         </span>
                                         @if (!$loop->last)
-                                            <flux:icon.arrow-right variant="mini" class="text-zinc-300" />
+                                            <flux:icon.arrow-right variant="mini" class="text-text-muted" />
                                         @endif
                                     @endforeach
                                 </div>
@@ -60,7 +60,7 @@
 
                         @if ($advisory !== null && $advisory->status === \App\Enums\DiskLayoutAdvisoryStatus::DETECTED)
                             <div class="mt-4 space-y-3">
-                                <p class="text-sm text-zinc-600 dark:text-zinc-400">
+                                <p class="text-sm text-text-muted">
                                     {{ __('This path is DERIVED/REGENERATABLE and shares a disk with the vzdump system disk. Generating a migration script will move it onto a dedicated disk excluded from backup.') }}
                                 </p>
 
@@ -117,12 +117,12 @@
                                     </div>
 
                                     {{-- Host script preview --}}
-                                    <div class="rounded-lg bg-zinc-900/10 p-4 dark:bg-zinc-900 mb-3">
+                                    <div class="rounded-lg bg-surface-sunken p-4 mb-3">
                                         <x-code-block x-ref="hostScript" :code="$advisory->host_script_content ?? $advisory->script_content" ariaLabel="{{ __('Copy host script') }}" />
                                     </div>
 
                                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                        <flux:text class="text-xs text-zinc-500">{{-- blade-formatter-disable --}}{{ __('Generated') }}: {{ $advisory->generated_at?->diffForHumans() }}{{-- blade-formatter-enable --}}</flux:text>
+                                        <flux:text class="text-xs text-text-muted">{{-- blade-formatter-disable --}}{{ __('Generated') }}: {{ $advisory->generated_at?->diffForHumans() }}{{-- blade-formatter-enable --}}</flux:text>
                                         <div class="flex flex-wrap gap-2">
                                             @if (!$advisory->host_confirmed_at)
                                                 <flux:button wire:click="confirmHostRun({{ $advisory->id }})" variant="primary" size="sm" data-test="confirm-host-{{ $advisory->id }}">
@@ -152,12 +152,12 @@
                                     @endif
 
                                     {{-- Guest script preview --}}
-                                    <div class="rounded-lg bg-zinc-900/10 p-4 dark:bg-zinc-900 mb-3" :class="$advisory->host_confirmed_at ? '' : 'pointer-events-none'">
+                                    <div class="rounded-lg bg-surface-sunken p-4 mb-3" :class="$advisory->host_confirmed_at ? '' : 'pointer-events-none'">
                                         <x-code-block x-ref="guestScript" :code="$advisory->guest_script_content" ariaLabel="{{ __('Copy guest script') }}" />
                                     </div>
 
                                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                        <flux:text class="text-xs text-zinc-500">{{-- blade-formatter-disable --}}{{ __('Generated') }}: {{ $advisory->generated_at?->diffForHumans() }}{{-- blade-formatter-enable --}}</flux:text>
+                                        <flux:text class="text-xs text-text-muted">{{-- blade-formatter-disable --}}{{ __('Generated') }}: {{ $advisory->generated_at?->diffForHumans() }}{{-- blade-formatter-enable --}}</flux:text>
                                         <div class="flex flex-wrap gap-2">
                                             @if ($advisory->host_confirmed_at)
                                                 <flux:modal.trigger name="confirm-run-{{ $advisory->id }}">

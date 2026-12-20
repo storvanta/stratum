@@ -46,7 +46,7 @@
                                     <flux:table.cell colspan="3" class="px-3 py-2 font-medium">
                                         <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                                             <div class="flex items-center gap-2">
-                                                <flux:icon.server-stack variant="mini" class="text-zinc-500 dark:text-zinc-400 shrink-0" />
+                                                <flux:icon.server-stack variant="mini" class="text-text-muted shrink-0" />
                                                 @if ($isEditingStack)
                                                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2 w-full sm:w-auto">
                                                         <div class="flex flex-col w-full sm:w-auto flex-1">
@@ -69,9 +69,9 @@
                                                     </div>
                                                 @else
                                                     <div class="flex items-center gap-2">
-                                                        <span class="font-medium text-zinc-800 dark:text-white">{{ $displayLabel }}</span>
+                                                        <span class="font-medium text-text-primary">{{ $displayLabel }}</span>
                                                         @if ($composeProject !== '' || $composeWorkingDir !== '')
-                                                            <flux:text class="text-xs text-zinc-500 dark:text-zinc-400 ml-2" title="{{ $composeProject }}{{ $composeWorkingDir !== '' ? ' (' . $composeWorkingDir . ')' : '' }}">{{ $composeProject }}{{ $composeWorkingDir !== '' ? ' (' . $composeWorkingDir . ')' : '' }}</flux:text>
+                                                            <flux:text class="text-xs text-text-muted ml-2" title="{{ $composeProject }}{{ $composeWorkingDir !== '' ? ' (' . $composeWorkingDir . ')' : '' }}">{{ $composeProject }}{{ $composeWorkingDir !== '' ? ' (' . $composeWorkingDir . ')' : '' }}</flux:text>
                                                         @endif
                                                     </div>
                                                     @if ($hasOverride)
@@ -122,7 +122,7 @@
 
                 {{-- Consolidated identity label hint for applications without stable identity --}}
                 @if ($this->applicationsWithoutIdentityKey->isNotEmpty())
-                    <flux:text class="mt-3 text-sm text-zinc-500 dark:text-zinc-400" data-test="identity-label-hint">
+                    <flux:text class="mt-3 text-sm text-text-muted" data-test="identity-label-hint">
                         {{ __('No stable identity label: :names. Add com.stratum.application to their compose service labels, then re-scan.', ['names' => $this->applicationsWithoutIdentityKey->take(5)->map(fn($app) => $app->displayName())->join(', ') . ($this->applicationsWithoutIdentityKey->count() > 5 ? ' and ' . ($this->applicationsWithoutIdentityKey->count() - 5) . ' more' : '')]) }}
                     </flux:text>
                 @endif
@@ -130,19 +130,19 @@
 
             @if ($this->mountlessApplications->isNotEmpty())
                 <details class="mt-4" data-test="no-mounts-section">
-                    <summary class="cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    <summary class="cursor-pointer text-sm font-medium text-text-primary">
                         {{ __('No mounts (:count)', ['count' => $this->mountlessApplications->count()]) }}
                     </summary>
 
-                    <flux:text class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    <flux:text class="mt-2 text-sm text-text-muted">
                         {{ __("No mounts — nothing to back up; the app's compose definition rides every backup.") }}
                     </flux:text>
 
                     <div class="mt-3 space-y-2">
                         @foreach ($this->mountlessApplications as $application)
                             <div class="flex items-center gap-2" data-test="no-mount-app-{{ $application->id }}">
-                                <span class="text-sm text-zinc-800 dark:text-zinc-200">{{ $application->displayName() }}</span>
-                                <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor('zinc') }} bg-transparent">
+                                <span class="text-sm text-text-primary">{{ $application->displayName() }}</span>
+                                <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-text-muted bg-transparent">
                                     {{ __('No mounts') }}
                                 </flux:badge>
                             </div>
