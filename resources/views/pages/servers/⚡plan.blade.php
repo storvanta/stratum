@@ -40,7 +40,8 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Backup plan')] class extends Component {
+new #[Title('Backup plan')] class extends Component
+{
     public Server $server;
 
     public $expandedPlanDiffs = [];
@@ -107,6 +108,18 @@ new #[Title('Backup plan')] class extends Component {
      * The server's latest backup plan with all necessary relationships loaded.
      */
     #[Computed]
+    public function blockingItems(): Collection
+    {
+        $plan = $this->plan;
+
+        if ($plan === null) {
+            return collect();
+        }
+
+        return app(PlanFinalization::class)->blockingItems($plan);
+    }
+
+    #[Computed]
     public function plan(): ?BackupPlan
     {
         return $this->server
@@ -137,7 +150,7 @@ new #[Title('Backup plan')] class extends Component {
     public function inFlightBackups(): Collection
     {
         $backups = Backup::whereIn('status', [BackupStatus::QUEUED, BackupStatus::RUNNING])
-            ->whereHas('plan.server', fn($q) => $q->where('user_id', Auth::id()))
+            ->whereHas('plan.server', fn ($q) => $q->where('user_id', Auth::id()))
             ->with('plan.server', 'repository.destination')
             ->orderByRaw("case when status = 'running' then 0 else 1 end")
             ->orderByRaw('started_at desc nulls last')
@@ -169,7 +182,7 @@ new #[Title('Backup plan')] class extends Component {
     {
         $plan = $this->plan;
         if ($plan === null || $plan->previousPlan === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return app(PlanDiffService::class)->diff($plan, $plan->previousPlan);
@@ -191,17 +204,17 @@ new #[Title('Backup plan')] class extends Component {
     {
         $latestBackup = $this->latestBackup;
 
-        if (!$latestBackup || !$latestBackup->manifest) {
+        if (! $latestBackup || ! $latestBackup->manifest) {
             return collect();
         }
 
         $dbDumps = $latestBackup->manifest['db_dumps'] ?? [];
 
-        if (!is_array($dbDumps)) {
+        if (! is_array($dbDumps)) {
             return collect();
         }
 
-        return collect(array_filter($dbDumps, fn($dump) => is_array($dump) && isset($dump['status']) && $dump['status'] === 'skipped'));
+        return collect(array_filter($dbDumps, fn ($dump) => is_array($dump) && isset($dump['status']) && $dump['status'] === 'skipped'));
     }
 
     /**
@@ -214,7 +227,7 @@ new #[Title('Backup plan')] class extends Component {
     {
         $latestBackup = $this->latestBackup;
 
-        if (!$latestBackup || $latestBackup->status !== BackupStatus::FAILED) {
+        if (! $latestBackup || $latestBackup->status !== BackupStatus::FAILED) {
             return null;
         }
 
@@ -315,7 +328,7 @@ new #[Title('Backup plan')] class extends Component {
         // Check if plan is finalized
         if ($plan->finalized_at === null || $plan->blocked_reason !== null) {
             $blockingItems = app(PlanFinalization::class)->blockingItems($plan);
-            $this->dispatch('toast', text: 'Cannot run backup: plan is not finalized. ' . ($plan->blocked_reason ?? 'Blocked by UNKNOWN items.'), variant: 'error');
+            $this->dispatch('toast', text: 'Cannot run backup: plan is not finalized. '.($plan->blocked_reason ?? 'Blocked by UNKNOWN items.'), variant: 'error');
 
             return;
         }
@@ -336,7 +349,7 @@ new #[Title('Backup plan')] class extends Component {
     {
         $this->authorize('update', $this->runningBackupPlan);
 
-        if (!$this->selectedDestinationId) {
+        if (! $this->selectedDestinationId) {
             $this->dispatch('toast', text: 'Please select a destination', variant: 'error');
 
             return;
@@ -367,7 +380,7 @@ new #[Title('Backup plan')] class extends Component {
         // Refuse BEFORE the row is created. A dispatch against an unreachable
         // redis dies after the QUEUED row exists, and the one-in-flight guard
         // above then counts that stranded row forever (GF-25f).
-        if (!$queueHealth->online()) {
+        if (! $queueHealth->online()) {
             $this->dispatch('toast', text: 'backup queue is not running — start Horizon', variant: 'error');
 
             return;
@@ -465,18 +478,18 @@ new #[Title('Backup plan')] class extends Component {
     {
         $this->authorize('update', $this->server);
 
-        $planItem = BackupPlanItem::whereKey($planItemId)->whereHas('plan', fn($q) => $q->where('server_id', $this->server->id))->firstOrFail();
+        $planItem = BackupPlanItem::whereKey($planItemId)->whereHas('plan', fn ($q) => $q->where('server_id', $this->server->id))->firstOrFail();
 
         $storageItem = $planItem->storageItem;
         $wasSkipped = (bool) $storageItem->plan_skip;
 
-        $storageItem->update(['plan_skip' => !$wasSkipped]);
+        $storageItem->update(['plan_skip' => ! $wasSkipped]);
 
         app(BackupPlanBuilder::class)->build($this->server);
 
         unset($this->plan);
 
-        if (!$wasSkipped) {
+        if (! $wasSkipped) {
             $this->dispatch('toast', text: 'Skipped this path — it will not be backed up. Unskip to restore.', variant: 'success');
         } else {
             $this->dispatch('toast', text: 'Unskipped — the plan policy is restored.', variant: 'success');
@@ -491,7 +504,7 @@ new #[Title('Backup plan')] class extends Component {
         // $field is client-controlled (Livewire action parameter) — whitelist it so a
         // crafted call cannot mass-assign finalized_at/blocked_reason/server_id and
         // bypass plan-finalization blocking (backup-model §1).
-        if (!in_array($field, ['schedule_enabled', 'schedule_cron', 'schedule_timezone'], true)) {
+        if (! in_array($field, ['schedule_enabled', 'schedule_cron', 'schedule_timezone'], true)) {
             return;
         }
 
@@ -501,7 +514,7 @@ new #[Title('Backup plan')] class extends Component {
         // Schedule-enable gate: refuse enabling schedule when server has no resolvable preferred destination
         if ($field === 'schedule_enabled' && $value === true) {
             $user = Auth::user();
-            if (!$plan->server->resolvablePreferredDestination($user)) {
+            if (! $plan->server->resolvablePreferredDestination($user)) {
                 $this->dispatch('toast', text: __('Cannot enable schedule: no preferred destination configured for this server.'), variant: 'error');
 
                 return;
@@ -509,14 +522,14 @@ new #[Title('Backup plan')] class extends Component {
         }
 
         // Validate cron expression if updating schedule_cron
-        if ($field === 'schedule_cron' && $value !== '' && !CronSchedule::isValid($value)) {
+        if ($field === 'schedule_cron' && $value !== '' && ! CronSchedule::isValid($value)) {
             $this->addError('plan.schedule_cron', __('Invalid cron expression'));
 
             return;
         }
 
         // Validate timezone if updating schedule_timezone (empty string = inherit app timezone)
-        if ($field === 'schedule_timezone' && $value !== '' && !(\is_string($value) && CronSchedule::isValidTimezone($value))) {
+        if ($field === 'schedule_timezone' && $value !== '' && ! (\is_string($value) && CronSchedule::isValidTimezone($value))) {
             $this->addError('plan.schedule_timezone', __('Use an IANA timezone, e.g. Asia/Jerusalem or UTC'));
 
             return;
@@ -784,6 +797,25 @@ new #[Title('Backup plan')] class extends Component {
                 @endif
 
             </div>
+        @endif
+
+        @if ($this->blockingItems->isNotEmpty())
+            <flux:callout variant="danger" class="w-full mb-4" data-test="blocking-ask-callout">
+                <div class="flex items-start gap-2">
+                    <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 mt-0.5 text-danger" />
+                    <div>
+                        <p class="font-medium">
+                            {{ __('Plan blocked by :count unresolved or unknown items', ['count' => $this->blockingItems->count()]) }}
+                        </p>
+                        <div class="mt-1 font-mono text-xs text-text-secondary break-all">
+                            {{ $this->blockingItems->take(3)->map(fn ($item) => $item->mount_path)->implode(' · ') }}
+                            @if ($this->blockingItems->count() > 3)
+                                {{ ' and ' . ($this->blockingItems->count() - 3) . ' more' }}
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </flux:callout>
         @endif
 
         <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">

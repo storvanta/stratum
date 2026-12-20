@@ -1347,3 +1347,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1322 Classifications 1/3: shared x-tier-badge and x-nature-badge; axis sites adopt them
 - 2026-12-20 task-1323 Classifications 2/3: zinc sweep across both classification pages
 - 2026-12-20 task-1324 Classifications 3/3: classifications visual QA capture + page-guidelines stage-rider
+- 2026-12-20 task-1325 Plans 1/3: plan manifest blocking-ASK callout naming count and items
