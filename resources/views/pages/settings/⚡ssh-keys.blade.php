@@ -203,14 +203,14 @@ new #[Title('SSH Keys')] class extends Component {
             </form>
 
             @if ($newlyGenerated)
-                <div class="mt-6 rounded-xl bg-zinc-50 p-5 dark:bg-zinc-900/60" data-test="generated-key-block">
+                <div class="mt-6 rounded-xl bg-surface-sunken p-5" data-test="generated-key-block">
                     <flux:heading level="3" class="mb-2">{{ __('Your new public key') }}</flux:heading>
                     <flux:text class="mb-4">
                         {{ __('Copy it and add it to ~/.ssh/authorized_keys on each server you want to manage with this key.') }}
                     </flux:text>
 
                     <div class="flex items-start gap-2">
-                        <flux:text class="w-full flex-1 select-all break-all rounded-lg bg-white p-3 font-mono text-sm ring-1 ring-zinc-200 dark:bg-zinc-950 dark:ring-zinc-800" data-test="generated-public-key">
+                        <flux:text class="w-full flex-1 select-all break-all rounded-lg bg-surface-secondary p-3 font-mono text-sm ring-1 ring-border" data-test="generated-public-key">
                             {{ $newlyGenerated['public_key'] }}
                         </flux:text>
 
@@ -247,7 +247,7 @@ new #[Title('SSH Keys')] class extends Component {
                                 @if ($key->is_active)
                                     <flux:badge color="green">{{ __('Active') }}</flux:badge>
                                 @else
-                                    <flux:badge color="zinc">{{ __('Revoked') }}</flux:badge>
+                                    <flux:badge color="slate">{{ __('Revoked') }}</flux:badge>
                                 @endif
                             </flux:table.cell>
                             <flux:table.cell>{{ $key->created_at?->diffForHumans() }}</flux:table.cell>
@@ -300,7 +300,7 @@ new #[Title('SSH Keys')] class extends Component {
                         <div class="mt-4 space-y-1">
                             @foreach ($dependents as $name)
                                 <flux:text class="flex items-center gap-2" data-test="dependent-server">
-                                    <flux:icon.server-stack variant="mini" class="size-4 shrink-0 text-zinc-400" />
+                                    <flux:icon.server-stack variant="mini" class="size-4 shrink-0 text-text-muted" />
                                     {{ $name }}
                                 </flux:text>
                             @endforeach

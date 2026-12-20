@@ -176,7 +176,7 @@ new #[Title('Audit Log')] class extends Component {
                                 @if ($entry->user)
                                     {{ $entry->user->name }}
                                 @else
-                                    <flux:text class="text-zinc-400 dark:text-zinc-500">{{ __('System') }}</flux:text>
+                                    <flux:text class="text-text-muted">{{ __('System') }}</flux:text>
                                 @endif
                             </flux:table.cell>
                             <flux:table.cell>
@@ -189,7 +189,7 @@ new #[Title('Audit Log')] class extends Component {
                                 @if ($entry->ip_address)
                                     <span class="font-mono text-sm">{{ $entry->ip_address }}</span>
                                 @else
-                                    <flux:text class="text-zinc-400 dark:text-zinc-500">{{ __('—') }}</flux:text>
+                                    <flux:text class="text-text-muted">{{ __('—') }}</flux:text>
                                 @endif
                             </flux:table.cell>
                             <flux:table.cell align="end">
@@ -201,10 +201,10 @@ new #[Title('Audit Log')] class extends Component {
                     @empty
                         <flux:table.row>
                             <flux:table.cell colspan="6" class="text-center py-8">
-                                <flux:icon name="magnifying-glass" class="size-12 text-zinc-300 dark:text-zinc-600 mx-auto mb-4" />
+                                <flux:icon name="magnifying-glass" class="size-12 text-text-muted mx-auto mb-4" />
                                 <flux:heading level="3" class="mb-2">{{ __('No audit log entries') }}
                                 </flux:heading>
-                                <flux:text class="text-zinc-500 dark:text-zinc-400">
+                                <flux:text class="text-text-muted">
                                     {{ __('No entries match the current filters.') }}
                                 </flux:text>
                             </flux:table.cell>

@@ -72,7 +72,7 @@ new #[Title('Appearance settings')] class extends Component {
                 {{ __('Leave empty to use app default (:tz).', ['tz' => config('app.timezone', 'UTC')]) }}
             </flux:text>
 
-            <flux:text class="text-sm text-zinc-500">
+            <flux:text class="text-sm text-text-muted">
                 {{ __('Current time: :time', ['time' => $this->currentTime]) }}
             </flux:text>
 
