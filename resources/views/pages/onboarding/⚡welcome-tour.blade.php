@@ -84,7 +84,7 @@ new class extends Component {
 
         <div class="flex justify-center space-x-2">
             <template x-for="i in 5" :key="i">
-                <span class="h-2 w-2 rounded-full" :class="step === i ? 'bg-zinc-900 dark:bg-zinc-100' : 'bg-zinc-300 dark:bg-zinc-600'"></span>
+                <span class="h-2 w-2 rounded-full" :class="step === i ? 'bg-text-primary' : 'bg-text-muted'"></span>
             </template>
         </div>
 

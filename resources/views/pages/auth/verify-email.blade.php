@@ -5,7 +5,8 @@
         </flux:text>
 
         @if (session('status') == 'verification-link-sent')
-            <flux:text class="text-center font-medium text-recovery-teal">
+            <flux:text class="text-center font-medium text-success inline-flex items-center gap-1.5">
+                <flux:icon.check-circle variant="mini" class="size-4 shrink-0" aria-hidden="true" />
                 {{ __('A new verification link has been sent to the email address you provided during registration.') }}
             </flux:text>
         @endif
