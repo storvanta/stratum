@@ -226,7 +226,7 @@ new #[Title('Backup Plans')] class extends Component {
                                         @break
 
                                         @default
-                                            <flux:badge color="zinc">
+                                            <flux:badge color="slate">
                                                 {{ __('No plan') }}
                                             </flux:badge>
                                     @endswitch
@@ -298,7 +298,7 @@ new #[Title('Backup Plans')] class extends Component {
                                         {{ $latestBackup->status->label() }}
                                     </flux:badge>
                                     @if ($latestBackup->completed_at ?? $latestBackup->started_at)
-                                        <span class="ml-2 text-sm text-zinc-600 dark:text-zinc-400">
+                                        <span class="ml-2 text-sm text-text-secondary">
                                             {{ ($latestBackup->completed_at ?? $latestBackup->started_at)->diffForHumans() }}
                                         </span>
                                     @endif
@@ -318,8 +318,8 @@ new #[Title('Backup Plans')] class extends Component {
             </flux:table>
         </x-table-scroll>
     @else
-        <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
-            <flux:icon.archive-box variant="solid" class="size-10 text-zinc-400 dark:text-zinc-500" />
+        <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+            <flux:icon.archive-box variant="solid" class="size-10 text-text-muted" />
 
             <flux:heading level="2" class="mt-4">{{ __('No backup plans yet') }}</flux:heading>
 

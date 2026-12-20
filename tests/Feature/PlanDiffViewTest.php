@@ -165,14 +165,16 @@ test('plan with previous shows diff block with added/removed/changed rows', func
         ->assertSee('new reason')
         ->assertSee('/config')
         // Under the cap — no expander.
-        ->assertSee('font-mono text-sm text-zinc-700 dark:text-zinc-300 break-all', false)
+        ->assertSee('font-mono text-sm text-text-primary break-all', false)
         ->assertSeeHtml('data-test="review-items"')
         ->assertSeeHtml('data-test="blocking-items"')
         ->assertDontSee('Show all');
 
     $html = Livewire::test('pages::servers.plan', ['server' => $this->server])->html();
 
-    expect(substr_count($html, 'mt-1 font-mono text-xs text-zinc-600 dark:text-zinc-400 break-all'))->toBe(2);
+    // Count covers the two diff-row path lines plus the blocking-ASK callout's
+    // body line, which carries the same tokenized composition.
+    expect(substr_count($html, 'mt-1 font-mono text-xs text-text-secondary break-all'))->toBe(3);
 });
 
 test('plan diff caps the inline list at five changes behind a per-plan toggle', function (): void {

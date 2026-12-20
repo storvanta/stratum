@@ -40,8 +40,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Backup plan')] class extends Component
-{
+new #[Title('Backup plan')] class extends Component {
     public Server $server;
 
     public $expandedPlanDiffs = [];
@@ -150,7 +149,7 @@ new #[Title('Backup plan')] class extends Component
     public function inFlightBackups(): Collection
     {
         $backups = Backup::whereIn('status', [BackupStatus::QUEUED, BackupStatus::RUNNING])
-            ->whereHas('plan.server', fn ($q) => $q->where('user_id', Auth::id()))
+            ->whereHas('plan.server', fn($q) => $q->where('user_id', Auth::id()))
             ->with('plan.server', 'repository.destination')
             ->orderByRaw("case when status = 'running' then 0 else 1 end")
             ->orderByRaw('started_at desc nulls last')
@@ -182,7 +181,7 @@ new #[Title('Backup plan')] class extends Component
     {
         $plan = $this->plan;
         if ($plan === null || $plan->previousPlan === null) {
-            return new Collection;
+            return new Collection();
         }
 
         return app(PlanDiffService::class)->diff($plan, $plan->previousPlan);
@@ -204,17 +203,17 @@ new #[Title('Backup plan')] class extends Component
     {
         $latestBackup = $this->latestBackup;
 
-        if (! $latestBackup || ! $latestBackup->manifest) {
+        if (!$latestBackup || !$latestBackup->manifest) {
             return collect();
         }
 
         $dbDumps = $latestBackup->manifest['db_dumps'] ?? [];
 
-        if (! is_array($dbDumps)) {
+        if (!is_array($dbDumps)) {
             return collect();
         }
 
-        return collect(array_filter($dbDumps, fn ($dump) => is_array($dump) && isset($dump['status']) && $dump['status'] === 'skipped'));
+        return collect(array_filter($dbDumps, fn($dump) => is_array($dump) && isset($dump['status']) && $dump['status'] === 'skipped'));
     }
 
     /**
@@ -227,7 +226,7 @@ new #[Title('Backup plan')] class extends Component
     {
         $latestBackup = $this->latestBackup;
 
-        if (! $latestBackup || $latestBackup->status !== BackupStatus::FAILED) {
+        if (!$latestBackup || $latestBackup->status !== BackupStatus::FAILED) {
             return null;
         }
 
@@ -289,7 +288,7 @@ new #[Title('Backup plan')] class extends Component
     /**
      * Check if an item is excluded by stack or application backup exclusion.
      * These items have Policy::SKIP but should render as "Excluded" (slate badge)
-     * instead of "Skip" (zinc badge).
+     * instead of "Skip" (neutral badge).
      */
     private function isExclusionSkip(string $reason): bool
     {
@@ -328,7 +327,7 @@ new #[Title('Backup plan')] class extends Component
         // Check if plan is finalized
         if ($plan->finalized_at === null || $plan->blocked_reason !== null) {
             $blockingItems = app(PlanFinalization::class)->blockingItems($plan);
-            $this->dispatch('toast', text: 'Cannot run backup: plan is not finalized. '.($plan->blocked_reason ?? 'Blocked by UNKNOWN items.'), variant: 'error');
+            $this->dispatch('toast', text: 'Cannot run backup: plan is not finalized. ' . ($plan->blocked_reason ?? 'Blocked by UNKNOWN items.'), variant: 'error');
 
             return;
         }
@@ -349,7 +348,7 @@ new #[Title('Backup plan')] class extends Component
     {
         $this->authorize('update', $this->runningBackupPlan);
 
-        if (! $this->selectedDestinationId) {
+        if (!$this->selectedDestinationId) {
             $this->dispatch('toast', text: 'Please select a destination', variant: 'error');
 
             return;
@@ -380,7 +379,7 @@ new #[Title('Backup plan')] class extends Component
         // Refuse BEFORE the row is created. A dispatch against an unreachable
         // redis dies after the QUEUED row exists, and the one-in-flight guard
         // above then counts that stranded row forever (GF-25f).
-        if (! $queueHealth->online()) {
+        if (!$queueHealth->online()) {
             $this->dispatch('toast', text: 'backup queue is not running — start Horizon', variant: 'error');
 
             return;
@@ -478,18 +477,18 @@ new #[Title('Backup plan')] class extends Component
     {
         $this->authorize('update', $this->server);
 
-        $planItem = BackupPlanItem::whereKey($planItemId)->whereHas('plan', fn ($q) => $q->where('server_id', $this->server->id))->firstOrFail();
+        $planItem = BackupPlanItem::whereKey($planItemId)->whereHas('plan', fn($q) => $q->where('server_id', $this->server->id))->firstOrFail();
 
         $storageItem = $planItem->storageItem;
         $wasSkipped = (bool) $storageItem->plan_skip;
 
-        $storageItem->update(['plan_skip' => ! $wasSkipped]);
+        $storageItem->update(['plan_skip' => !$wasSkipped]);
 
         app(BackupPlanBuilder::class)->build($this->server);
 
         unset($this->plan);
 
-        if (! $wasSkipped) {
+        if (!$wasSkipped) {
             $this->dispatch('toast', text: 'Skipped this path — it will not be backed up. Unskip to restore.', variant: 'success');
         } else {
             $this->dispatch('toast', text: 'Unskipped — the plan policy is restored.', variant: 'success');
@@ -504,7 +503,7 @@ new #[Title('Backup plan')] class extends Component
         // $field is client-controlled (Livewire action parameter) — whitelist it so a
         // crafted call cannot mass-assign finalized_at/blocked_reason/server_id and
         // bypass plan-finalization blocking (backup-model §1).
-        if (! in_array($field, ['schedule_enabled', 'schedule_cron', 'schedule_timezone'], true)) {
+        if (!in_array($field, ['schedule_enabled', 'schedule_cron', 'schedule_timezone'], true)) {
             return;
         }
 
@@ -514,7 +513,7 @@ new #[Title('Backup plan')] class extends Component
         // Schedule-enable gate: refuse enabling schedule when server has no resolvable preferred destination
         if ($field === 'schedule_enabled' && $value === true) {
             $user = Auth::user();
-            if (! $plan->server->resolvablePreferredDestination($user)) {
+            if (!$plan->server->resolvablePreferredDestination($user)) {
                 $this->dispatch('toast', text: __('Cannot enable schedule: no preferred destination configured for this server.'), variant: 'error');
 
                 return;
@@ -522,14 +521,14 @@ new #[Title('Backup plan')] class extends Component
         }
 
         // Validate cron expression if updating schedule_cron
-        if ($field === 'schedule_cron' && $value !== '' && ! CronSchedule::isValid($value)) {
+        if ($field === 'schedule_cron' && $value !== '' && !CronSchedule::isValid($value)) {
             $this->addError('plan.schedule_cron', __('Invalid cron expression'));
 
             return;
         }
 
         // Validate timezone if updating schedule_timezone (empty string = inherit app timezone)
-        if ($field === 'schedule_timezone' && $value !== '' && ! (\is_string($value) && CronSchedule::isValidTimezone($value))) {
+        if ($field === 'schedule_timezone' && $value !== '' && !(\is_string($value) && CronSchedule::isValidTimezone($value))) {
             $this->addError('plan.schedule_timezone', __('Use an IANA timezone, e.g. Asia/Jerusalem or UTC'));
 
             return;
@@ -649,7 +648,7 @@ new #[Title('Backup plan')] class extends Component
             <flux:callout variant="warning" class="w-full mb-4" data-test="stale-plan-banner">
                 <div class="flex items-center justify-between gap-4 flex-wrap">
                     <div class="flex items-center gap-2">
-                        <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 text-amber-500" />
+                        <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 text-warning" />
                         <div>
                             <p class="font-medium">
                                 {{ __('Classifications changed since this plan was built') }}
@@ -669,7 +668,7 @@ new #[Title('Backup plan')] class extends Component
         @if ($plan->finalized_at && $plan->schedule_enabled && !$hasResolvableDestination)
             <flux:callout variant="warning" class="w-full mb-4" data-test="blocked-schedule-banner">
                 <div class="flex items-start gap-2">
-                    <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 mt-0.5 text-amber-500" />
+                    <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 mt-0.5 text-warning" />
                     <div>
                         <p class="font-medium">
                             {{ __('schedule armed but runs will skip — no preferred destination') }}
@@ -686,7 +685,7 @@ new #[Title('Backup plan')] class extends Component
 
         @if ($plan->previousPlan !== null)
             <div class="mt-4" data-test="plan-diff">
-                <flux:heading level="4" class="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-2">
+                <flux:heading level="4" class="text-sm font-medium text-text-muted mb-2">
                     {{ __('What changed since the last run') }}
                 </flux:heading>
 
@@ -715,12 +714,12 @@ new #[Title('Backup plan')] class extends Component
                                 // the diff explains what is no longer auto-excluded.
                                 $removedExcludes = count($previousExcludes) > count($currentExcludes) ? array_values(array_filter($previousExcludes, fn($exclude) => !in_array($exclude, $currentExcludes, true))) : [];
                             @endphp
-                            <div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/50" data-test="diff-change-{{ $change->storageItemId }}">
+                            <div class="flex items-center gap-3 p-3 rounded-lg bg-surface-sunken" data-test="diff-change-{{ $change->storageItemId }}">
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center gap-2 min-w-0">
-                                        <span class="font-mono text-sm text-zinc-700 dark:text-zinc-300">{{ $appName }}</span>
-                                        <span class="text-zinc-400">/</span>
-                                        <span class="font-mono text-sm text-zinc-700 dark:text-zinc-300 break-all">{{ $mountPath }}</span>
+                                        <span class="font-mono text-sm text-text-primary">{{ $appName }}</span>
+                                        <span class="text-text-muted">/</span>
+                                        <span class="font-mono text-sm text-text-primary break-all">{{ $mountPath }}</span>
                                     </div>
                                     <div class="flex items-center gap-2 mt-1">
                                         @if ($change->change === 'added')
@@ -742,20 +741,20 @@ new #[Title('Backup plan')] class extends Component
                                                 <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor($change->previous->policy->badgeColor()) }} bg-transparent">
                                                     {{ $change->previous->policy->label() }}
                                                 </flux:badge>
-                                                <flux:icon.arrow-right class="size-4 text-zinc-400" />
+                                                <flux:icon.arrow-right class="size-4 text-text-muted" />
                                                 <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor($change->current->policy->badgeColor()) }} bg-transparent">
                                                     {{ $change->current->policy->label() }}
                                                 </flux:badge>
                                             </div>
                                             @if ($change->previous->reason !== $change->current->reason)
-                                                <div class="mt-1 text-xs text-zinc-500 dark:text-zinc-400 font-mono break-words">
+                                                <div class="mt-1 text-xs text-text-muted font-mono break-words">
                                                     {{ __('Reason changed:') }}
                                                     {{ $change->previous->reason }} →
                                                     {{ $change->current->reason }}
                                                 </div>
                                             @endif
                                             @if ($excludesChanged)
-                                                <div class="mt-1 text-xs text-zinc-500 dark:text-zinc-400 font-mono" data-test="diff-excludes-{{ $change->storageItemId }}">
+                                                <div class="mt-1 text-xs text-text-muted font-mono" data-test="diff-excludes-{{ $change->storageItemId }}">
                                                     {{ __('Excludes changed:') }}
                                                     @foreach ($currentExcludes as $exclude)
                                                         <div class="break-all">{{ $exclude['path'] }}@if (filled($exclude['reason'] ?? null))
@@ -774,7 +773,7 @@ new #[Title('Backup plan')] class extends Component
                                         @endif
                                     </div>
                                 </div>
-                                <div class="font-mono text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+                                <div class="font-mono text-sm text-text-secondary whitespace-nowrap">
                                     {{ \App\Support\ByteSize::from($sizeBytes)->toNullableHuman() }}
                                 </div>
                             </div>
@@ -791,7 +790,7 @@ new #[Title('Backup plan')] class extends Component
                         @endif
                     </div>
                 @else
-                    <div class="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-sm" data-test="plan-diff-no-changes">
+                    <div class="p-3 rounded-lg bg-surface-sunken text-text-muted text-sm" data-test="plan-diff-no-changes">
                         {{ __('No changes since the last run') }}
                     </div>
                 @endif
@@ -808,7 +807,7 @@ new #[Title('Backup plan')] class extends Component
                             {{ __('Plan blocked by :count unresolved or unknown items', ['count' => $this->blockingItems->count()]) }}
                         </p>
                         <div class="mt-1 font-mono text-xs text-text-secondary break-all">
-                            {{ $this->blockingItems->take(3)->map(fn ($item) => $item->mount_path)->implode(' · ') }}
+                            {{ $this->blockingItems->take(3)->map(fn($item) => $item->mount_path)->implode(' · ') }}
                             @if ($this->blockingItems->count() > 3)
                                 {{ ' and ' . ($this->blockingItems->count() - 3) . ' more' }}
                             @endif
@@ -819,8 +818,8 @@ new #[Title('Backup plan')] class extends Component
         @endif
 
         <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="rounded-lg bg-zinc-50 p-4 dark:bg-zinc-800/50">
-                <flux:heading level="4" class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+            <div class="rounded-lg bg-surface-sunken p-4">
+                <flux:heading level="4" class="text-sm font-medium text-text-muted">
                     {{ __('Required') }}
                 </flux:heading>
                 <div class="mt-1 flex items-baseline gap-2">
@@ -832,7 +831,7 @@ new #[Title('Backup plan')] class extends Component
                     $unmeasuredCount = $plan->items->filter(fn($item) => $item->included && $item->storageItem?->size_unresolved_reason !== null)->count();
                 @endphp
                 @if ($unmeasuredCount > 0)
-                    <div class="mt-1 text-zinc-500 dark:text-zinc-400 text-xs" data-test="required-unmeasured">
+                    <div class="mt-1 text-text-muted text-xs" data-test="required-unmeasured">
                         @if ($unmeasuredCount === 1)
                             {{ __('+ 1 unmeasured path') }}
                         @else
@@ -844,7 +843,7 @@ new #[Title('Backup plan')] class extends Component
                     $autoExcludes = $plan->autoExcludes();
                 @endphp
                 @if ($autoExcludes->isNotEmpty())
-                    <div class="mt-1 text-zinc-500 dark:text-zinc-400 text-xs" data-test="auto-excludes">
+                    <div class="mt-1 text-text-muted text-xs" data-test="auto-excludes">
                         @foreach ($autoExcludes as $autoExclude)
                             <div>{{ $autoExclude['path'] }}@if (filled($autoExclude['reason'] ?? null))
                                     — {{ $autoExclude['reason'] }}
@@ -855,8 +854,8 @@ new #[Title('Backup plan')] class extends Component
                 @endif
             </div>
 
-            <div class="rounded-lg bg-zinc-50 p-4 dark:bg-zinc-800/50">
-                <flux:heading level="4" class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+            <div class="rounded-lg bg-surface-sunken p-4">
+                <flux:heading level="4" class="text-sm font-medium text-text-muted">
                     {{ __('Excluded') }}
                 </flux:heading>
                 <div class="mt-1 flex items-baseline gap-2">
@@ -914,8 +913,8 @@ new #[Title('Backup plan')] class extends Component
                 </div>
             </div>
 
-            <div class="rounded-lg bg-zinc-50 p-4 dark:bg-zinc-800/50">
-                <flux:heading level="4" class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+            <div class="rounded-lg bg-surface-sunken p-4">
+                <flux:heading level="4" class="text-sm font-medium text-text-muted">
                     {{ __('Review') }}
                 </flux:heading>
                 <div class="mt-1 flex items-baseline gap-2">
@@ -925,8 +924,8 @@ new #[Title('Backup plan')] class extends Component
                 </div>
             </div>
 
-            <div class="rounded-lg bg-zinc-50 p-4 dark:bg-zinc-800/50">
-                <flux:heading level="4" class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+            <div class="rounded-lg bg-surface-sunken p-4">
+                <flux:heading level="4" class="text-sm font-medium text-text-muted">
                     {{ __('Unknown') }}
                 </flux:heading>
                 <div class="mt-1 flex items-baseline gap-2">
@@ -938,8 +937,8 @@ new #[Title('Backup plan')] class extends Component
         </div>
 
         {{-- Schedule Card --}}
-        <div class="mt-4 rounded-lg bg-zinc-50 p-4 dark:bg-zinc-800/50 ring-1 ring-zinc-200 dark:ring-zinc-700">
-            <flux:heading level="4" class="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-3 flex items-center gap-2">
+        <div class="mt-4 rounded-lg bg-surface-sunken p-4 ring-1 ring-border">
+            <flux:heading level="4" class="text-sm font-medium text-text-muted mb-3 flex items-center gap-2">
                 <flux:icon.clock variant="mini" class="size-5" />
                 {{ __('Schedule') }}
             </flux:heading>
@@ -949,7 +948,7 @@ new #[Title('Backup plan')] class extends Component
                     <flux:label>{{ __('Enabled') }}</flux:label>
                     <div class="flex items-center gap-3">
                         <flux:checkbox :checked="$plan->schedule_enabled" wire:change="$wire.updatePlanSchedule({{ $plan->id }}, 'schedule_enabled', $event.target.checked)" data-test="schedule-enabled-{{ $plan->id }}" />
-                        <flux:text class="text-sm text-zinc-600 dark:text-zinc-400">
+                        <flux:text class="text-sm text-text-secondary">
                             {{ $plan->schedule_enabled ? __('Scheduled backups are active') : __('Scheduled backups are disabled') }}
                         </flux:text>
                     </div>
@@ -958,7 +957,7 @@ new #[Title('Backup plan')] class extends Component
                 <flux:field>
                     <flux:label>{{ __('Cron expression') }}</flux:label>
                     <flux:input :value="$plan->schedule_cron" wire:change="$wire.updatePlanSchedule({{ $plan->id }}, 'schedule_cron', $event.target.value)" placeholder="0 2 * * *" class="font-mono text-sm max-w-xs" data-test="schedule-cron-{{ $plan->id }}" />
-                    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                    <flux:text class="text-xs text-text-muted mt-1">
                         {{ __('Standard cron format. Default: daily at 02:00 (0 2 * * *)') }}
                     </flux:text>
                     <flux:error name="plan.schedule_cron" />
@@ -967,7 +966,7 @@ new #[Title('Backup plan')] class extends Component
                 <flux:field>
                     <flux:label>{{ __('Timezone') }}</flux:label>
                     <x-timezone-input :value="$plan->schedule_timezone" wire:change="$wire.updatePlanSchedule({{ $plan->id }}, 'schedule_timezone', $event.target.value)" placeholder="{{ config('app.timezone') }}" class="max-w-xs" data-test="schedule-timezone-{{ $plan->id }}" />
-                    <flux:text class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                    <flux:text class="text-xs text-text-muted mt-1">
                         {{ __('Optional. Uses server/app timezone when empty.') }}</flux:text>
                     <flux:error name="plan.schedule_timezone" />
                 </flux:field>
@@ -975,7 +974,7 @@ new #[Title('Backup plan')] class extends Component
                 @if ($plan->schedule_timezone !== null && $plan->schedule_timezone !== '' && !\App\Support\CronSchedule::isValidTimezone($plan->schedule_timezone))
                     <flux:callout variant="warning" data-test="schedule-timezone-invalid-{{ $plan->id }}">
                         <div class="flex items-start gap-2">
-                            <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 mt-0.5 text-amber-500" />
+                            <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 mt-0.5 text-warning" />
                             <div>
                                 <p class="font-medium">
                                     {{ __('Schedule timezone ":tz" is not recognized — next run can\'t be computed.', ['tz' => $plan->schedule_timezone]) }}
@@ -988,17 +987,17 @@ new #[Title('Backup plan')] class extends Component
                     </flux:callout>
                 @endif
 
-                <div class="flex items-center gap-3 pt-2 border-t border-zinc-200 dark:border-zinc-700">
+                <div class="flex items-center gap-3 pt-2 border-t border-border">
                     @php
                         $nextRun = null;
                         if ($plan->schedule_enabled && $plan->schedule_cron) {
                             $nextRun = \App\Support\CronSchedule::nextRun($plan->schedule_cron, $plan->schedule_timezone);
                         }
                     @endphp
-                    <flux:text class="text-sm text-zinc-500 dark:text-zinc-400 shrink-0">
+                    <flux:text class="text-sm text-text-muted shrink-0">
                         {{ __('Next run:') }}
                     </flux:text>
-                    <span class="font-mono text-sm text-zinc-700 dark:text-zinc-300" data-test="schedule-next-run-{{ $plan->id }}">
+                    <span class="font-mono text-sm text-text-primary" data-test="schedule-next-run-{{ $plan->id }}">
                         {{ $nextRun ? $nextRun->diffForHumans() : '—' }}
                     </span>
                     @if (!$plan->schedule_enabled || !$plan->schedule_cron)
@@ -1013,12 +1012,12 @@ new #[Title('Backup plan')] class extends Component
         @if ($reviewItems->isNotEmpty())
             <flux:callout variant="warning" class="w-full mt-2" data-test="review-items">
                 <div class="flex items-start gap-2">
-                    <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 mt-0.5 text-amber-500" />
+                    <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 mt-0.5 text-warning" />
                     <div>
                         <p class="font-medium">
                             {{ __('This plan includes :count regenerable path(s) flagged for review — they don\'t block finalization because rebuild cost is real:', ['count' => $reviewItems->count()]) }}
                         </p>
-                        <div class="mt-1 font-mono text-xs text-zinc-600 dark:text-zinc-400 break-all">
+                        <div class="mt-1 font-mono text-xs text-text-secondary break-all">
                             {{ $reviewItems->take(5)->map(fn($item) => $item->mount_path)->join(', ') }}
                             @if ($reviewItems->count() > 5)
                                 {{ '… +' . ($reviewItems->count() - 5) . ' more' }}
@@ -1037,12 +1036,12 @@ new #[Title('Backup plan')] class extends Component
                         <p class="font-medium">
                             {{ __('This plan\'s latest backup run FAILED') }}
                             @if ($lastRunFailure['failed_at'])
-                                <span class="font-normal text-xs text-zinc-500 dark:text-zinc-400" data-test="last-run-failed-at">
+                                <span class="font-normal text-xs text-text-muted" data-test="last-run-failed-at">
                                     {{ $lastRunFailure['failed_at']->diffForHumans() }}
                                 </span>
                             @endif
                         </p>
-                        <div class="mt-1 font-mono text-xs text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap break-words" data-test="last-run-failed-error">
+                        <div class="mt-1 font-mono text-xs text-text-secondary whitespace-pre-wrap break-words" data-test="last-run-failed-error">
                             {{ $lastRunFailure['error'] }}
                         </div>
                         <div class="mt-2">
@@ -1063,7 +1062,7 @@ new #[Title('Backup plan')] class extends Component
                         <p class="font-medium">
                             {{ __('This plan\'s latest backup skipped :count database dump(s):', ['count' => $skippedDbDumps->count()]) }}
                         </p>
-                        <div class="mt-1 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                        <div class="mt-1 font-mono text-xs text-text-secondary">
                             {{ $skippedDbDumps->take(5)->map(fn($dump) => $dump['slug'] ?? 'unknown')->join(', ') }}
                             @if ($skippedDbDumps->count() > 5)
                                 {{ '… +' . (count($skippedDbDumps) - 5) . ' more' }}
@@ -1072,7 +1071,7 @@ new #[Title('Backup plan')] class extends Component
                         @if ($skippedDbDumps->isNotEmpty())
                             <div class="mt-2 space-y-1">
                                 @foreach ($skippedDbDumps->take(3) as $dump)
-                                    <div class="flex items-start gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                                    <div class="flex items-start gap-2 text-xs text-text-muted">
                                         <flux:icon.circle class="size-2.5 shrink-0 mt-0.5" />
                                         <div>
                                             <strong>{{ $dump['slug'] ?? 'unknown' }}</strong>:
@@ -1081,7 +1080,7 @@ new #[Title('Backup plan')] class extends Component
                                     </div>
                                 @endforeach
                                 @if ($skippedDbDumps->count() > 3)
-                                    <div class="text-xs text-zinc-500 dark:text-zinc-400 italic">
+                                    <div class="text-xs text-text-muted italic">
                                         {{ __('And ' . (count($skippedDbDumps) - 3) . ' more...') }}
                                     </div>
                                 @endif
@@ -1117,7 +1116,7 @@ new #[Title('Backup plan')] class extends Component
                                 <p class="font-medium">
                                     {{ __('This plan can\'t be finalized yet — :count UNKNOWN item(s) need classification:', ['count' => $blockingItems->count()]) }}
                                 </p>
-                                <div class="mt-1 font-mono text-xs text-zinc-600 dark:text-zinc-400 break-all">
+                                <div class="mt-1 font-mono text-xs text-text-secondary break-all">
                                     {{ $blockingItems->take(5)->map(fn($item) => $item->mount_path)->join(', ') }}
                                     @if ($blockingItems->count() > 5)
                                         {{ '… +' . ($blockingItems->count() - 5) . ' more' }}
@@ -1160,11 +1159,11 @@ new #[Title('Backup plan')] class extends Component
                                 <div>{{ $item->mount_path }}</div>
                                 @if ($item->classification !== null)
                                     {{-- Provenance: which classification produced this item's policy. --}}
-                                    <div class="mt-0.5 font-mono text-xs text-zinc-500 dark:text-zinc-400" data-test="item-classification-{{ $item->id }}">
+                                    <div class="mt-0.5 font-mono text-xs text-text-muted" data-test="item-classification-{{ $item->id }}">
                                         {{ PathSignatureBuilder::forItem($item->storageItem) }}
-                                        <span class="text-zinc-400">·</span>
+                                        <span class="text-text-muted">·</span>
                                         {{ $item->classification->data_nature->label() }}
-                                        <span class="text-zinc-400">/</span>
+                                        <span class="text-text-muted">/</span>
                                         {{ $item->classification->tier->label() }}
                                     </div>
                                 @endif
@@ -1180,7 +1179,7 @@ new #[Title('Backup plan')] class extends Component
                                         {{ $badgeLabel }}
                                     </flux:badge>
                                     @if ($item->policy === Policy::REVIEW)
-                                        <flux:icon.arrow-path variant="mini" class="size-4 text-amber-500" data-test="review-row-{{ $item->id }}" />
+                                        <flux:icon.arrow-path variant="mini" class="size-4 text-warning" data-test="review-row-{{ $item->id }}" />
                                     @endif
                                 </div>
                             </flux:table.cell>
@@ -1194,7 +1193,7 @@ new #[Title('Backup plan')] class extends Component
                                 @endif
                             </flux:table.cell>
                             <flux:table.cell>
-                                <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                <span class="font-mono text-xs text-text-muted">
                                     {{ $item->reason }}
                                 </span>
                                 @if ($this->isSharedMount($item->reason))
@@ -1202,7 +1201,7 @@ new #[Title('Backup plan')] class extends Component
                                         {{ __('Shared mount') }}
                                     </flux:badge>
                                 @elseif ($this->isCoveredByParent($item->reason))
-                                    <flux:badge color="zinc" class="ml-2 align-middle text-xs" data-test="covered-row-{{ $item->id }}">
+                                    <flux:badge color="slate" class="ml-2 align-middle text-xs" data-test="covered-row-{{ $item->id }}">
                                         {{ __('Covered by parent') }}
                                     </flux:badge>
                                 @endif
@@ -1237,7 +1236,7 @@ new #[Title('Backup plan')] class extends Component
                                 </flux:table.cell>
                                 <flux:table.cell>
                                     <div>{{ $staleItem->mount_path }}</div>
-                                    <div class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{{ __('mount no longer exists — not part of the plan') }}</div>
+                                    <div class="mt-0.5 text-xs text-text-muted">{{ __('mount no longer exists — not part of the plan') }}</div>
                                 </flux:table.cell>
                                 <flux:table.cell colspan="2"></flux:table.cell>
                                 <flux:table.cell>
@@ -1268,7 +1267,7 @@ new #[Title('Backup plan')] class extends Component
                     @if (!$hasResolvableDestination)
                         <flux:callout variant="warning" class="mb-4" data-test="finalize-warning-{{ $plan->id }}">
                             <div class="flex items-start gap-2">
-                                <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 mt-0.5 text-amber-500" />
+                                <flux:icon.exclamation-triangle variant="solid" class="size-5 shrink-0 mt-0.5 text-warning" />
                                 <div>
                                     <p class="font-medium">
                                         {{ __('Cannot guarantee backup destination — finalize anyway?') }}
@@ -1334,7 +1333,7 @@ new #[Title('Backup plan')] class extends Component
                         <div>
                             <p class="font-medium">
                                 {{ __('A backup is already queued or running for this server and destination') }}</p>
-                            <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                            <p class="text-sm text-text-secondary mt-1">
                                 {{ __('Please wait for the current backup to complete before starting a new one.') }}
                             </p>
                         </div>
