@@ -16,14 +16,24 @@
     if ($unknownBytes !== null) {
         $unknownHuman = \App\Support\ByteSize::from($unknownBytes)->toHuman();
     }
+
+    $band = match (true) {
+        $score->total >= 90 => ['label' => __('Excellent'), 'class' => 'text-recovery-excellent', 'icon' => 'shield-check'],
+        $score->total >= 70 => ['label' => __('Good'), 'class' => 'text-recovery-good', 'icon' => 'check-circle'],
+        $score->total >= 40 => ['label' => __('Medium'), 'class' => 'text-recovery-medium', 'icon' => 'exclamation-circle'],
+        default => ['label' => __('Low'), 'class' => 'text-recovery-low', 'icon' => 'exclamation-triangle'],
+    };
 @endphp
 
-<div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+<div class="rounded-xl bg-surface-elevated ring-1 ring-border p-6 shadow-sm">
     <div class="mb-6 text-center">
-        <div class="text-5xl font-bold tracking-tight text-zinc-900 dark:text-white">
-            {{ $score->total }}<span class="text-2xl font-normal text-zinc-400">/100</span>
+        <div class="text-numeric-data-display font-numeric-data-display leading-numeric-data-display tracking-numeric-data-display {{ $band['class'] }}">
+            {{ $score->total }}<span class="text-2xl font-normal text-text-muted">/100</span>
         </div>
-        <div class="mt-1 text-sm text-zinc-500">{{ __('Recovery Score') }}</div>
+        <div class="mt-1 flex items-center justify-center gap-1 text-sm font-medium {{ $band['class'] }}">
+            <flux:icon :name="$band['icon']" variant="mini" class="size-4 shrink-0" aria-hidden="true" />
+            {{ __('Recovery Score') }}: {{ $band['label'] }}
+        </div>
     </div>
 
     <div class="space-y-3">
@@ -37,7 +47,7 @@
                 };
             @endphp
             <div class="flex items-center justify-between gap-3">
-                <span class="text-sm text-zinc-700 dark:text-zinc-300">{{ $component['label'] }}</span>
+                <span class="text-sm text-text-primary">{{ $component['label'] }}</span>
                 <div class="flex items-center gap-2">
                     @if ($state === 'pass')
                         <span class="inline-flex items-center gap-1 text-sm font-medium text-recovery-teal">
@@ -45,12 +55,12 @@
                             {{ __('Pass') }}
                         </span>
                     @elseif ($state === 'fail')
-                        <span class="inline-flex items-center gap-1 text-sm font-medium text-red-600 dark:text-red-400">
+                        <span class="inline-flex items-center gap-1 text-sm font-medium text-danger">
                             <flux:icon.x-circle variant="mini" />
                             {{ __('Fail') }}
                         </span>
                     @else
-                        <span class="inline-flex items-center gap-1 text-sm font-medium text-zinc-400 dark:text-zinc-500">
+                        <span class="inline-flex items-center gap-1 text-sm font-medium text-text-muted">
                             {{ __('N/A') }}
                         </span>
                     @endif
@@ -63,7 +73,7 @@
                 @if (is_array($detailLines) && count($detailLines) > 0)
                     <details class="mt-1 ml-2" @if (in_array($component['column'], $openDetails, true)) open @endif>
                         <summary wire:click.prevent="toggleScoreDetail('{{ $component['column'] }}')">{{ __('Details') }}</summary>
-                        <ul class="mt-1 list-disc pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+                        <ul class="mt-1 list-disc pl-5 text-sm text-text-secondary">
                             @foreach ($detailLines as $line)
                                 <li>{{ $line }}</li>
                             @endforeach
@@ -75,13 +85,13 @@
     </div>
 
     @if ($score->staleness_capped)
-        <div class="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+        <div class="mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning">
             {{ __('Capped at 50 — restore not verified within 2× the scheduled test interval') }}
         </div>
     @endif
 
     @if ($score->unknown_data_penalty > 0)
-        <div class="mt-3 rounded-lg bg-zinc-50 p-3 text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+        <div class="mt-3 rounded-lg bg-surface-sunken p-3 text-sm text-text-secondary">
             @if ($unknownHuman !== null)
                 {{ $unknownHuman . ' unknown data, −' . $score->unknown_data_penalty }}
             @else
@@ -91,21 +101,21 @@
     @endif
 
     @if ($rtoFormatted !== null)
-        <div class="mt-4 flex items-center justify-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+        <div class="mt-4 flex items-center justify-center gap-2 text-sm text-text-muted">
             <flux:icon.clock variant="mini" />
             <span>{{ __('RTO :rto', ['rto' => $rtoFormatted]) }}</span>
         </div>
     @endif
 
     @if ($score->calculated_at !== null)
-        <div class="mt-4 text-center text-xs text-zinc-400 dark:text-zinc-500">
+        <div class="mt-4 text-center text-xs text-text-muted">
             {{ __('Calculated :time', ['time' => $score->calculated_at->diffForHumans()]) }}
         </div>
     @endif
 
     {{-- Report Actions --}}
     @if ($server !== null)
-        <div class="mt-6 pt-4 border-t border-zinc-200 dark:border-zinc-700">
+        <div class="mt-6 pt-4 border-t border-border">
             @if ($latestReport !== null)
                 <div class="mb-3">
                     <flux:link :href="route('servers.report', [$server, $latestReport])" data-test="latest-report-link" class="text-sm">

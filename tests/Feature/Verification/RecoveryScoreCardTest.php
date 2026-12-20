@@ -105,6 +105,8 @@ it('renders the 94/100 fixture total out of 100', function (): void {
 
     $view->assertSee('94');
     $view->assertSee('/100');
+    $view->assertSee('Excellent');
+    $view->assertSee('text-recovery-excellent');
 });
 
 it('renders the 41/100 fixture total out of 100', function (): void {
@@ -117,6 +119,8 @@ it('renders the 41/100 fixture total out of 100', function (): void {
 
     $view->assertSee('41');
     $view->assertSee('/100');
+    $view->assertSee('Medium');
+    $view->assertSee('text-recovery-medium');
 });
 
 it('renders correct pass/fail/N/A state per row on the 94 fixture', function (): void {
