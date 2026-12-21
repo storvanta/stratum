@@ -4,9 +4,9 @@
 
 <img src="site/public/logo.svg" width="360">
 
-**Verified recovery, not a smaller backup.**
-
 </div>
+
+**Verified recovery, not a smaller backup.**
 
 **Storvanta** is the product; **Stratum** is its code name — what you'll see in the repo slug, env vars (STRATUM_TAG), and container/image names.
 
@@ -32,12 +32,27 @@ It connects to your servers over SSH (never as root), discovers every Docker vol
 | **What it is not** | Not a PaaS, not a restic GUI, not a Proxmox competitor, not a managed control plane ([roadmap](https://github.com/storvanta/stratum/tree/main/docs/roadmap.md)) |
 
 <p align="center">
-  <img src="site/public/screenshots/dashboard-light.png" alt="Storvanta dashboard — backup savings, server and run status, and the last verified restore at a glance" width="720">
+  <img src="site/public/demo/product-story.svg" alt="Discover mounts, classify with verdict chips and tiers, plan with excluded bytes, verified restore counting to Recovery Score 100" width="720">
 </p>
 
-<p align="center">
-  <img src="site/public/screenshots/recovery-score-light.png" alt="Recovery Score 100/100 — a verified restore with per-check results and RTO" width="720">
-</p>
+## Key features
+
+| Area | Highlights |
+|---|---|
+| Classify | Every path gets `data_nature` and a separate `tier`; two fields that never collapse ([classification model](https://storvanta.app/concepts/data-nature-vs-tier)) |
+| Plan | Policy computed from nature and tier; UNKNOWN paths block finalization by design ([policy matrix](https://storvanta.app/concepts/policy-matrix)) |
+| Back up | Any S3-compatible destination: restic speaks S3, B2, R2, Wasabi, MinIO, Hetzner; disposable data never reaches restic ([backup model](https://storvanta.app/reference/config-and-env)) |
+| Verify | Restores land in a fresh location alongside the original, never in-place; every restore scored 0–100 ([Recovery Score](https://storvanta.app/trust/recovery-score)) |
+| Operate | Schedules, drift alerts that self-heal, shareable reports stamped with the running version ([alerts](https://storvanta.app/using/alerts)) |
+
+## Screenshots
+
+| Surface | |
+|---|---|
+| Classifications review | <img src="site/public/screenshots/classifications-light.png" alt="Classifications review — light theme" width="400"> <img src="site/public/screenshots/classifications-dark.png" alt="Classifications review — dark theme" width="400"> |
+| Plan finalization | <img src="site/public/screenshots/plan-light.png" alt="Plan finalization — light theme" width="400"> <img src="site/public/screenshots/plan-dark.png" alt="Plan finalization — dark theme" width="400"> |
+| Dashboard | <img src="site/public/screenshots/dashboard-light.png" alt="Dashboard — light theme" width="400"> <img src="site/public/screenshots/dashboard-dark.png" alt="Dashboard — dark theme" width="400"> |
+| Recovery Score | <img src="site/public/screenshots/recovery-score-light.png" alt="Recovery Score — light theme" width="400"> <img src="site/public/screenshots/recovery-score-dark.png" alt="Recovery Score — dark theme" width="400"> |
 
 ## Quick start
 
