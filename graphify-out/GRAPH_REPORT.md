@@ -1,7 +1,7 @@
 # Graph Report - stratum  (2026-12-21)
 
 ## Corpus Check
-- 1144 files · ~951,306 words
+- 1144 files · ~952,295 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 33 file(s) not represented in the graph (top: (none) 22, .shell 3, .ico 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `75c3faa5`
+- Built from commit: `98cb1e8a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1971,7 +1971,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `VerificationRunStatus` be split into smaller, more focused modules?**
   _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._
 - **Why does `ServerExecutor` connect `ServerExecutor` to `RestoreTestRunner.php`, `ResticRepository`, `BackupPlan`, `StorageDiscoveryService`, `VerificationRunKind`, `Classification`, `.run`, `MigrationDeployerTest.php`, `RunDeploymentJobTest.php`, `AppServiceProvider.php`, `StackRestoreTesterTest.php`, `SshServerExecutor`, `CollectStorageMeasurementsJob`, `ReportPreviewPageTest.php`, `What Storvanta is`, `ComposeStackLauncherTest.php`, `ComposeStagingEngine`, `Policy`, `ServersCreateTest.php`, `TargetHostResticBrowserTest.php`, `DestinationConnectionTesterTest.php`, `MigrationCancelTest.php`, `BackupRunnerTest.php`, `ControlPlaneResticBrowserTest.php`, `RestoreTreeRetention`, `MigrateResetRetainedDatabaseTest.php`, `RootTree`, `DatabaseDumpEngineTest.php`, `StorageItem`, `StackVerificationProjectInputsTest.php`, `InFlightReaper`, `Illuminate\Support\Facades\Log`, `MigrateDeployRowsTest.php`, `CleanupOldBackupsJob`, `BackupRepositoryTest.php`, `CommandResult`, `StaleInFlightRestoreReaper`, `ComposeInputResolver`, `Now`, `ResticWrapperForgetSnapshotTest.php`, `ResticRepository`, `RestoreRunnerTest.php`, `Backup Pipeline Review — 2026-10-03`, `.detect`, `RestoreTestRunnerTest.php`, `Illuminate\Support\Facades\Queue`, `recordingRootTree`, `IntegrityRunnerTest.php`, `.tailErrorOutput`, `RestoreAdversarialSweepTest.php`, `ConnectionException`, `DeployBundleBuilderTest.php`, `RestoresCreatePageTest.php`, `AuditLogger`, `StorageMeasurementStore`, `RemoteContainerProbeTest.php`, `ConnectionProbeTest.php`, `Backup`, `v0.1 pre-release drift audit (Phase 14a rerun) — spec vs code vs build-order`, `RestoreFileBrowserTest.php`, `RunVerificationJob`, `ServersShowTest.php`, `AlertsIndexPageTest.php`, `NewMountsDriftTest.php`, `.docker`, `README.md`, `VerificationLogCaptureTest.php`, `Application`, `RestoreTreeSweeper.php`, `TimeoutException`, `AuditLog`, `BackupPipelineLiveE2ETest.php`, `StorageDiscoveryServiceUnitTest`, `DeployComposeRewriter.php`, `Models & Relations Reference`, `Deployment`, `Session: Full backup-pipeline review (design / bugs / gaps / holes) + end-to-end verification — REPORT + TESTS ONLY`, `ResticWrapperListDirectoryTest.php`, `ResticWrapperRestoreHeartbeatTest.php`, `MigrationWizardPageTest.php`, `Method and searches`, `5. Documentation verification`, `4. New findings`, `.quote`, `ServerDiscoveryJobTest.php`, `ResticWrapperPurgeTest.php`, `Docs Index`, `Symfony\Component\Process\Process`, `RecoveryScore`, `DiskLayoutAdvisory`, `1.7 — UI additions (Host connection & discovery)`, `MountScopeDetectorTest.php`, `ImageDigestResolver`, `HostFact`, `Servers & discovery`, `ExecutionSeamErrorTailTest.php`, `Known limitations (v0.1)`, `Server`, `cannedComposeBackupExecutor`?**
-  _High betweenness centrality (0.096) - this node is a cross-community bridge._
+  _High betweenness centrality (0.099) - this node is a cross-community bridge._
 - **Are the 759 inferred relationships involving `Now` (e.g. with `.streamKit()` and `.handle()`) actually correct?**
   _`Now` has 759 INFERRED edges - model-reasoned connections that need verification._
 
