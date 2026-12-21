@@ -124,6 +124,19 @@ it('test_owned_containers_and_dismissed_app_mounts_never_count_as_drift', functi
     expect(Alert::where('server_id', $this->server->id)->count())->toBe(0);
 });
 
+it('test_stratum_scratch_tree_on_unlabeled_container_is_not_drift', function (): void {
+    $ps = 'abc123';
+    $inspect = '{"Name":"/app","Config":{"Image":"nginx:alpine","Labels":{}},"Mounts":[{"Type":"bind","Name":"","Source":"/var/tmp/stratum/restores/scratch-test/4/108/stack-1/verification","Destination":"/data"}]}';
+
+    $executor = makeNewMountsExecutor($ps, $inspect);
+    $service = new RemoteInventoryDriftCheck($executor);
+
+    $count = $service->check($this->server);
+
+    expect($count)->toBe(0);
+    expect(Alert::where('server_id', $this->server->id)->count())->toBe(0);
+});
+
 it('test_the_alert_dedupes_within_its_window', function (): void {
     $ps = 'abc123';
     $inspect = '{"Name":"/app","Config":{"Image":"nginx:alpine","Labels":{}},"Mounts":[{"Type":"bind","Name":"","Source":"/srv/newmount","Destination":"/data"}]}';

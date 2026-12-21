@@ -14,6 +14,9 @@ use App\Support\StratumOwnedContainer;
 
 class RemoteInventoryDriftCheck
 {
+    /** Stratum owns the whole /var/tmp/stratum tree on every host. */
+    private const SCRATCH_ROOT = '/var/tmp/stratum/';
+
     public function __construct(
         protected ServerExecutor $executor,
     ) {}
@@ -56,12 +59,12 @@ class RemoteInventoryDriftCheck
 
                 if ($type === 'bind') {
                     $source = $mount['source'];
-                    if ($source !== '') {
+                    if ($source !== '' && ! str_starts_with($source, self::SCRATCH_ROOT)) {
                         $remote[] = $source;
                     }
                 } elseif ($type === 'volume') {
                     $name = $mount['name'];
-                    if ($name !== '') {
+                    if ($name !== '' && ! str_starts_with($name, self::SCRATCH_ROOT)) {
                         $remote[] = $name;
                     }
                 }

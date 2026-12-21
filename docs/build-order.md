@@ -1368,3 +1368,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1344 Showcase 1/3: the gated design-system page (foundations)
 - 2026-12-20 task-1345 Showcase 2/3: domain components demonstrated; the claim sites follow
 - 2026-12-20 task-1346 Showcase 3/3: showcase visual QA capture
+- 2026-12-21 task-1347 Fix: restore-test compose helper is partition-owned; drift check skips stratum scratch paths

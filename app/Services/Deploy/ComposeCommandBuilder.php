@@ -56,7 +56,7 @@ final class ComposeCommandBuilder
         $helperImage = config('deploy.compose_helper_image');
         $runMode = $detached
             ? '-d --name '.ShellQuote::quote($containerName).' --label '.StratumOwnedContainer::MANAGED_LABEL.'=deploy'
-            : '--rm';
+            : '--rm --label '.StratumOwnedContainer::MANAGED_LABEL.'=deploy';
 
         $cmd = "docker run {$runMode} ";
         $cmd .= '-v /var/run/docker.sock:/var/run/docker.sock ';
