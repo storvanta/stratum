@@ -12,11 +12,10 @@ use App\Exceptions\ConnectionProbeFailedException;
 use App\Exceptions\DiscoveryFailedException;
 use App\Exceptions\HostKeyMismatchException;
 use App\Exceptions\TimeoutException;
-use App\Models\Alert;
-use App\Models\AlertDismissal;
 use App\Models\DiskLayoutAdvisory;
 use App\Models\Server;
 use App\Models\UserClassificationCorrection;
+use App\Services\Alerts\AlertDedup;
 use App\Services\BackupPlanBuilder;
 use App\Services\ClassificationRunner;
 use App\Services\ConnectionProbe;
@@ -252,18 +251,8 @@ class ServerDiscoveryJob implements ShouldQueue
         // current NEW_MOUNTS/NEW_APPS coverage gaps are resolved. Purge the
         // dismissals too: dismissal acknowledges the current episode only — a
         // future gap must be able to re-nag (this is what makes dismissal safe).
-        Alert::query()
-            ->where('server_id', $this->server->getKey())
-            ->whereIn('alert_type', [AlertType::NEW_MOUNTS, AlertType::NEW_APPS])
-            ->delete();
-
-        AlertDismissal::query()
-            ->where('server_id', $this->server->getKey())
-            ->whereIn('dedup_key', [
-                sprintf('new_mounts:%d', $this->server->getKey()),
-                sprintf('new_apps:%d', $this->server->getKey()),
-            ])
-            ->delete();
+        app(AlertDedup::class)->purgeDriftFamily($this->server, AlertType::NEW_MOUNTS);
+        app(AlertDedup::class)->purgeDriftFamily($this->server, AlertType::NEW_APPS);
     }
 
     private function failScan(string $message, ?\Throwable $exception = null, ServerConnectionStatus $status = ServerConnectionStatus::FAILED): void

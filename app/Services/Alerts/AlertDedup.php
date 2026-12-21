@@ -2,6 +2,7 @@
 
 namespace App\Services\Alerts;
 
+use App\Enums\AlertType;
 use App\Models\Alert;
 use App\Models\AlertDismissal;
 use App\Models\Server;
@@ -41,5 +42,29 @@ class AlertDedup
             ->where('server_id', $server->id)
             ->where('dedup_key', $dedupKey)
             ->exists();
+    }
+
+    /**
+     * Single-home for the coverage-gap drift purge: delete the server's open
+     * Alert rows of one server-scoped drift family together with that family's
+     * per-key dismissal, so a resolved episode never leaves a dismissal behind
+     * that would suppress a future gap re-nag.
+     *
+     * Server-scoped drift families only: NEW_MOUNTS and NEW_APPS dedup keys are
+     * `<type->value>:<serverId>`. REQUIRED_MOUNT_GONE's key is item-scoped
+     * (`required_mount_gone:<itemId>`) with its own purge site in
+     * StorageDiscoveryService; this method does not serve it.
+     */
+    public function purgeDriftFamily(Server $server, AlertType $type): void
+    {
+        Alert::query()
+            ->where('server_id', $server->id)
+            ->where('alert_type', $type)
+            ->delete();
+
+        AlertDismissal::query()
+            ->where('server_id', $server->id)
+            ->where('dedup_key', $type->value.':'.$server->getKey())
+            ->delete();
     }
 }
