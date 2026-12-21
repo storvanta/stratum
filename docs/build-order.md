@@ -1379,3 +1379,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1355 Fix: per-nature growth thresholds actually apply (the lowercase lookup)
 - 2026-12-21 task-1356 Fix: the docker workflow skips the main-push build when the commit is tagged
 - 2026-12-21 task-1357 Bake the app version into the image; compose stops overriding it
+- 2026-12-21 task-1358 Shareable reports stamp the running version

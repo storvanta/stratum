@@ -1,6 +1,6 @@
 <?php
 
 return [
-    'version' => null,
+    'version' => config('app.version'),
     'attribution_url' => 'https://storvanta.app',
 ];

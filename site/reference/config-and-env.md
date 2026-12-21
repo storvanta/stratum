@@ -65,10 +65,10 @@ Source: `config/verification.php:9-68`. `max_run_seconds` is not a live-run ceil
 
 | Key | Env var | Default |
 |---|---|---|
-| `version` | none | `null` |
+| `version` | none | `config('app.version')` |
 | `attribution_url` | none | `https://storvanta.app` |
 
-Source: `config/stratum.php:4-5`. Neither key has an env override.
+Source: `config/stratum.php:4-5`. `version` derives from `config('app.version')` (which resolves `APP_VERSION` → `SOURCE_COMMIT` → `dev`); `attribution_url` has no env override.
 
 ## config/ssh.php
 
