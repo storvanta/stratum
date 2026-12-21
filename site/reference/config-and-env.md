@@ -76,7 +76,7 @@ Source: `config/stratum.php:4-5`. Neither key has an env override.
 |---|---|---|
 | `timeout` | `SSH_TIMEOUT` | `30` |
 
-Source: `config/ssh.php:20`. Seconds; seeds phpseclib's connection handshake and per-command read timeout (one knob for both, `config/ssh.php:18-20`). `.env.example` sets `SSH_TIMEOUT=60` (`.env.example:85`).
+Source: `config/ssh.php:20`. Seconds; seeds phpseclib's connection handshake and per-command read timeout (one knob for both, `config/ssh.php:18-20`). `.env.example` sets `SSH_TIMEOUT=60` (`.env.example:84`).
 
 ## config/alerts.php
 
@@ -138,7 +138,7 @@ Source: `config/deploy.php:10-68`. `base_dir` has no default — a deployment ta
 | `failed.database` | `DB_CONNECTION` | unset |
 | `failed.table` | none | `failed_jobs` |
 
-Source: `config/queue.php:16-136`. `.env.example` runs `QUEUE_CONNECTION=redis` (`.env.example:46`) — backup jobs ride the `redis-long` connection's named queues under Horizon (see the queues & supervisors page).
+Source: `config/queue.php:16-136`. `.env.example` runs `QUEUE_CONNECTION=redis` (`.env.example:45`) — backup jobs ride the `redis-long` connection's named queues under Horizon (see the queues & supervisors page).
 
 ## config/horizon.php
 
@@ -176,11 +176,11 @@ Source: `config/horizon.php:18-184`. Supervisor defaults live under `defaults` (
 | `maintenance.driver` | `APP_MAINTENANCE_DRIVER` | `file` |
 | `maintenance.store` | `APP_MAINTENANCE_STORE` | `database` |
 
-Source: `config/app.php:16-125`. `version` falls through `APP_VERSION` → `SOURCE_COMMIT` → `dev` (`config/app.php:18`), matching the deployed-image-tag comment in `.env.example:2-4`.
+Source: `config/app.php:16-125`. `version` falls through `APP_VERSION` → `SOURCE_COMMIT` → `dev` (`config/app.php:18`); `APP_VERSION` is baked into the image by the docker workflow (`.github/workflows/docker.yml`) instead of being set in `.env`.
 
 ## .env.example cross-reference
 
-`.env.example` (125 lines) declares, among others: `APP_NAME`, `APP_VERSION`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL`, `APP_PORT`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE`, `APP_MAINTENANCE_DRIVER`, `APP_MAINTENANCE_STORE` (commented), `BCRYPT_ROUNDS`, `LOG_CHANNEL`, `LOG_STACK`, `LOG_DEPRECATIONS_CHANNEL`, `LOG_LEVEL`, `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_PATH`, `SESSION_DOMAIN`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK`, `QUEUE_CONNECTION`, `CACHE_STORE`, `CACHE_PREFIX` (commented), `MEMCACHED_HOST`, `REDIS_CLIENT`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT`, `MAIL_MAILER`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_USE_PATH_STYLE_ENDPOINT`, `HORIZON_NAME`, `HORIZON_DOMAIN`, `HORIZON_PATH`, `HORIZON_PREFIX`, `SSH_TIMEOUT`, `BACKUP_RESTIC_IMAGE`, `RESTORE_BROWSE_RUNTIME`, `RESTORE_BROWSE_TIMEOUT_SECONDS`, `RESTORE_BROWSE_POLL_INTERVAL_MS`, `RESTORE_BROWSE_CACHE_DIR`, `GHCR_REPO`, `STRATUM_TAG`, plus three commented `SERVICE_*` Coolify vars (`.env.example:112-115`).
+`.env.example` (125 lines) declares, among others: `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL`, `APP_PORT`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE`, `APP_MAINTENANCE_DRIVER`, `APP_MAINTENANCE_STORE` (commented), `BCRYPT_ROUNDS`, `LOG_CHANNEL`, `LOG_STACK`, `LOG_DEPRECATIONS_CHANNEL`, `LOG_LEVEL`, `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_PATH`, `SESSION_DOMAIN`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK`, `QUEUE_CONNECTION`, `CACHE_STORE`, `CACHE_PREFIX` (commented), `MEMCACHED_HOST`, `REDIS_CLIENT`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT`, `MAIL_MAILER`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_USE_PATH_STYLE_ENDPOINT`, `HORIZON_NAME`, `HORIZON_DOMAIN`, `HORIZON_PATH`, `HORIZON_PREFIX`, `SSH_TIMEOUT`, `BACKUP_RESTIC_IMAGE`, `RESTORE_BROWSE_RUNTIME`, `RESTORE_BROWSE_TIMEOUT_SECONDS`, `RESTORE_BROWSE_POLL_INTERVAL_MS`, `RESTORE_BROWSE_CACHE_DIR`, `GHCR_REPO`, `STRATUM_TAG`, plus three commented `SERVICE_*` Coolify vars (`.env.example:111-114`).
 
 Keys in `config/` that appear in `.env.example`: `BACKUP_RESTIC_IMAGE`, `RESTORE_BROWSE_*`, `SSH_TIMEOUT`, `QUEUE_CONNECTION`, `HORIZON_*`, `APP_*` (subset). Config keys without any `.env.example` entry (default-only in `config/`): all of `config/backup.php` except `restic_image`, all of `config/restore.php` except the `browse_*` trio + cache dir, all of `config/verification.php`, `config/stratum.php`, all of `config/alerts.php` except the env-backed `unreachable.dedup_hours` — it reads `ALERTS_UNREACHABLE_DEDUP_HOURS` via `env()` with no `.env.example` entry, all of `config/deploy.php`, most of `config/queue.php`, and `config/app.php`'s `timezone`, `cipher`, `previous_keys`.
 

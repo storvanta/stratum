@@ -19,7 +19,7 @@ Two supported shapes, both verified against files in the repo: local dev, and th
    php artisan key:generate
    ```
 
-   Set at minimum: `DB_HOST=127.0.0.1`, `DB_PORT=5432`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST=127.0.0.1`, `REDIS_PORT=6379`, `APP_URL=http://localhost:8000` (`.env.example:27-32, 60-62, 8-9`).
+   Set at minimum: `DB_HOST=127.0.0.1`, `DB_PORT=5432`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST=127.0.0.1`, `REDIS_PORT=6379`, `APP_URL=http://localhost:8000` (`.env.example:26-31, 59-61, 7-8`).
 
 3. **Run migrations**
 
@@ -27,7 +27,7 @@ Two supported shapes, both verified against files in the repo: local dev, and th
    php artisan migrate
    ```
 
-4. **Start Redis** (dev value `.env.example:57-59`):
+4. **Start Redis** (dev value `.env.example:56-58`):
 
    ```bash
    docker run -d --name stratum-redis -p 6379:6379 redis:alpine
@@ -53,20 +53,20 @@ Two supported shapes, both verified against files in the repo: local dev, and th
 | Service | Role | Command |
 |---|---|---|
 | `app` | Web (nginx + php-fpm via s6-overlay, `:8080`) | default command |
-| `horizon` | Queue worker | `php artisan horizon` (`docker-compose.yml:64-71`) |
-| `scheduler` | Scheduled jobs | `php artisan schedule:work` (`docker-compose.yml:88-95`) |
-| `migrate` | One-shot release step | `php artisan migrate --force` (`docker-compose.yml:113-125`) |
-| `redis` | Queue / sessions / Horizon | `redis:7-alpine` (`docker-compose.yml:127-130`) |
-| `postgres` | Database | `postgres:16-alpine` (`docker-compose.yml:137-140`) |
+| `horizon` | Queue worker | `php artisan horizon` (`docker-compose.yml:63-70`) |
+| `scheduler` | Scheduled jobs | `php artisan schedule:work` (`docker-compose.yml:87-94`) |
+| `migrate` | One-shot release step | `php artisan migrate --force` (`docker-compose.yml:112-124`) |
+| `redis` | Queue / sessions / Horizon | `redis:7-alpine` (`docker-compose.yml:126-129`) |
+| `postgres` | Database | `postgres:16-alpine` (`docker-compose.yml:136-139`) |
 
-`app`, `horizon`, and `scheduler` wait on `postgres` and `redis` being healthy, and on `migrate` completing (`docker-compose.yml:51-56`, `64-80`, `88-110`). Every interpolated env var is validated to resolve from `.env.example` (`docker compose -f docker-compose.yml --env-file .env.example config --quiet`, `docker-compose.yml:13-14`).
+`app`, `horizon`, and `scheduler` wait on `postgres` and `redis` being healthy, and on `migrate` completing (`docker-compose.yml:50-55`, `63-79`, `87-109`). Every interpolated env var is validated to resolve from `.env.example` (`docker compose -f docker-compose.yml --env-file .env.example config --quiet`, `docker-compose.yml:13-14`).
 
-Key env vars (`docker-compose.yml:18-40`, mirroring `.env.example`):
+Key env vars (`docker-compose.yml:17-39`, mirroring `.env.example`):
 
 - `APP_KEY=base64:${SERVICE_REALBASE64_32_APPKEY}`
-- `DB_*` / `REDIS_*` — `DB_HOST=postgres`, `REDIS_HOST=redis` inside the stack (never `127.0.0.1` in production, `.env.example:54-56`)
-- `QUEUE_CONNECTION=redis` — backups are long and SSH-heavy; they must run in a worker, never in the request cycle (`.env.example:43-45`)
-- `BACKUP_RESTIC_IMAGE=restic/restic:0.19.1` (`.env.example:89`)
+- `DB_*` / `REDIS_*` — `DB_HOST=postgres`, `REDIS_HOST=redis` inside the stack (never `127.0.0.1` in production, `.env.example:53-55`)
+- `QUEUE_CONNECTION=redis` — backups are long and SSH-heavy; they must run in a worker, never in the request cycle (`.env.example:42-44`)
+- `BACKUP_RESTIC_IMAGE=restic/restic:0.19.1` (`.env.example:88`)
 
 Run it:
 
@@ -76,7 +76,7 @@ docker compose up -d
 
 ### Prod variant
 
-`docker-compose.prod.yml` is identical except it pulls the image instead of building it — `ghcr.io/${GHCR_REPO}:${STRATUM_TAG:-stable}`, no `build` key (`docker-compose.prod.yml:48`). The GitHub Actions docker workflow (`.github/workflows/docker.yml`) builds and pushes images: a `v*` tag yields `vX.Y.Z` + a short SHA and tags `stable`; a push to `main` yields `latest` + a short SHA. `stable` follows releases only, so an unset `STRATUM_TAG` falls back to the last release instead of an untracked main build (`docker-compose.prod.yml:14`). The operator sets `STRATUM_TAG` to the audited short SHA or release tag; rollback is setting it to the previous SHA (never `:latest`). Validate with `docker compose -f docker-compose.prod.yml --env-file .env.example config --quiet` (`docker-compose.prod.yml:16-18`).
+`docker-compose.prod.yml` is identical except it pulls the image instead of building it — `ghcr.io/${GHCR_REPO}:${STRATUM_TAG:-stable}`, no `build` key (`docker-compose.prod.yml:47`). The GitHub Actions docker workflow (`.github/workflows/docker.yml`) builds and pushes images: a `v*` tag yields `vX.Y.Z` + a short SHA and tags `stable`; a push to `main` yields `latest` + a short SHA. `stable` follows releases only, so an unset `STRATUM_TAG` falls back to the last release instead of an untracked main build (`docker-compose.prod.yml:14`). The operator sets `STRATUM_TAG` to the audited short SHA or release tag; rollback is setting it to the previous SHA (never `:latest`). Validate with `docker compose -f docker-compose.prod.yml --env-file .env.example config --quiet` (`docker-compose.prod.yml:16-18`).
 
 ## What is NOT finished here
 

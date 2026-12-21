@@ -56,6 +56,9 @@ RUN mkdir -p /var/www/html/storage/framework/{cache,sessions,views} /var/www/htm
     && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
     && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+
 # Expose port 8080
 EXPOSE 8080
 

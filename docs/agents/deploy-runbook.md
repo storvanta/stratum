@@ -28,7 +28,7 @@ A main push whose commit is already tagged skips its build (the tag-triggered ru
 - The **GitHub Actions docker workflow** builds and pushes the image: a `v*` tag yields `ghcr.io/storvanta/stratum:vX.Y.Z` plus a short-SHA tag and `stable`, and a push to `main` yields `latest` plus a short-SHA tag. The promote mechanics carry over verbatim (audit a build, promote via `STRATUM_TAG` to the audited short SHA or the released tag, rollback to the previous tag). `STRATUM_TAG` unset falls back to `stable` (the last release); rollback still never references `:latest`.
 - Operator sets `STRATUM_TAG` in Coolify env vars to the short SHA of the audited build (promote) or the previous SHA (rollback).
 - Coolify webhook pulls the tagged image and swaps containers.
-- The prod sidebar version displays the promoted image tag (`STRATUM_TAG`); the first-rehearsal/dev resource falls back to Coolify's `SOURCE_COMMIT` (shortened to 7 characters when it is a full SHA).
+- The prod sidebar version displays the version baked into the image (release tag on tag builds, short SHA on main-push builds); `STRATUM_TAG` is the image selector only; images built before this change display 'dev'.
 - Env vars the operator must set in Coolify: the first-rehearsal list **plus** `GHCR_REPO` and `STRATUM_TAG`.
 In both cases, no auto-deploy on merge — a human clicks.
 

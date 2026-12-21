@@ -27,6 +27,16 @@ jobs:
             echo "Commit ${GITHUB_SHA} is tagged - the tag-triggered run owns this commit's release build."
           fi
 
+      - name: Resolve version
+        id: version
+        if: steps.skip.outputs.skip != 'true'
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$(git rev-parse --short "${GITHUB_SHA}")" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
         if: steps.skip.outputs.skip != 'true'
@@ -61,3 +71,4 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          build-args: APP_VERSION=${{ steps.version.outputs.version }}
