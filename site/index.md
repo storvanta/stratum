@@ -7,8 +7,8 @@ hero:
   text: 'Verified recovery, not a smaller backup.'
   tagline: 'Classify storage before you back it up, and verify you can restore it before you need to.'
   image:
-    src: /demo/product-story.svg
-    alt: 'the four scenes: discover, classify with verdict chips, plan with excluded bytes, verified restore to Recovery Score 100'
+    src: /demo/hero-story.svg
+    alt: 'classify with verdict chips, then the verified restore counting to Recovery Score 100'
   actions:
     - text: Get Started
       link: /start/quick-start

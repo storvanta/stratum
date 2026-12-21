@@ -1387,3 +1387,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1363 README gains the demo, Key features, and screenshot pairs
 - 2026-12-21 task-1364 Site homepage hero and demo carry the animated story
 - 2026-12-21 task-1365 Commit the render-QA harness for the product-story SVG
+- 2026-12-21 task-1366 Author the hero-story SVG variant; switch the site hero

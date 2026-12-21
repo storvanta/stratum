@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320" role="img" aria-label="Storvanta classifies storage and verifies the restore to Recovery Score 100">
+  <style>
+    .sans { font-family: "ui-sans-serif, system-ui, sans-serif"; }
+    .mono { font-family: "ui-monospace, SFMono-Regular, Menlo, monospace"; }
+    .heading { font-size: 22px; font-weight: 600; }
+
+    .scene { opacity: 0; }
+    .sc1 { animation: sc1 8s linear infinite; }
+    .sc2 { animation: sc2 8s linear infinite; }
+    @keyframes sc1 { 0%{opacity:1} 44%{opacity:1} 48%{opacity:0} 100%{opacity:0} }
+    @keyframes sc2 { 0%{opacity:0} 48%{opacity:0} 50%{opacity:1} 100%{opacity:1} }
+
+    .row { opacity: 0; }
+    .r1 { animation: rowIn 8s linear infinite; animation-delay: 0.2s; }
+    .r2 { animation: rowIn 8s linear infinite; animation-delay: 0.5s; }
+    .r3 { animation: rowIn 8s linear infinite; animation-delay: 0.8s; }
+    @keyframes rowIn { 0%{opacity:0; transform: translateY(6px);} 4%{opacity:1; transform: translateY(0);} 100%{opacity:1; transform: translateY(0);} }
+
+    .chip { opacity: 0; transform: scale(0.85); transform-box: fill-box; transform-origin: center; }
+    .chip1 { animation: chipIn 8s linear infinite; animation-delay: 0.8s; }
+    .chip2 { animation: chipIn 8s linear infinite; animation-delay: 1.2s; }
+    .chip3 { animation: chipIn 8s linear infinite; animation-delay: 1.6s; }
+    @keyframes chipIn { 0%{opacity:0; transform: scale(0.85);} 3%{opacity:1; transform: scale(1);} 100%{opacity:1; transform: scale(1);} }
+
+    .barFill { transform: scaleX(0); transform-box: fill-box; transform-origin: left center; }
+    .barFillAnim { animation: barFill 8s linear infinite; }
+    @keyframes barFill { 0%, 50% { transform: scaleX(0); } 70% { transform: scaleX(1); } 100% { transform: scaleX(1); } }
+
+    .score { opacity: 0; }
+    .s0 { animation: s0 8s linear infinite; }
+    .s1 { animation: s1 8s linear infinite; }
+    .s2 { animation: s2 8s linear infinite; }
+    .s3 { animation: s3 8s linear infinite; }
+    .s4 { animation: s4 8s linear infinite; }
+    @keyframes s0 { 0%, 50% { opacity: 0; } 52% { opacity: 1; } 56% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes s1 { 0%, 56% { opacity: 0; } 57% { opacity: 1; } 61% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 61% { opacity: 0; } 62% { opacity: 1; } 66% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 66% { opacity: 0; } 67% { opacity: 1; } 69% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 69% { opacity: 0; } 70% { opacity: 1; } 100% { opacity: 1; } }
+
+    .tick { opacity: 0; transform: scale(0); transform-box: fill-box; transform-origin: center; }
+    .tickAnim { animation: tickIn 8s linear infinite; }
+    @keyframes tickIn { 0%, 68% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scene, .row, .chip, .barFill, .score, .tick { animation: none !important; }
+      .sc1 { opacity: 0 !important; }
+      .sc2 { opacity: 1 !important; }
+      .row, .chip { opacity: 1 !important; transform: none !important; }
+      .barFill { transform: scaleX(1) !important; }
+      .s4 { opacity: 1 !important; }
+      .tick { opacity: 1 !important; transform: scale(1) !important; }
+    }
+  </style>
+
+  <g class="scene sc1">
+    <text x="240" y="30" text-anchor="middle" class="heading sans" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#71717a">Classify</text>
+
+    <g class="row r1">
+      <rect x="40" y="44" width="400" height="72" rx="8" fill="#27272a" stroke="#3f3f46"/>
+      <text x="56" y="72" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#e4e4e7">/volumes/postgres</text>
+      <text x="56" y="96" class="sans" font-size="20" fill="#a1a1aa">named volume, app data</text>
+      <g transform="translate(290,52)">
+        <g class="chip chip1">
+          <rect width="150" height="30" rx="15" fill="#2563EB"/>
+          <text x="75" y="21" text-anchor="middle" class="sans" font-size="20" font-weight="600" fill="#ffffff">PERSISTENT</text>
+        </g>
+      </g>
+      <text x="365" y="104" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#60A5FA">EXPLICIT</text>
+    </g>
+
+    <g class="row r2">
+      <rect x="40" y="128" width="400" height="72" rx="8" fill="#27272a" stroke="#3f3f46"/>
+      <text x="56" y="156" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#e4e4e7">/app/node_modules</text>
+      <text x="56" y="180" class="sans" font-size="20" fill="#a1a1aa">package cache (rebuild)</text>
+      <g transform="translate(290,136)">
+        <g class="chip chip2">
+          <rect width="150" height="30" rx="15" fill="#22c55e"/>
+          <text x="75" y="21" text-anchor="middle" class="sans" font-size="20" font-weight="600" fill="#0b1f12">REGENERATABLE</text>
+        </g>
+      </g>
+      <text x="365" y="188" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#a1a1aa">CONFIDENT</text>
+    </g>
+
+    <g class="row r3">
+      <rect x="40" y="212" width="400" height="72" rx="8" fill="#27272a" stroke="#3f3f46"/>
+      <text x="56" y="240" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#e4e4e7">/tmp/transcode</text>
+      <text x="56" y="264" class="sans" font-size="20" fill="#a1a1aa">scratch output, derived</text>
+      <g transform="translate(290,220)">
+        <g class="chip chip3">
+          <rect width="150" height="30" rx="15" fill="#71717a"/>
+          <text x="75" y="21" text-anchor="middle" class="sans" font-size="20" font-weight="600" fill="#ffffff">DERIVED</text>
+        </g>
+      </g>
+      <text x="365" y="272" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#a1a1aa">LIKELY</text>
+    </g>
+  </g>
+
+  <g class="scene sc2">
+    <text x="240" y="30" text-anchor="middle" class="heading sans" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#71717a">Verify</text>
+
+    <text x="40" y="62" class="sans" font-size="20" font-weight="600" fill="#22c55e">INCLUDED (2)</text>
+    <g>
+      <rect x="40" y="72" width="260" height="40" rx="6" fill="#27272a" stroke="#2563EB"/>
+      <text x="52" y="98" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#e4e4e7">/volumes/postgres</text>
+    </g>
+    <g>
+      <rect x="40" y="120" width="260" height="40" rx="6" fill="#27272a" stroke="#2563EB"/>
+      <text x="52" y="146" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#e4e4e7">/tmp/transcode</text>
+    </g>
+
+    <text x="40" y="182" class="sans" font-size="20" font-weight="600" fill="#71717a">EXCLUDED (1)</text>
+    <g>
+      <rect x="40" y="192" width="260" height="40" rx="6" fill="#27272a" stroke="#3f3f46"/>
+      <text x="52" y="218" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#e4e4e7">/app/node_modules</text>
+    </g>
+
+    <rect x="40" y="248" width="260" height="10" rx="5" fill="#27272a" stroke="#3f3f46"/>
+    <rect class="barFill barFillAnim" x="40" y="248" width="260" height="10" rx="5" fill="#2563EB"/>
+    <text x="40" y="276" class="sans" font-size="20" fill="#a1a1aa">restoring 2 volumes</text>
+
+    <g transform="translate(316,56)">
+      <rect width="148" height="176" rx="10" fill="#27272a" stroke="#3f3f46"/>
+      <text x="74" y="24" text-anchor="middle" class="sans" font-size="20" fill="#a1a1aa">Recovery Score</text>
+      <text class="sans score s0" x="74" y="84" text-anchor="middle" font-size="44" font-weight="700" fill="#e4e4e7">0</text>
+      <text class="sans score s1" x="74" y="84" text-anchor="middle" font-size="44" font-weight="700" fill="#e4e4e7">25</text>
+      <text class="sans score s2" x="74" y="84" text-anchor="middle" font-size="44" font-weight="700" fill="#e4e4e7">50</text>
+      <text class="sans score s3" x="74" y="84" text-anchor="middle" font-size="44" font-weight="700" fill="#e4e4e7">75</text>
+      <text class="sans score s4" x="74" y="84" text-anchor="middle" font-size="44" font-weight="700" fill="#e4e4e7">100</text>
+      <g transform="translate(74,128)">
+        <g class="tick tickAnim">
+          <circle r="14" fill="#22c55e" opacity="0.15"/>
+          <path d="M-7 2 L-2 7 L8 -6" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

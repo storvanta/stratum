@@ -47,6 +47,24 @@ const ASSETS = [
             ],
         },
     },
+    {
+        name: 'hero-story',
+        file: 'site/public/demo/hero-story.svg',
+        viewBox: { width: 480, height: 320 },
+        duration: 8000,
+        percents: [25, 50, 75],
+        markers: {
+            25: [
+                { kind: 'text', match: /^PERSISTENT$/, label: 'chip PERSISTENT' },
+                { kind: 'text', match: /^REGENERATABLE$/, label: 'chip REGENERATABLE' },
+                { kind: 'text', match: /^DERIVED$/, label: 'chip DERIVED' },
+            ],
+            75: [
+                { kind: 'text', match: /^100$/, label: 'score at 100' },
+                { kind: 'element', selector: 'tick', label: 'green verified tick' },
+            ],
+        },
+    },
 ];
 
 const BACKGROUNDS = [
@@ -234,8 +252,8 @@ async function collectSnapshot(page) {
     });
 }
 
-async function freeze(page, percent) {
-    const ms = (percent / 100) * 10000;
+async function freeze(page, percent, duration) {
+    const ms = (percent / 100) * (duration || 10000);
     await page.evaluate((t) => {
         document.getAnimations().forEach((a) => {
             try { a.pause(); a.currentTime = t; } catch (e) { /* ignore */ }
@@ -252,12 +270,13 @@ async function freeze(page, percent) {
     try {
         for (const asset of ASSETS) {
             const fileUrl = 'file://' + path.resolve(__dirname, '..', asset.file);
-            for (const percent of PERCENTS) {
+            const percents = asset.percents || PERCENTS;
+            for (const percent of percents) {
                 for (const bg of BACKGROUNDS) {
                     const page = await browser.newPage();
                     await page.goto(fileUrl);
                     await page.waitForTimeout(500);
-                    await freeze(page, percent);
+                    await freeze(page, percent, asset.duration);
                     const snapshot = await collectSnapshot(page);
 
                     const checks = [
