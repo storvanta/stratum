@@ -26,6 +26,49 @@ beforeEach(function (): void {
     $this->evaluator = new AlertEvaluator($this->measurements);
 });
 
+function growthItemWithHistory(
+    Server $server,
+    DataNature $nature,
+    int $beforeBytes,
+    int $nowBytes
+): StorageItem {
+    $app = Application::factory()->create([
+        'server_id' => $server->id,
+        'name' => 'growth-app',
+        'slug' => 'growth-app',
+    ]);
+
+    $item = StorageItem::factory()->create([
+        'server_id' => $server->id,
+        'application_id' => $app->id,
+        'name' => 'Growing data',
+        'mount_path' => '/data',
+        'host_path' => '/var/lib/docker/volumes/growth_data/_data',
+        'size_bytes' => $nowBytes,
+        'is_stale' => false,
+        'is_not_backable' => false,
+    ]);
+
+    Classification::factory()->create([
+        'storage_item_id' => $item->id,
+        'data_nature' => $nature,
+    ]);
+
+    $base = Carbon::now();
+    StorageItemSizeSnapshot::factory()->create([
+        'storage_item_id' => $item->id,
+        'size_bytes' => $beforeBytes,
+        'recorded_at' => $base->copy()->subHours(26),
+    ]);
+    StorageItemSizeSnapshot::factory()->create([
+        'storage_item_id' => $item->id,
+        'size_bytes' => $nowBytes,
+        'recorded_at' => $base,
+    ]);
+
+    return $item;
+}
+
 describe('Roadmap mockup reproduction', function (): void {
     it('reproduces "Jellyfin cache grew 35 GB in 24 hours ⚠" verbatim', function (): void {
         // Seed a Jellyfin cache storage item classified as DERIVED
@@ -248,9 +291,8 @@ describe('Volume growth alert deduplication', function (): void {
             'is_not_backable' => false,
         ]);
 
-        // Both DERIVED: effective threshold = 1 GiB global min + 5 GiB UNRESOLVED
-        // fallback = 6 GiB (data_nature->value is lowercase, config keys are
-        // uppercase — pre-existing fallback, untouched by this change).
+        // Both DERIVED: effective threshold = 1 GiB global min + 0 DERIVED component = 1 GiB
+        // (the lowercase keys match data_nature->value exactly, per task-1355).
         Classification::factory()->create([
             'storage_item_id' => $item1->id,
             'data_nature' => DataNature::DERIVED,
@@ -406,6 +448,34 @@ describe('Volume growth edge cases', function (): void {
         ]);
 
         $alerts = $this->evaluator->evaluateVolumeGrowth($this->server);
+        expect($alerts)->toHaveCount(0);
+    });
+
+    it('alerts on DERIVED growth above the 1 GiB global minimum (task-1355)', function (): void {
+        growthItemWithHistory($this->server, DataNature::DERIVED, 2 * (1024 ** 3), 4 * (1024 ** 3));
+
+        $alerts = $this->evaluator->evaluateVolumeGrowth($this->server);
+
+        expect($alerts)->toHaveCount(1);
+        expect($alerts->first()->context['threshold_bytes'])->toBe(1024 ** 3)
+            ->and($alerts->first()->context['growth_bytes'])->toBe(2 * (1024 ** 3));
+    });
+
+    it('alerts on REGENERATABLE growth above the 3 GiB effective threshold (task-1355)', function (): void {
+        growthItemWithHistory($this->server, DataNature::REGENERATABLE, 1 * (1024 ** 3), 5 * (1024 ** 3));
+
+        $alerts = $this->evaluator->evaluateVolumeGrowth($this->server);
+
+        expect($alerts)->toHaveCount(1);
+        expect($alerts->first()->context['threshold_bytes'])->toBe(3 * (1024 ** 3))
+            ->and($alerts->first()->context['growth_bytes'])->toBe(4 * (1024 ** 3));
+    });
+
+    it('does not alert on zero growth (task-1355)', function (): void {
+        growthItemWithHistory($this->server, DataNature::PERSISTENT, 5 * (1024 ** 3), 5 * (1024 ** 3));
+
+        $alerts = $this->evaluator->evaluateVolumeGrowth($this->server);
+
         expect($alerts)->toHaveCount(0);
     });
 });

@@ -25,11 +25,11 @@ Two additive components (`config/alerts.php:20-44`):
 
 - **Global minimum** `min_growth_bytes`: 1 GiB (`1073741824` bytes, `config/alerts.php:24`) — nothing below this is even considered.
 - **Per-data-nature threshold** (bytes per 24h window, `config/alerts.php:33-39`):
-  - `PERSISTENT`: 5 GiB (`5368709120`)
-  - `REGENERATABLE`: 2 GiB (`2147483648`)
-  - `DERIVED`: 0 — any growth is interesting, since cache growth is the primary signal this product was built to catch
-  - `UNRESOLVED`: 5 GiB
-  - `NOT_BACKABLE`: 0 — never alert on device nodes and similar
+  - `persistent`: 5 GiB (`5368709120`)
+  - `regeneratable`: 2 GiB (`2147483648`)
+  - `derived`: 0 — any growth is interesting, since cache growth is the primary signal this product was built to catch
+  - `unresolved`: 5 GiB
+  - `not_backable`: 0 — never alert on device nodes and similar
 
 The effective threshold is the global minimum plus the data-nature-specific one. DERIVED's specific threshold is 0, so DERIVED growth fires at the global 1 GiB minimum; NOT_BACKABLE's specific threshold is 0 too, but that type never alerts at all.
 

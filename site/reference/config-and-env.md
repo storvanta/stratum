@@ -85,11 +85,11 @@ The thresholds are fixed, in-repo, version-controlled; most values are hardcoded
 | Section | Key | Value |
 |---|---|---|
 | volume_growth | `min_growth_bytes` | `1073741824` (1 GiB) |
-| volume_growth.per_data_nature | `PERSISTENT` | `5368709120` (5 GiB/24h) |
-| volume_growth.per_data_nature | `REGENERATABLE` | `2147483648` (2 GiB/24h) |
-| volume_growth.per_data_nature | `DERIVED` | `0` (any growth) |
-| volume_growth.per_data_nature | `UNRESOLVED` | `5368709120` (5 GiB/24h) |
-| volume_growth.per_data_nature | `NOT_BACKABLE` | `0` (never alert) |
+| volume_growth.per_data_nature | `persistent` | `5368709120` (5 GiB/24h) |
+| volume_growth.per_data_nature | `regeneratable` | `2147483648` (2 GiB/24h) |
+| volume_growth.per_data_nature | `derived` | `0` (any growth) |
+| volume_growth.per_data_nature | `unresolved` | `5368709120` (5 GiB/24h) |
+| volume_growth.per_data_nature | `not_backable` | `0` (never alert) |
 | volume_growth | `window_hours` | `24` |
 | volume_growth | `dedup_hours` | `6` |
 | disk_usage | `used_pct_threshold` | `85` |

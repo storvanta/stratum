@@ -66,7 +66,7 @@ class AlertEvaluator
 
             $classification = $item->classifications()->latest('created_at')->first();
             $dataNature = $classification !== null ? $classification->data_nature : DataNature::UNRESOLVED;
-            $threshold = $minGrowthBytes + ($config['per_data_nature'][$dataNature->value] ?? $config['per_data_nature']['UNRESOLVED']);
+            $threshold = $minGrowthBytes + ($config['per_data_nature'][$dataNature->value] ?? $config['per_data_nature']['unresolved']);
 
             if ($growth < $threshold) {
                 continue;

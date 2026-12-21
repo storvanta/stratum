@@ -1376,3 +1376,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1352 Refactor: single-home the coverage-gap drift purge in AlertDedup
 - 2026-12-21 task-1353 Fix: du -sbx - nested mounts never double-count into item sizes
 - 2026-12-21 task-1354 Fix: volume_growth dedup keys are tree-scoped - one tree, one alert
+- 2026-12-21 task-1355 Fix: per-nature growth thresholds actually apply (the lowercase lookup)

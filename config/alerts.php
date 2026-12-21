@@ -31,11 +31,11 @@ return [
          * growth is the primary signal this product was built to catch.
          */
         'per_data_nature' => [
-            'PERSISTENT' => 5368709120,    // 5 GiB/24h — user data growing fast is notable
-            'REGENERATABLE' => 2147483648, // 2 GiB/24h — expensive-to-rebuild data
-            'DERIVED' => 0,                // Any growth on DERIVED paths is interesting
-            'UNRESOLVED' => 5368709120,    // 5 GiB/24h — unknown data, be conservative
-            'NOT_BACKABLE' => 0,           // Never alert on not-backable (device nodes, etc.)
+            'persistent' => 5368709120,    // 5 GiB/24h — user data growing fast is notable
+            'regeneratable' => 2147483648, // 2 GiB/24h — expensive-to-rebuild data
+            'derived' => 0,                // Any growth on DERIVED paths is interesting
+            'unresolved' => 5368709120,    // 5 GiB/24h — unknown data, be conservative
+            'not_backable' => 0,           // Never alert on not-backable (device nodes, etc.)
         ],
 
         /*
