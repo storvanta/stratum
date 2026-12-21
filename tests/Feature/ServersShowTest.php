@@ -3525,6 +3525,30 @@ test('test_new_mounts_banner_re_scan_button_keeps_the_interactive_brand_idiom', 
     expect($blade)->toContain('wire:click="reScan" variant="primary" loading="reScan" data-test="new-mounts-banner-rescan"');
 });
 
+test('the new mounts banner names its flagged mounts, capped at three with an overflow count', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    Alert::create([
+        'server_id' => $server->id,
+        'alert_type' => AlertType::NEW_MOUNTS,
+        'storage_item_id' => null,
+        'message' => '4 new app mount(s) are not in the backup plan — re-scan to classify and re-plan.',
+        'context' => [
+            'mounts' => ['/mnt/new_a', '/mnt/new_b', '/mnt/new_c', '/mnt/new_d'],
+            'total' => 4,
+        ],
+        'dedup_key' => 'new_mounts:'.$server->id,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test('pages::servers.show', ['server' => $server])
+        ->assertSee('data-test="new-mounts-banner"', escape: false)
+        ->assertSee('Flagged mounts: /mnt/new_a, /mnt/new_b, /mnt/new_c and 1 more', escape: false)
+        ->assertDontSee('/mnt/new_d');
+});
+
 test('a mountless non-archived application renders in the no-mounts subsection and not in the main applications list', function (): void {
     $user = User::factory()->create();
     $server = Server::factory()->create(['user_id' => $user->id]);

@@ -1599,6 +1599,12 @@ new #[Title('Server')] class extends Component {
                 {{ $this->newMountsAlert->context['total'] }} new app mount(s) are not in the backup plan — re-scan to classify and re-plan.
             </flux:callout.text>
 
+            @if (($line = $this->newMountsAlert->flaggedListLine('mounts', __('Flagged mounts:'))) !== null)
+                <flux:callout.text class="text-xs text-text-muted">
+                    {{ $line }}
+                </flux:callout.text>
+            @endif
+
             <flux:button wire:click="reScan" variant="primary" loading="reScan" data-test="new-mounts-banner-rescan" icon="arrow-path">
                 {{ __('Re-scan') }}
             </flux:button>

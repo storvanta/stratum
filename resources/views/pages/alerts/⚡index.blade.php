@@ -195,20 +195,12 @@ new #[Title('Alerts')] class extends Component {
             $details[] = __('Named causes:') . ' ' . implode(', ', $causes);
         }
 
-        $mounts = $context['mounts'] ?? [];
-
-        if (is_array($mounts) && $mounts !== []) {
-            $shown = array_slice($mounts, 0, 3);
-
-            $details[] = __('Flagged mounts:') . ' ' . implode(', ', $shown) . ($mounts !== [] && count($mounts) > 3 ? ' and ' . (count($mounts) - 3) . ' more' : '');
+        if (($line = $alert->flaggedListLine('mounts', __('Flagged mounts:'))) !== null) {
+            $details[] = $line;
         }
 
-        $apps = $context['apps'] ?? [];
-
-        if (is_array($apps) && $apps !== []) {
-            $shown = array_slice($apps, 0, 3);
-
-            $details[] = __('Flagged apps:') . ' ' . implode(', ', $shown) . ($apps !== [] && count($apps) > 3 ? ' and ' . (count($apps) - 3) . ' more' : '');
+        if (($line = $alert->flaggedListLine('apps', __('Flagged apps:'))) !== null) {
+            $details[] = $line;
         }
 
         return $details;

@@ -58,4 +58,32 @@ class Alert extends Model
             'context' => 'array',
         ];
     }
+
+    /**
+     * Mirror of the alerts page's alertContextDetails() flagged-evidence idiom:
+     * one line naming up to three flagged mounts/apps plus an overflow count.
+     *
+     * @param  string  $contextKey  'mounts' or 'apps'
+     * @param  string  $label  e.g. __('Flagged mounts:')
+     * @return string|null null when context is not an array, the key is absent,
+     *                     or the value is not a non-empty array
+     */
+    public function flaggedListLine(string $contextKey, string $label): ?string
+    {
+        $context = $this->context;
+
+        if (! is_array($context)) {
+            return null;
+        }
+
+        $list = $context[$contextKey] ?? null;
+
+        if (! is_array($list) || $list === []) {
+            return null;
+        }
+
+        $shown = array_map(fn (mixed $entry): string => (string) $entry, array_slice($list, 0, 3));
+
+        return $label.' '.implode(', ', $shown).(count($list) > 3 ? ' and '.(count($list) - 3).' more' : '');
+    }
 }
