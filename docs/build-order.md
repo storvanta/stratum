@@ -1385,3 +1385,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1361 Author the animated product-story SVG demo asset
 - 2026-12-21 task-1362 Capture the demo screenshots, light and dark (8 PNGs + cite rider)
 - 2026-12-21 task-1363 README gains the demo, Key features, and screenshot pairs
+- 2026-12-21 task-1364 Site homepage hero and demo carry the animated story

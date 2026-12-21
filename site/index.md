@@ -7,8 +7,8 @@ hero:
   text: 'Verified recovery, not a smaller backup.'
   tagline: 'Classify storage before you back it up, and verify you can restore it before you need to.'
   image:
-    src: /screenshots/dashboard-light.png
-    alt: 'Storvanta dashboard — backup savings, server and run status, and the last verified restore at a glance'
+    src: /demo/product-story.svg
+    alt: 'the four scenes: discover, classify with verdict chips, plan with excluded bytes, verified restore to Recovery Score 100'
   actions:
     - text: Get Started
       link: /start/quick-start
@@ -66,14 +66,12 @@ flowchart LR
 
 ## Demo
 
-<img src="/screenshots/dashboard-light.png" width="720" height="578" alt="Storvanta dashboard — backup savings, server and run status, and the last verified restore at a glance" />
+<img src="/demo/product-story.svg" width="720" alt="the four scenes: discover, classify with verdict chips, plan with excluded bytes, verified restore to Recovery Score 100" />
 
-<img src="/screenshots/recovery-score-light.png" width="720" height="578" alt="Recovery Score 100/100 — a verified restore with per-check results and RTO" />
-
-::: warning TODO - demo captures needed
-- Classification review screen — app page: Servers -> Classifications
-- Plan finalization cards — app page: Servers -> Plan
-:::
+| Surface | Light theme | Dark theme |
+|---|---|---|
+| Classifications | <img src="/screenshots/classifications-light.png" width="400" alt="Classifications light theme" /> | <img src="/screenshots/classifications-dark.png" width="400" alt="Classifications dark theme" /> |
+| Plan | <img src="/screenshots/plan-light.png" width="400" alt="Plan light theme" /> | <img src="/screenshots/plan-dark.png" width="400" alt="Plan dark theme" /> |
 
 ## Quick start
 
