@@ -12,6 +12,7 @@ const ASSETS = [
         name: 'product-story',
         file: 'site/public/demo/product-story.svg',
         viewBox: VIEWBOX,
+        fontFamily: 'Instrument Sans',
         markers: {
             25: [
                 { kind: 'text', match: /server-01/i, label: 'server label' },
@@ -51,6 +52,7 @@ const ASSETS = [
         name: 'hero-story',
         file: 'site/public/demo/hero-story.svg',
         viewBox: { width: 480, height: 320 },
+        fontFamily: 'Instrument Sans',
         duration: 8000,
         percents: [25, 50, 75],
         markers: {
@@ -192,6 +194,12 @@ function checkInBounds(snapshot, viewBox) {
     return { name: 'in-bounds', pass, detail: pass ? '' : out.slice(0, 3).join('; ') };
 }
 
+function checkFontEmbedded(snapshot) {
+    const fonts = snapshot.fonts || [];
+    const pass = fonts.some((f) => (f.family || '').toLowerCase().includes('instrument sans') && f.status === 'loaded');
+    return { name: 'font-embedded', pass, detail: pass ? '' : 'no loaded Instrument Sans' };
+}
+
 async function collectSnapshot(page) {
     return page.evaluate(() => {
         const svg = document.querySelector('svg');
@@ -244,6 +252,7 @@ async function collectSnapshot(page) {
             sceneRoots,
             texts,
             elements,
+            fonts: Array.from(document.fonts).map((f) => ({ family: f.family, status: f.status })),
             viewBox: {
                 width: (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width) || 960,
                 height: (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.height) || 420,
@@ -277,6 +286,8 @@ async function freeze(page, percent, duration) {
                     await page.goto(fileUrl);
                     await page.waitForTimeout(500);
                     await freeze(page, percent, asset.duration);
+                    await page.evaluate(() => document.fonts.ready).catch(() => {});
+                    await page.waitForTimeout(200);
                     const snapshot = await collectSnapshot(page);
 
                     const checks = [
@@ -286,6 +297,7 @@ async function freeze(page, percent, duration) {
                         checkSceneMarkers(snapshot, asset, percent),
                         checkHeadingContrast(snapshot, bg.value),
                         checkInBounds(snapshot, asset.viewBox),
+                        checkFontEmbedded(snapshot),
                     ];
 
                     console.log(`SAMPLE ${asset.name} ${percent}% ${bg.name}`);
