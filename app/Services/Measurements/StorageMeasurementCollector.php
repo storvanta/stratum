@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
  * Lightweight scheduled measurement collector — re-sizes existing items only.
  *
  * Three SSH round trips per server (fail-soft per batch):
- *   1. Batched `du -sb` of bind-mount host paths (non-stale, non-tmpfs, host_path present)
+ *   1. Batched `du -sbx` of bind-mount host paths (non-stale, non-tmpfs, host_path present)
  *   2. `docker system df -v` once for named volumes
  *   3. `df -B1 -P` once for disk usage (POSIX-parseable, byte units)
  *
@@ -30,7 +30,16 @@ class StorageMeasurementCollector
 
     public const int DF_TIMEOUT_SECONDS = 60;
 
-    public const string BATCHED_DU_COMMAND = 'du -sb {paths} 2>/dev/null';
+    /**
+     * One-file-system size: `du -x` never crosses a mount point, so a nested
+     * mount (e.g. /mnt/videos/movies over /mnt/videos) is never double-counted
+     * into its parent's size. That matches exactly what a container bind sees
+     * and what restic backs up — submounts do not propagate into containers —
+     * which is the stable, backup-faithful measurement for item sizes.
+     *
+     * Output format is unchanged: one `<bytes>\t<path>` line per argument.
+     */
+    public const string BATCHED_DU_COMMAND = 'du -sbx {paths} 2>/dev/null';
 
     public const string DOCKER_DF_V_COMMAND = 'docker system df -v';
 

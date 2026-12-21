@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Five steps, all over ServerExecutor, all parsing raw output in PHP:
  *   1. `docker inspect` running containers into Application + StorageItem rows,
- *   2. `docker system df -v` once per run for named volumes + `du -sb
+ *   2. `docker system df -v` once per run for named volumes + `du -sbx
  *      <host-path>` per bind mount into size_bytes (volume paths are root-locked
  *      and un-`du`-able; tmpfs mounts stay unsized),
  *   3. `find`-based signals (cache-named dirs, file count, recently-modified
@@ -112,11 +112,15 @@ class StorageDiscoveryService
     public const BACKUP_POLICY_FILE_COMMAND = 'cat {path}/.backup-policy 2>/dev/null || true';
 
     /**
-     * Batched du: one `du -sb` over every bind-mount host path instead of one
-     * round trip per path. GNU du emits one `<bytes>\t<path>` line per argument,
-     * so stdout regroups by path in PHP (DuSizeParser::parseAll).
+     * Batched du: one `du -sbx` over every bind-mount host path instead of one
+     * round trip per path. The `-x` (one-file-system) flag keeps du from
+     * crossing mount points, so a nested mount (e.g. /mnt/videos/movies over
+     * /mnt/videos) is never double-counted into its parent's size — matching
+     * what a container bind sees and what restic backs up. GNU du emits one
+     * `<bytes>\t<path>` line per argument, so stdout regroups by path in PHP
+     * (DuSizeParser::parseAll).
      */
-    public const BATCHED_DU_COMMAND = 'du -sb {paths} 2>/dev/null';
+    public const BATCHED_DU_COMMAND = 'du -sbx {paths} 2>/dev/null';
 
     /**
      * Read window for the single batched du. A filesystem walk over every bind
@@ -644,7 +648,7 @@ class StorageDiscoveryService
      * Size every item in as few round trips as the data allows.
      *
      * Named volumes take their size from the once-per-run `docker system df -v`
-     * map (populateVolumeSize); bind mounts take ONE batched `du -sb <p1> <p2> ...`
+     * map (populateVolumeSize); bind mounts take ONE batched `du -sbx <p1> <p2> ...`
      * instead of one round trip per mount — the old loop cost 4N+ SSH trips per
      * run at N mounts, dominated by per-item du/find/cat calls (the documented
      * batching order in .ai/rules/services.md, only now actually batched).
@@ -734,7 +738,7 @@ class StorageDiscoveryService
     }
 
     /**
-     * Per-item `du -sb` fallback, used only when the batched du timed out so the
+     * Per-item `du -sbx` fallback, used only when the batched du timed out so the
      * offending path can be isolated (see batchSizes).
      */
     private function populateBasePathDu(Server $server, StorageItem $item): void
@@ -742,7 +746,7 @@ class StorageDiscoveryService
         try {
             $result = $this->executor->execute(
                 $server,
-                'du -sb '.ShellQuote::quote($item->host_path),
+                'du -sbx '.ShellQuote::quote($item->host_path),
                 self::DU_FALLBACK_TIMEOUT_SECONDS,
             );
         } catch (TimeoutException) {

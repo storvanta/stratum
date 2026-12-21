@@ -3,7 +3,7 @@
 namespace App\Services\StorageDiscovery;
 
 /**
- * Parses `du -sb <path>` output into byte counts.
+ * Parses `du -sbx <path>` output into byte counts.
  *
  * GNU du prints one `<bytes>\t<path>` line per argument; a single-path call
  * emits exactly one line. parse() reads the leading integer of the first line

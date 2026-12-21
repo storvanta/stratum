@@ -27,7 +27,7 @@ use Carbon\Carbon;
  * Build a canned ServerExecutor whose execute() is dispatched on the exact
  * batched commands StorageDiscoveryService emits for the given host paths.
  *
- * Discovery now batches: one `du -sb`, one cache-dir `find`, one file-count
+ * Discovery now batches: one `du -sbx`, one cache-dir `find`, one file-count
  * `find`, one `.backup-policy` for-loop, and one `stat -c '%F|%n'` file-type
  * probe replace the old per-item round trips. The helper reassembles the
  * per-path fixtures below into those batched payloads:
@@ -46,7 +46,7 @@ use Carbon\Carbon;
  * the update path. $dockerPs and $inspectOutput are by-reference too, so a test
  * can "remove" a container mid-sequence and observe stale handling.
  *
- * $sizes holds ONLY bind host-paths → `du -sb` output (named volumes are sized
+ * $sizes holds ONLY bind host-paths → `du -sbx` output (named volumes are sized
  * via the once-per-run `docker system df -v` fixture in $dfOutput instead).
  *
  * $psExitCode / $inspectExitCode are by-reference so a test can turn a healthy
@@ -984,8 +984,8 @@ TXT;
     // The batched du covers both paths; the per-item fallback then re-runs
     // alpha (still slow → DU_TIMED_OUT) and beta (fast → sized).
     $batchedDu = str_replace('{paths}', $quote($alphaPath).' '.$quote($betaPath), StorageDiscoveryService::BATCHED_DU_COMMAND);
-    $alphaDu = 'du -sb '.$quote($alphaPath);
-    $betaDu = 'du -sb '.$quote($betaPath);
+    $alphaDu = 'du -sbx '.$quote($alphaPath);
+    $betaDu = 'du -sbx '.$quote($betaPath);
     $executed = [];
     $executedTimeouts = [];
 

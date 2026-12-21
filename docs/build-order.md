@@ -1374,3 +1374,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1350 Docs rider: the alerts page documents the hourly self-heal resolution (umbrella alert-drift-false-positives)
 - 2026-12-21 task-1351 Fix: flagged-evidence line gets one home; the server banner names its mounts
 - 2026-12-21 task-1352 Refactor: single-home the coverage-gap drift purge in AlertDedup
+- 2026-12-21 task-1353 Fix: du -sbx - nested mounts never double-count into item sizes

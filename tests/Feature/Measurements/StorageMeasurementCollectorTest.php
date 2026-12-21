@@ -75,7 +75,7 @@ it('records item sizes for bind mounts and disk usage via the store', function (
     ]);
 
     $executor = makeFakeExecutor([
-        'du -sb' => fn () => new CommandResult(0, "1073741824\t/mnt/data\n", ''),
+        'du -sbx' => fn () => new CommandResult(0, "1073741824\t/mnt/data\n", ''),
         'docker system df' => fn () => new CommandResult(0, "Local Volumes space usage:\nVOLUME NAME                LINKS     SIZE\nvol1                1         2.15 GB\n", ''),
         'df -B1' => fn () => new CommandResult(0, "Filesystem     1B-blocks      Used Available Capacity Mounted on\n/dev/sda1      1000000000000 500000000000 500000000000 50% /mnt/data\n", ''),
     ]);
@@ -99,6 +99,9 @@ it('records item sizes for bind mounts and disk usage via the store', function (
     expect($diskSnap)->not->toBeNull()
         ->and($diskSnap->used_bytes)->toBe(500000000000)
         ->and($diskSnap->total_bytes)->toBe(1000000000000);
+
+    // The issued du carries the one-file-system flag so nested mounts stay out of item sizes.
+    expect(collect($executor->calls)->filter(fn (string $c): bool => str_contains($c, 'du -sbx'))->isNotEmpty())->toBeTrue();
 });
 
 it('skips stale items', function (): void {
@@ -110,7 +113,7 @@ it('skips stale items', function (): void {
     ]);
 
     $executor = makeFakeExecutor([
-        'du -sb' => fn () => new CommandResult(0, '', ''),
+        'du -sbx' => fn () => new CommandResult(0, '', ''),
         'docker system df' => fn () => new CommandResult(0, '', ''),
         'df -B1' => fn () => new CommandResult(0, '', ''),
     ]);
@@ -121,7 +124,7 @@ it('skips stale items', function (): void {
 
     expect($result['items_measured'])->toBe(0)
         ->and($result['volumes_measured'])->toBe(0)
-        ->and($executor->calls)->not->toContain('du -sb');
+        ->and($executor->calls)->not->toContain('du -sbx');
 });
 
 it('skips tmpfs items', function (): void {
@@ -134,7 +137,7 @@ it('skips tmpfs items', function (): void {
     ]);
 
     $executor = makeFakeExecutor([
-        'du -sb' => fn () => new CommandResult(0, '', ''),
+        'du -sbx' => fn () => new CommandResult(0, '', ''),
         'docker system df' => fn () => new CommandResult(0, '', ''),
         'df -B1' => fn () => new CommandResult(0, '', ''),
     ]);
@@ -145,7 +148,7 @@ it('skips tmpfs items', function (): void {
 
     expect($result['items_measured'])->toBe(0)
         ->and($result['volumes_measured'])->toBe(0)
-        ->and($executor->calls)->not->toContain('du -sb');
+        ->and($executor->calls)->not->toContain('du -sbx');
 });
 
 it('skips not-backable items', function (): void {
@@ -158,7 +161,7 @@ it('skips not-backable items', function (): void {
     ]);
 
     $executor = makeFakeExecutor([
-        'du -sb' => fn () => new CommandResult(0, '', ''),
+        'du -sbx' => fn () => new CommandResult(0, '', ''),
         'docker system df' => fn () => new CommandResult(0, '', ''),
         'df -B1' => fn () => new CommandResult(0, '', ''),
     ]);
@@ -169,7 +172,7 @@ it('skips not-backable items', function (): void {
 
     expect($result['items_measured'])->toBe(0)
         ->and($result['volumes_measured'])->toBe(0)
-        ->and($executor->calls)->not->toContain('du -sb');
+        ->and($executor->calls)->not->toContain('du -sbx');
 });
 
 it('fail-soft on du timeout leaves bind sizes unrecorded', function (): void {
@@ -181,7 +184,7 @@ it('fail-soft on du timeout leaves bind sizes unrecorded', function (): void {
     ]);
 
     $executor = makeFakeExecutor([
-        'du -sb' => fn () => throw new TimeoutException('du timed out'),
+        'du -sbx' => fn () => throw new TimeoutException('du timed out'),
         'docker system df' => fn () => new CommandResult(0, '', ''),
         'df -B1' => fn () => new CommandResult(0, '', ''),
     ]);
@@ -249,7 +252,7 @@ it('records multiple bind mounts in one batched du call', function (): void {
     ]);
 
     $executor = makeFakeExecutor([
-        'du -sb' => fn () => new CommandResult(0, "1000000000\t/mnt/data1\n2000000000\t/mnt/data2\n", ''),
+        'du -sbx' => fn () => new CommandResult(0, "1000000000\t/mnt/data1\n2000000000\t/mnt/data2\n", ''),
         'docker system df' => fn () => new CommandResult(0, '', ''),
         'df -B1' => fn () => new CommandResult(0, '', ''),
     ]);
@@ -278,7 +281,7 @@ it('sizes a bind at a Docker volume root from df-v and keeps it out of the du ba
     ]);
 
     $executor = makeFakeExecutor([
-        'du -sb' => fn () => new CommandResult(0, '', ''),
+        'du -sbx' => fn () => new CommandResult(0, '', ''),
         'docker system df' => fn () => new CommandResult(0, "Local Volumes space usage:\nVOLUME NAME   LINKS   SIZE\napp_data 1 100 B\n", ''),
         'df -B1' => fn () => new CommandResult(0, '', ''),
     ]);
@@ -295,7 +298,7 @@ it('sizes a bind at a Docker volume root from df-v and keeps it out of the du ba
         ->and($snap->size_bytes)->toBe(100);
 
     // Root-locked volume roots never enter the batched du.
-    expect(collect($executor->calls)->filter(fn (string $c): bool => str_starts_with($c, 'du -sb'))->isEmpty())->toBeTrue();
+    expect(collect($executor->calls)->filter(fn (string $c): bool => str_starts_with($c, 'du -sbx'))->isEmpty())->toBeTrue();
 });
 
 it('records multiple volumes in one docker df -v call', function (): void {
