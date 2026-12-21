@@ -32,11 +32,11 @@ It connects to your servers over SSH (never as root), discovers every Docker vol
 | **What it is not** | Not a PaaS, not a restic GUI, not a Proxmox competitor, not a managed control plane ([roadmap](https://github.com/storvanta/stratum/tree/main/docs/roadmap.md)) |
 
 <p align="center">
-  <img src="site/public/screenshots/dashboard.png" alt="Storvanta dashboard — backup savings, server and run status, and the last verified restore at a glance" width="720">
+  <img src="site/public/screenshots/dashboard-light.png" alt="Storvanta dashboard — backup savings, server and run status, and the last verified restore at a glance" width="720">
 </p>
 
 <p align="center">
-  <img src="site/public/screenshots/recovery-score.png" alt="Recovery Score 100/100 — a verified restore with per-check results and RTO" width="720">
+  <img src="site/public/screenshots/recovery-score-light.png" alt="Recovery Score 100/100 — a verified restore with per-check results and RTO" width="720">
 </p>
 
 ## Quick start

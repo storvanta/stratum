@@ -7,7 +7,7 @@ hero:
   text: 'Verified recovery, not a smaller backup.'
   tagline: 'Classify storage before you back it up, and verify you can restore it before you need to.'
   image:
-    src: /screenshots/dashboard.png
+    src: /screenshots/dashboard-light.png
     alt: 'Storvanta dashboard — backup savings, server and run status, and the last verified restore at a glance'
   actions:
     - text: Get Started
@@ -66,9 +66,9 @@ flowchart LR
 
 ## Demo
 
-<img src="/screenshots/dashboard.png" width="720" height="578" alt="Storvanta dashboard — backup savings, server and run status, and the last verified restore at a glance" />
+<img src="/screenshots/dashboard-light.png" width="720" height="578" alt="Storvanta dashboard — backup savings, server and run status, and the last verified restore at a glance" />
 
-<img src="/screenshots/recovery-score.png" width="720" height="578" alt="Recovery Score 100/100 — a verified restore with per-check results and RTO" />
+<img src="/screenshots/recovery-score-light.png" width="720" height="578" alt="Recovery Score 100/100 — a verified restore with per-check results and RTO" />
 
 ::: warning TODO - demo captures needed
 - Classification review screen — app page: Servers -> Classifications
