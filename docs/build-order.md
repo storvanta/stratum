@@ -1394,3 +1394,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1370 Hero-story chip labels fit their pills
 - 2026-12-21 task-1371 Demo SVGs embed Instrument Sans so the face renders everywhere
 - 2026-12-21 task-1372 Demo SVGs embed JetBrains Mono for the path labels
+- 2026-12-21 task-1373 Self-host Instrument Sans on the docs site (drop the runtime Bunny dependency)
