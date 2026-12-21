@@ -3,6 +3,7 @@
 ## 15f — Deploy = Human Gate
 
 Images are built and pushed by the **GitHub Actions docker workflow** (`.github/workflows/docker.yml`): a `v*` tag produces `ghcr.io/storvanta/stratum:vX.Y.Z` plus a short-SHA tag and `stable`, and a push to `main` produces `latest` plus a short-SHA tag. **Jenkins is PARKED as of 2026-11-22** — its config is kept, not deleted, but it is no longer the build lane. Deploy is a **deliberate manual promote**, not an auto-deploy on merge. Two paths:
+A main push whose commit is already tagged skips its build (the tag-triggered run owns the release) - one build per commit; `latest` always means the newest untagged main build.
 
 ### First-rehearsal (Docker Compose resource + build-on-host)
 
