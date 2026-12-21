@@ -270,3 +270,79 @@ it('test_a_dismissed_new_mounts_key_produces_no_new_drift_alert', function (): v
     expect($count)->toBe(1);
     expect(Alert::where('server_id', $this->server->id)->where('alert_type', AlertType::NEW_MOUNTS)->count())->toBe(0);
 });
+
+it('clears its own open NEW_MOUNTS alert and dismissal when drift is empty', function (): void {
+    Alert::create([
+        'server_id' => $this->server->id,
+        'alert_type' => AlertType::NEW_MOUNTS,
+        'storage_item_id' => null,
+        'message' => '1 new app mount(s) are not in the backup plan — re-scan to classify and re-plan.',
+        'context' => ['mounts' => ['/srv/newmount'], 'total' => 1],
+        'dedup_key' => sprintf('new_mounts:%d', $this->server->id),
+    ]);
+
+    AlertDismissal::query()->create([
+        'server_id' => $this->server->id,
+        'dedup_key' => 'new_mounts:'.$this->server->id,
+    ]);
+
+    StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'host_path' => '/srv/known',
+        'docker_volume_name' => null,
+    ]);
+
+    $ps = 'abc123';
+    $inspect = '{"Name":"/app","Config":{"Image":"nginx:alpine","Labels":{}},"Mounts":[{"Type":"bind","Name":"","Source":"/srv/known","Destination":"/data"}]}';
+
+    $executor = makeNewMountsExecutor($ps, $inspect);
+    $service = new RemoteInventoryDriftCheck($executor);
+
+    $count = $service->check($this->server);
+
+    expect($count)->toBe(0);
+    expect(Alert::where('server_id', $this->server->id)->where('alert_type', AlertType::NEW_MOUNTS)->count())->toBe(0);
+    expect(AlertDismissal::where('server_id', $this->server->id)->where('dedup_key', 'new_mounts:'.$this->server->id)->count())->toBe(0);
+});
+
+it('purges only the NEW_MOUNTS family when mounts are known but a new app remains', function (): void {
+    Alert::create([
+        'server_id' => $this->server->id,
+        'alert_type' => AlertType::NEW_MOUNTS,
+        'storage_item_id' => null,
+        'message' => '1 new app mount(s) are not in the backup plan — re-scan to classify and re-plan.',
+        'context' => ['mounts' => ['/srv/newmount'], 'total' => 1],
+        'dedup_key' => sprintf('new_mounts:%d', $this->server->id),
+    ]);
+
+    Alert::create([
+        'server_id' => $this->server->id,
+        'alert_type' => AlertType::NEW_APPS,
+        'storage_item_id' => null,
+        'message' => '1 new app(s) detected — re-scan to classify.',
+        'context' => ['apps' => ['pairdrop'], 'total' => 1],
+        'dedup_key' => sprintf('new_apps:%d', $this->server->id),
+    ]);
+
+    StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'host_path' => '/srv/known',
+        'docker_volume_name' => null,
+    ]);
+
+    $ps = 'abc123 def456';
+    $inspect = implode("\n", [
+        '{"Name":"/app","Config":{"Image":"nginx:alpine","Labels":{}},"Mounts":[{"Type":"bind","Name":"","Source":"/srv/known","Destination":"/data"}]}',
+        '{"Name":"/pairdrop","Config":{"Image":"lscr.io/linuxserver/pairdrop:latest","Labels":{}},"Mounts":[]}',
+    ]);
+
+    $executor = makeNewMountsExecutor($ps, $inspect);
+    $service = new RemoteInventoryDriftCheck($executor);
+
+    $count = $service->check($this->server);
+
+    expect($count)->toBe(0);
+    expect(Alert::where('server_id', $this->server->id)->where('alert_type', AlertType::NEW_MOUNTS)->count())->toBe(0);
+    expect(AlertDismissal::where('server_id', $this->server->id)->where('dedup_key', 'new_mounts:'.$this->server->id)->count())->toBe(0);
+    expect(Alert::where('server_id', $this->server->id)->where('alert_type', AlertType::NEW_APPS)->count())->toBe(1);
+});

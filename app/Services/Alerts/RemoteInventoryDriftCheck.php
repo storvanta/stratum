@@ -5,6 +5,7 @@ namespace App\Services\Alerts;
 use App\Contracts\ServerExecutor;
 use App\Enums\AlertType;
 use App\Models\Alert;
+use App\Models\AlertDismissal;
 use App\Models\Server;
 use App\Models\StorageItem;
 use App\Services\StorageDiscovery\ApplicationIdentityMatcher;
@@ -125,6 +126,34 @@ class RemoteInventoryDriftCheck
 
         $newApps = array_values(array_unique($newApps));
         sort($newApps);
+
+        // Self-heal: the hourly check clears the alert family it finds no drift
+        // for, purging the per-key dismissal too so a future gap can re-nag.
+        // Families are independent: an empty mounts set purges only NEW_MOUNTS
+        // even when new apps exist, and vice versa.
+        if ($newApps === []) {
+            Alert::query()
+                ->where('server_id', $server->id)
+                ->where('alert_type', AlertType::NEW_APPS)
+                ->delete();
+
+            AlertDismissal::query()
+                ->where('server_id', $server->id)
+                ->where('dedup_key', 'new_apps:'.$server->getKey())
+                ->delete();
+        }
+
+        if ($drift === []) {
+            Alert::query()
+                ->where('server_id', $server->id)
+                ->where('alert_type', AlertType::NEW_MOUNTS)
+                ->delete();
+
+            AlertDismissal::query()
+                ->where('server_id', $server->id)
+                ->where('dedup_key', 'new_mounts:'.$server->getKey())
+                ->delete();
+        }
 
         if ($newApps !== []) {
             $appCount = count($newApps);

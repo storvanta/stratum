@@ -1369,3 +1369,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-20 task-1345 Showcase 2/3: domain components demonstrated; the claim sites follow
 - 2026-12-20 task-1346 Showcase 3/3: showcase visual QA capture
 - 2026-12-21 task-1347 Fix: restore-test compose helper is partition-owned; drift check skips stratum scratch paths
+- 2026-12-21 task-1348 Fix: drift alerts self-heal - the hourly check clears its own alert when the drift set is empty

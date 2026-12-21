@@ -6,6 +6,7 @@ use App\Enums\AlertType;
 use App\Enums\ServerConnectionStatus;
 use App\Jobs\ServerDiscoveryJob;
 use App\Models\Alert;
+use App\Models\AlertDismissal;
 use App\Models\Application;
 use App\Models\Server;
 use App\Models\User;
@@ -157,4 +158,36 @@ it('treats a container matching only an archived application as new', function (
 
     expect($alert)->not->toBeNull()
         ->and($alert->context['apps'])->toBe(['pairdrop']);
+});
+
+it('clears its own open NEW_APPS alert and dismissal when every container matches', function (): void {
+    Alert::create([
+        'server_id' => $this->server->id,
+        'alert_type' => AlertType::NEW_APPS,
+        'storage_item_id' => null,
+        'message' => '1 new app(s) detected — re-scan to classify.',
+        'context' => ['apps' => ['pairdrop'], 'total' => 1],
+        'dedup_key' => sprintf('new_apps:%d', $this->server->id),
+    ]);
+
+    AlertDismissal::query()->create([
+        'server_id' => $this->server->id,
+        'dedup_key' => 'new_apps:'.$this->server->id,
+    ]);
+
+    Application::factory()->create([
+        'server_id' => $this->server->id,
+        'container_name' => 'pairdrop',
+    ]);
+
+    $ps = 'abc123';
+    $inspect = '{"Name":"/pairdrop","Config":{"Image":"lscr.io/linuxserver/pairdrop:latest","Labels":{}},"Mounts":[]}';
+
+    $executor = makeNewAppsExecutor($ps, $inspect);
+    $service = new RemoteInventoryDriftCheck($executor);
+
+    $service->check($this->server);
+
+    expect(Alert::where('server_id', $this->server->id)->where('alert_type', AlertType::NEW_APPS)->count())->toBe(0);
+    expect(AlertDismissal::where('server_id', $this->server->id)->where('dedup_key', 'new_apps:'.$this->server->id)->count())->toBe(0);
 });
