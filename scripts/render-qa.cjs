@@ -13,6 +13,12 @@ const ASSETS = [
         file: 'site/public/demo/product-story.svg',
         viewBox: VIEWBOX,
         fontFamily: 'Instrument Sans',
+        fontFamilies: ['Instrument Sans', 'JetBrains Mono'],
+        pills: [
+            { label: /^PERSISTENT$/, pill: 'chip1' },
+            { label: /^REGENERATABLE$/, pill: 'chip2' },
+            { label: /^DERIVED$/, pill: 'chip3' },
+        ],
         markers: {
             25: [
                 { kind: 'text', match: /server-01/i, label: 'server label' },
@@ -53,8 +59,14 @@ const ASSETS = [
         file: 'site/public/demo/hero-story.svg',
         viewBox: { width: 480, height: 320 },
         fontFamily: 'Instrument Sans',
+        fontFamilies: ['Instrument Sans', 'JetBrains Mono'],
         duration: 8000,
         percents: [25, 50, 75],
+        pills: [
+            { label: /^PERSISTENT$/, pill: 'chip1' },
+            { label: /^REGENERATABLE$/, pill: 'chip2' },
+            { label: /^DERIVED$/, pill: 'chip3' },
+        ],
         markers: {
             25: [
                 { kind: 'text', match: /^PERSISTENT$/, label: 'chip PERSISTENT' },
@@ -75,6 +87,18 @@ const BACKGROUNDS = [
 ];
 
 const PERCENTS = [25, 50, 65, 75, 90];
+
+// Evidence frames captured on every run (untracked in .foreman/scratch, never committed).
+const FRAME_LABEL = { 'product-story': 'demo', 'hero-story': 'hero' };
+const REQUIRED_FRAMES = [
+    { asset: 'hero-story', percent: 25 },
+    { asset: 'hero-story', percent: 50 },
+    { asset: 'hero-story', percent: 75 },
+    { asset: 'product-story', percent: 50 },
+];
+function requiredFrame(assetName, percent) {
+    return REQUIRED_FRAMES.some((f) => f.asset === assetName && f.percent === percent);
+}
 
 function firstFamily(fontFamily) {
     let s = (fontFamily || '').trim();
@@ -194,10 +218,62 @@ function checkInBounds(snapshot, viewBox) {
     return { name: 'in-bounds', pass, detail: pass ? '' : out.slice(0, 3).join('; ') };
 }
 
-function checkFontEmbedded(snapshot) {
+function checkFontEmbedded(snapshot, asset) {
     const fonts = snapshot.fonts || [];
-    const pass = fonts.some((f) => (f.family || '').toLowerCase().includes('instrument sans') && f.status === 'loaded');
-    return { name: 'font-embedded', pass, detail: pass ? '' : 'no loaded Instrument Sans' };
+    const families = (asset && asset.fontFamilies) || ['Instrument Sans'];
+    const missing = families.filter((fam) => !fonts.some((f) => (f.family || '').toLowerCase().includes(fam.toLowerCase()) && f.status === 'loaded'));
+    const pass = missing.length === 0;
+    return { name: 'font-embedded', pass, detail: pass ? '' : 'missing/unloaded: ' + missing.join(', ') };
+}
+
+function hasClass(el, cls) {
+    return (' ' + (el.className || '') + ' ').includes(' ' + cls + ' ');
+}
+
+// pill-fit: each configured chip's label text must sit inside its pill rect
+// (±2px tolerance), and no visible text may intersect a pill rect it does not
+// belong to (>1px overlap on both axes). This catches path labels running
+// under chips, which text-vs-text checks cannot see.
+function checkPillFit(snapshot, asset) {
+    const pills = (asset.pills || []);
+    const vTexts = visibleTexts(snapshot);
+    const visiblePills = (snapshot.elements || []).filter((el) => {
+        return (el.effOpacity || 0) > 0.5 && el.bbox && pills.some((p) => hasClass(el, p.pill));
+    });
+    const pillFor = (el) => pills.find((p) => hasClass(el, p.pill));
+    let fail = '';
+    for (const p of pills) {
+        const pill = visiblePills.find((el) => hasClass(el, p.pill));
+        if (!pill) continue; // pill not painted at this sampled moment
+        const text = vTexts.find((t) => t.bbox && p.label.test(t.text));
+        if (!text) { fail = `missing visible label for ${p.pill}`; break; }
+        const t = text.bbox;
+        const r = pill.bbox;
+        const tol = 2;
+        if (!(t.x >= r.x - tol && t.y >= r.y - tol &&
+              t.x + t.width <= r.x + r.width + tol &&
+              t.y + t.height <= r.y + r.height + tol)) {
+            fail = `${p.pill} label not contained in its pill (±2px)`;
+            break;
+        }
+    }
+    if (!fail) {
+        outer: for (const t of vTexts) {
+            if (!t.bbox) continue;
+            const b = t.bbox;
+            for (const r of visiblePills) {
+                const pc = pillFor(r);
+                if (pc && pc.label.test(t.text)) continue;
+                const ox = Math.min(b.x + b.width, r.bbox.x + r.bbox.width) - Math.max(b.x, r.bbox.x);
+                const oy = Math.min(b.y + b.height, r.bbox.y + r.bbox.height) - Math.max(b.y, r.bbox.y);
+                if (ox > 1 && oy > 1) {
+                    fail = `${JSON.stringify(t.text)} intersects ${r.className}`;
+                    break outer;
+                }
+            }
+        }
+    }
+    return { name: 'pill-fit', pass: !fail, detail: fail };
 }
 
 async function collectSnapshot(page) {
@@ -290,6 +366,21 @@ async function freeze(page, percent, duration) {
                     await page.waitForTimeout(200);
                     const snapshot = await collectSnapshot(page);
 
+                    if (requiredFrame(asset.name, percent)) {
+                        try {
+                            await page.setViewportSize(asset.viewBox);
+                            await page.evaluate((b) => {
+                                document.documentElement.style.background = b;
+                            }, bg.value);
+                            await page.waitForTimeout(100);
+                            const outPath = path.resolve('.', '.foreman/scratch', `${FRAME_LABEL[asset.name]}-${percent}-${bg.name}.png`);
+                            await page.screenshot({ path: outPath, fullPage: true });
+                            console.log(`FRAME ${outPath}`);
+                        } catch (err) {
+                            console.warn(`frame capture failed for ${asset.name} ${percent}% ${bg.name}: ${err.message}`);
+                        }
+                    }
+
                     const checks = [
                         checkSingleScene(snapshot),
                         checkNoTextOverlap(snapshot),
@@ -297,7 +388,8 @@ async function freeze(page, percent, duration) {
                         checkSceneMarkers(snapshot, asset, percent),
                         checkHeadingContrast(snapshot, bg.value),
                         checkInBounds(snapshot, asset.viewBox),
-                        checkFontEmbedded(snapshot),
+                        checkFontEmbedded(snapshot, asset),
+                        checkPillFit(snapshot, asset),
                     ];
 
                     console.log(`SAMPLE ${asset.name} ${percent}% ${bg.name}`);
