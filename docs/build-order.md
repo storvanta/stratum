@@ -1382,3 +1382,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1358 Shareable reports stamp the running version
 - 2026-12-21 task-1359 Fix: .env.example's STRATUM_TAG example contradicts the prod stable default
 - 2026-12-21 task-1360 Fix: source-built images bake APP_VERSION=dev and shadow Coolify's SOURCE_COMMIT fallback
+- 2026-12-21 task-1361 Author the animated product-story SVG demo asset
