@@ -6,7 +6,8 @@
     "scripts": {
         "build": "vp build",
         "dev": "vp dev",
-        "shots": "node scripts/capture-shots.mjs"
+        "shots": "node scripts/capture-shots.mjs",
+        "demo:qa": "node scripts/render-qa.cjs"
     },
     "dependencies": {
         "@laravel/passkeys": "^0.2.0",
