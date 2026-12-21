@@ -189,11 +189,15 @@ class AlertEvaluator
 
     /**
      * Generate dedup key for volume growth alerts.
-     * Format: volume_growth:{storage_item_id}
+     *
+     * Tree-scoped: every storage item watching the same host path shares one
+     * dedup window, so one growth event on a tree produces at most one
+     * volume_growth alert per dedup window regardless of how many containers
+     * mount it. Format: volume_growth:{host_path|mount_path}
      */
     protected function volumeGrowthDedupKey(StorageItem $item): string
     {
-        return "volume_growth:{$item->id}";
+        return 'volume_growth:'.($item->host_path ?? $item->mount_path);
     }
 
     /**

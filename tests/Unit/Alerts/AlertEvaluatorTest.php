@@ -216,6 +216,74 @@ describe('Volume growth alert deduplication', function (): void {
         // Total alerts in DB should be 1
         expect(Alert::query()->where('server_id', $this->server->id)->count())->toBe(1);
     });
+
+    it('two items on one host path produce one volume_growth alert per evaluation', function (): void {
+        $app = Application::factory()->create([
+            'server_id' => $this->server->id,
+            'name' => 'photos',
+            'slug' => 'photos',
+        ]);
+
+        $hostPath = '/mnt/photos';
+
+        $item1 = StorageItem::factory()->create([
+            'server_id' => $this->server->id,
+            'application_id' => $app->id,
+            'name' => 'Photos (data)',
+            'mount_path' => '/data',
+            'host_path' => $hostPath,
+            'size_bytes' => 148 * (1024 ** 3),
+            'is_stale' => false,
+            'is_not_backable' => false,
+        ]);
+
+        $item2 = StorageItem::factory()->create([
+            'server_id' => $this->server->id,
+            'application_id' => $app->id,
+            'name' => 'Photos (data/photos)',
+            'mount_path' => '/data/photos',
+            'host_path' => $hostPath,
+            'size_bytes' => 148 * (1024 ** 3),
+            'is_stale' => false,
+            'is_not_backable' => false,
+        ]);
+
+        // Both DERIVED: effective threshold = 1 GiB global min + 5 GiB UNRESOLVED
+        // fallback = 6 GiB (data_nature->value is lowercase, config keys are
+        // uppercase — pre-existing fallback, untouched by this change).
+        Classification::factory()->create([
+            'storage_item_id' => $item1->id,
+            'data_nature' => DataNature::DERIVED,
+        ]);
+
+        Classification::factory()->create([
+            'storage_item_id' => $item2->id,
+            'data_nature' => DataNature::DERIVED,
+        ]);
+
+        $base = Carbon::now();
+
+        foreach ([$item1, $item2] as $item) {
+            // 7 GiB of growth in 24h — clears the 6 GiB effective threshold
+            StorageItemSizeSnapshot::factory()->create([
+                'storage_item_id' => $item->id,
+                'size_bytes' => 141 * (1024 ** 3),
+                'recorded_at' => $base->copy()->subHours(25),
+            ]);
+            StorageItemSizeSnapshot::factory()->create([
+                'storage_item_id' => $item->id,
+                'size_bytes' => 148 * (1024 ** 3),
+                'recorded_at' => $base,
+            ]);
+        }
+
+        $alerts = $this->evaluator->evaluateVolumeGrowth($this->server);
+
+        // Same host path → same tree-scoped dedup key → exactly one alert
+        expect($alerts)->toHaveCount(1);
+        expect(Alert::query()->where('server_id', $this->server->id)
+            ->where('alert_type', AlertType::VOLUME_GROWTH)->count())->toBe(1);
+    });
 });
 
 describe('Volume growth edge cases', function (): void {
