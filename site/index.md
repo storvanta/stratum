@@ -66,7 +66,7 @@ flowchart LR
 
 ## Demo
 
-<img src="/demo/product-story.svg" width="720" alt="the four scenes: discover, classify with verdict chips, plan with excluded bytes, verified restore to Recovery Score 100" />
+<img src="/demo/product-story.svg" width="100%" alt="the four scenes: discover, classify with verdict chips, plan with excluded bytes, verified restore to Recovery Score 100" />
 
 | Surface | Light theme | Dark theme |
 |---|---|---|

@@ -32,7 +32,7 @@ It connects to your servers over SSH (never as root), discovers every Docker vol
 | **What it is not** | Not a PaaS, not a restic GUI, not a Proxmox competitor, not a managed control plane ([roadmap](https://github.com/storvanta/stratum/tree/main/docs/roadmap.md)) |
 
 <p align="center">
-  <img src="site/public/demo/product-story.svg" alt="Discover mounts, classify with verdict chips and tiers, plan with excluded bytes, verified restore counting to Recovery Score 100" width="720">
+  <img src="site/public/demo/product-story.svg" alt="Discover mounts, classify with verdict chips and tiers, plan with excluded bytes, verified restore counting to Recovery Score 100" width="100%">
 </p>
 
 ## Key features
