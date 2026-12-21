@@ -176,7 +176,7 @@ Source: `config/horizon.php:18-184`. Supervisor defaults live under `defaults` (
 | `maintenance.driver` | `APP_MAINTENANCE_DRIVER` | `file` |
 | `maintenance.store` | `APP_MAINTENANCE_STORE` | `database` |
 
-Source: `config/app.php:16-125`. `version` falls through `APP_VERSION` → `SOURCE_COMMIT` → `dev` (`config/app.php:18`); `APP_VERSION` is baked into the image by the docker workflow (`.github/workflows/docker.yml`) instead of being set in `.env`.
+Source: `config/app.php:16-125`. `version` falls through `APP_VERSION` → `SOURCE_COMMIT` → `dev` (`config/app.php:18`); `APP_VERSION` is baked into the image by the docker workflow (`.github/workflows/docker.yml`) instead of being set in `.env`. Source builds without the build-arg bake it empty and fall back to `SOURCE_COMMIT`.
 
 ## .env.example cross-reference
 
