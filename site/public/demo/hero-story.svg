@@ -60,10 +60,10 @@
       <rect x="40" y="44" width="400" height="72" rx="8" fill="#27272a" stroke="#3f3f46"/>
       <text x="56" y="72" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#e4e4e7">/volumes/postgres</text>
       <text x="56" y="96" class="sans" font-size="20" fill="#a1a1aa">named volume, app data</text>
-      <g transform="translate(290,52)">
+      <g transform="translate(230,52)">
         <g class="chip chip1">
-          <rect width="150" height="30" rx="15" fill="#2563EB"/>
-          <text x="75" y="21" text-anchor="middle" class="sans" font-size="20" font-weight="600" fill="#ffffff">PERSISTENT</text>
+          <rect width="210" height="30" rx="15" fill="#2563EB"/>
+          <text x="105" y="21" text-anchor="middle" class="sans" font-size="20" font-weight="600" fill="#ffffff">PERSISTENT</text>
         </g>
       </g>
       <text x="365" y="104" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#60A5FA">EXPLICIT</text>
@@ -73,10 +73,10 @@
       <rect x="40" y="128" width="400" height="72" rx="8" fill="#27272a" stroke="#3f3f46"/>
       <text x="56" y="156" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#e4e4e7">/app/node_modules</text>
       <text x="56" y="180" class="sans" font-size="20" fill="#a1a1aa">package cache (rebuild)</text>
-      <g transform="translate(290,136)">
+      <g transform="translate(230,136)">
         <g class="chip chip2">
-          <rect width="150" height="30" rx="15" fill="#22c55e"/>
-          <text x="75" y="21" text-anchor="middle" class="sans" font-size="20" font-weight="600" fill="#0b1f12">REGENERATABLE</text>
+          <rect width="210" height="30" rx="15" fill="#22c55e"/>
+          <text x="105" y="21" text-anchor="middle" class="sans" font-size="20" font-weight="600" fill="#0b1f12">REGENERATABLE</text>
         </g>
       </g>
       <text x="365" y="188" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#a1a1aa">CONFIDENT</text>
@@ -86,10 +86,10 @@
       <rect x="40" y="212" width="400" height="72" rx="8" fill="#27272a" stroke="#3f3f46"/>
       <text x="56" y="240" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#e4e4e7">/tmp/transcode</text>
       <text x="56" y="264" class="sans" font-size="20" fill="#a1a1aa">scratch output, derived</text>
-      <g transform="translate(290,220)">
+      <g transform="translate(230,220)">
         <g class="chip chip3">
-          <rect width="150" height="30" rx="15" fill="#71717a"/>
-          <text x="75" y="21" text-anchor="middle" class="sans" font-size="20" font-weight="600" fill="#ffffff">DERIVED</text>
+          <rect width="210" height="30" rx="15" fill="#71717a"/>
+          <text x="105" y="21" text-anchor="middle" class="sans" font-size="20" font-weight="600" fill="#ffffff">DERIVED</text>
         </g>
       </g>
       <text x="365" y="272" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#a1a1aa">LIKELY</text>
