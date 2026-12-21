@@ -1371,3 +1371,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1347 Fix: restore-test compose helper is partition-owned; drift check skips stratum scratch paths
 - 2026-12-21 task-1348 Fix: drift alerts self-heal - the hourly check clears its own alert when the drift set is empty
 - 2026-12-21 task-1349 Fix: drift alerts name their evidence - render context mounts/apps in the details line
+- 2026-12-21 task-1350 Docs rider: the alerts page documents the hourly self-heal resolution (umbrella alert-drift-false-positives)
