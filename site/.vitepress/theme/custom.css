@@ -48,21 +48,21 @@ html.dark {
 }
 
 .VPHero {
-  padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 64px);
-  padding-bottom: 64px;
+  padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 32px);
+  padding-bottom: 32px;
 }
 
 @media (min-width: 640px) {
   .VPHero.VPHero {
-    padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 80px);
-    padding-bottom: 64px;
+    padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 40px);
+    padding-bottom: 40px;
   }
 }
 
 @media (min-width: 960px) {
   .VPHero.VPHero {
-    padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 96px);
-    padding-bottom: 96px;
+    padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 48px);
+    padding-bottom: 48px;
   }
 }
 
@@ -118,6 +118,72 @@ html.dark {
 @media (min-width: 640px) {
   .VPHero .actions.actions {
     padding-top: 32px;
+  }
+}
+
+/* --- Stacked hero on desktop: text centered above, story full-width below. - */
+@media (min-width: 960px) {
+  .VPHero.VPHero .container {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+  }
+
+  .VPHero.VPHero .main {
+    order: 0 !important;
+    width: 100% !important;
+    max-width: 900px !important;
+  }
+
+  .VPHero.VPHero.has-image .main {
+    max-width: 900px !important;
+  }
+
+  .VPHero.VPHero.has-image .name,
+  .VPHero.VPHero.has-image .text {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  .VPHero.VPHero.has-image .tagline {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  .VPHero.VPHero.has-image .actions {
+    justify-content: center !important;
+  }
+
+  .VPHero.VPHero .image {
+    order: 1 !important;
+    width: 100% !important;
+    max-width: 900px !important;
+    flex-grow: 0 !important;
+    min-height: 0 !important;
+    margin: 24px 0 0 !important;
+  }
+
+  .VPHero.VPHero .image-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 900px !important;
+    height: auto !important;
+    transform: none !important;
+  }
+
+  .VPHero.VPHero .image-bg {
+    display: none !important;
+  }
+
+  .VPHero.VPHero .image-src {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    transform: none !important;
   }
 }
 

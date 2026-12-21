@@ -1390,3 +1390,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1366 Author the hero-story SVG variant; switch the site hero
 - 2026-12-21 task-1367 Brand-identity's homepage record matches the shipped homepage
 - 2026-12-21 task-1368 Product-story demo: bigger type, tighter padding, full-width embeds
+- 2026-12-21 task-1369 Homepage hero: stacked layout, reduced padding, full-width animated story
