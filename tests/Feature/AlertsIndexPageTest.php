@@ -235,6 +235,80 @@ test('the alerts table renders named-cause contributions and disk usage threshol
         ->assertSee('Named causes: build cache +21 GB, logs +4 GB');
 });
 
+test('a NEW_MOUNTS alert renders its flagged mounts with the first three and an overflow count', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    Alert::factory()->create([
+        'server_id' => $server->id,
+        'alert_type' => AlertType::NEW_MOUNTS,
+        'message' => '4 new app mounts are not in the backup plan — re-scan to classify and re-plan.',
+        'context' => [
+            'mounts' => [
+                '/mnt/new_a',
+                '/mnt/new_b',
+                '/mnt/new_c',
+                '/mnt/new_d',
+            ],
+            'total' => 4,
+        ],
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('alerts.index'))
+        ->assertOk()
+        ->assertSee('Flagged mounts: /mnt/new_a, /mnt/new_b, /mnt/new_c and 1 more')
+        ->assertDontSee('/mnt/new_d');
+});
+
+test('a NEW_APPS alert renders its flagged apps', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    Alert::factory()->create([
+        'server_id' => $server->id,
+        'alert_type' => AlertType::NEW_APPS,
+        'message' => '2 new app(s) detected — re-scan to classify.',
+        'context' => [
+            'apps' => ['pairdrop', 'immich'],
+            'total' => 2,
+        ],
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('alerts.index'))
+        ->assertOk()
+        ->assertSee('Flagged apps: pairdrop, immich')
+        ->assertDontSee('and 1 more');
+});
+
+test('an alert with no mounts or apps in its context renders no flagged-evidence line', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    Alert::factory()->diskUsage()->create([
+        'server_id' => $server->id,
+        'message' => 'Disk at 85% — build cache: +21 GB, logs: +4 GB',
+        'context' => [
+            'growth_bytes' => null,
+            'window_hours' => 24,
+            'used_pct' => 85.0,
+            'mount' => '/',
+            'contributions' => [
+                ['label' => 'build cache', 'growth_bytes' => 22548578304],
+                ['label' => 'logs', 'growth_bytes' => 4294967296],
+            ],
+            'threshold_pct' => 85,
+        ],
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('alerts.index'))
+        ->assertOk()
+        ->assertSee('Named causes: build cache +21 GB, logs +4 GB')
+        ->assertDontSee('Flagged');
+});
+
 test('the alerts table renders the volume growth threshold from context', function (): void {
     $user = User::factory()->create();
     $server = Server::factory()->create(['user_id' => $user->id]);

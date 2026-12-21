@@ -12,8 +12,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Alerts')] class extends Component
-{
+new #[Title('Alerts')] class extends Component {
     use WithPagination;
 
     /**
@@ -153,7 +152,7 @@ new #[Title('Alerts')] class extends Component
     /**
      * Build the compact structured detail strings rendered under an alert's
      * message from its persisted context payload (named causes, usage and
-     * thresholds).
+     * thresholds, plus flagged mounts and apps for drift alerts).
      *
      * Legacy alerts created before context was populated — or alerts whose
      * context carries no displayable detail — return an empty list so the
@@ -165,22 +164,22 @@ new #[Title('Alerts')] class extends Component
     {
         $context = $alert->context;
 
-        if (! is_array($context)) {
+        if (!is_array($context)) {
             return [];
         }
 
         $details = [];
 
         if (($context['used_pct'] ?? null) !== null) {
-            $details[] = $this->formatPercent((float) $context['used_pct']).' '.__('used');
+            $details[] = $this->formatPercent((float) $context['used_pct']) . ' ' . __('used');
         }
 
         if (($context['threshold_pct'] ?? null) !== null) {
-            $details[] = __('threshold').' '.$this->formatPercent((float) $context['threshold_pct']);
+            $details[] = __('threshold') . ' ' . $this->formatPercent((float) $context['threshold_pct']);
         }
 
         if (($context['threshold_bytes'] ?? null) !== null) {
-            $details[] = __('threshold').' '.ByteSize::from((int) $context['threshold_bytes'])->toNullableHuman();
+            $details[] = __('threshold') . ' ' . ByteSize::from((int) $context['threshold_bytes'])->toNullableHuman();
         }
 
         $contributions = $context['contributions'] ?? [];
@@ -190,10 +189,26 @@ new #[Title('Alerts')] class extends Component
                 $label = (string) ($contribution['label'] ?? 'unknown');
                 $growth = $contribution['growth_bytes'] ?? null;
 
-                return $growth === null ? $label : $label.' +'.ByteSize::from((int) $growth)->toNullableHuman();
+                return $growth === null ? $label : $label . ' +' . ByteSize::from((int) $growth)->toNullableHuman();
             }, $contributions);
 
-            $details[] = __('Named causes:').' '.implode(', ', $causes);
+            $details[] = __('Named causes:') . ' ' . implode(', ', $causes);
+        }
+
+        $mounts = $context['mounts'] ?? [];
+
+        if (is_array($mounts) && $mounts !== []) {
+            $shown = array_slice($mounts, 0, 3);
+
+            $details[] = __('Flagged mounts:') . ' ' . implode(', ', $shown) . ($mounts !== [] && count($mounts) > 3 ? ' and ' . (count($mounts) - 3) . ' more' : '');
+        }
+
+        $apps = $context['apps'] ?? [];
+
+        if (is_array($apps) && $apps !== []) {
+            $shown = array_slice($apps, 0, 3);
+
+            $details[] = __('Flagged apps:') . ' ' . implode(', ', $shown) . ($apps !== [] && count($apps) > 3 ? ' and ' . (count($apps) - 3) . ' more' : '');
         }
 
         return $details;
@@ -206,7 +221,7 @@ new #[Title('Alerts')] class extends Component
     {
         $formatted = rtrim(rtrim(number_format($value, 1, '.', ''), '0'), '.');
 
-        return $formatted.'%';
+        return $formatted . '%';
     }
 };
 
