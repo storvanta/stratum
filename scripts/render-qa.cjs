@@ -54,31 +54,6 @@ const ASSETS = [
             ],
         },
     },
-    {
-        name: 'hero-story',
-        file: 'site/public/demo/hero-story.svg',
-        viewBox: { width: 480, height: 320 },
-        fontFamily: 'Instrument Sans',
-        fontFamilies: ['Instrument Sans', 'JetBrains Mono'],
-        duration: 8000,
-        percents: [25, 50, 75],
-        pills: [
-            { label: /^PERSISTENT$/, pill: 'chip1' },
-            { label: /^REGENERATABLE$/, pill: 'chip2' },
-            { label: /^DERIVED$/, pill: 'chip3' },
-        ],
-        markers: {
-            25: [
-                { kind: 'text', match: /^PERSISTENT$/, label: 'chip PERSISTENT' },
-                { kind: 'text', match: /^REGENERATABLE$/, label: 'chip REGENERATABLE' },
-                { kind: 'text', match: /^DERIVED$/, label: 'chip DERIVED' },
-            ],
-            75: [
-                { kind: 'text', match: /^100$/, label: 'score at 100' },
-                { kind: 'element', selector: 'tick', label: 'green verified tick' },
-            ],
-        },
-    },
 ];
 
 const BACKGROUNDS = [
@@ -89,11 +64,8 @@ const BACKGROUNDS = [
 const PERCENTS = [25, 50, 65, 75, 90];
 
 // Evidence frames captured on every run (untracked in .foreman/scratch, never committed).
-const FRAME_LABEL = { 'product-story': 'demo', 'hero-story': 'hero' };
+const FRAME_LABEL = { 'product-story': 'demo' };
 const REQUIRED_FRAMES = [
-    { asset: 'hero-story', percent: 25 },
-    { asset: 'hero-story', percent: 50 },
-    { asset: 'hero-story', percent: 75 },
     { asset: 'product-story', percent: 50 },
 ];
 function requiredFrame(assetName, percent) {
@@ -389,7 +361,6 @@ async function freeze(page, percent, duration) {
                         checkHeadingContrast(snapshot, bg.value),
                         checkInBounds(snapshot, asset.viewBox),
                         checkFontEmbedded(snapshot, asset),
-                        checkPillFit(snapshot, asset),
                     ];
 
                     console.log(`SAMPLE ${asset.name} ${percent}% ${bg.name}`);

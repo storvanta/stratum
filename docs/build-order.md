@@ -1396,3 +1396,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-21 task-1372 Demo SVGs embed JetBrains Mono for the path labels
 - 2026-12-21 task-1373 Self-host Instrument Sans on the docs site (drop the runtime Bunny dependency)
 - 2026-12-22 task-1374 Hero story fills the phone: stacked-hero image rules at every viewport
+- 2026-12-22 task-1375 Product-story carries the site hero; the hero-story variant retires
