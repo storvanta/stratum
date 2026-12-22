@@ -44,4 +44,14 @@ class RestoreFactory extends Factory
 
         return $this->state(fn () => ['target_server_id' => Server::factory()]);
     }
+
+    /**
+     * Set the deploy_project_keys column (selected stacks to deploy).
+     *
+     * @param  array<int, string>|null  $keys
+     */
+    public function withDeployProjectKeys(?array $keys = null): static
+    {
+        return $this->state(fn () => ['deploy_project_keys' => $keys === null ? null : array_values($keys)]);
+    }
 }

@@ -17,6 +17,7 @@ use App\Models\BackupDestination;
 use App\Models\BackupPlan;
 use App\Models\BackupPlanItem;
 use App\Models\Classification;
+use App\Models\ComposeStack;
 use App\Models\Deployment;
 use App\Models\Restore;
 use App\Models\Server;
@@ -7098,5 +7099,156 @@ describe('MigrationDeployer::deploy - SKIPPED status for already-running project
 
         $commands = collect($executor->executed)->map(fn ($call) => $call['command']);
         expect($commands->filter(fn ($cmd) => str_contains($cmd, "docker ps --format '{{.Names}}'")))->toHaveCount(1);
+    });
+});
+
+describe('MigrationDeployer::deploy - deploy_project_keys filter', function (): void {
+    beforeEach(function (): void {
+        Config::set('deploy.base_dir', '/mnt/deploy');
+    });
+
+    it('with filter set, readComposeFiles does not fail on an unselected manifest entry whose file is absent', function (): void {
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [
+                    [
+                        'project' => 'web-app',
+                        'working_dir' => '/opt/web',
+                        'files' => ['/opt/web/docker-compose.yml', '/opt/web/.env'],
+                        'status' => 'ok',
+                    ],
+                    [
+                        'project' => 'api-service',
+                        'working_dir' => '/opt/api',
+                        'files' => ['/opt/api/docker-compose.yml'],
+                        'status' => 'ok',
+                    ],
+                ],
+                'db_dumps' => [],
+            ],
+        ]);
+
+        $executor = new DeployRecordingExecutor;
+        // Only web-app compose + .env present in the (selective) restore tree.
+        $executor->responses = [
+            new CommandResult(0, "services:\n  web:\n    image: nginx\n", ''),
+            new CommandResult(0, "FOO=bar\n", ''),
+        ];
+        $setup = createSuccessfulDeployer($executor);
+        $deployer = $setup['deployer'];
+
+        $restore = createTestRestore($this->user, $this->sourceServer, $this->targetServer, $this->backup);
+        $restore->deploy_project_keys = [ComposeStack::keyFor('web-app', '/opt/web')];
+        $restore->save();
+
+        $deployer->deploy($restore);
+
+        $catCalls = collect($executor->executed)
+            ->filter(fn ($call) => str_starts_with($call['command'], 'cat '))
+            ->values();
+        expect($catCalls)->toHaveCount(2);
+
+        $deployment = Deployment::where('restore_id', $restore->getKey())->where('project', 'web-app')->first();
+        expect($deployment)->not->toBeNull();
+        expect($deployment->status)->toBe(DeploymentStatus::SUCCEEDED);
+
+        $wholeRun = Deployment::where('restore_id', $restore->getKey())->where('project', '__deployment__')->first();
+        expect($wholeRun)->toBeNull();
+    });
+
+    it('required deploy-source items of unselected stacks are ignored', function (): void {
+        $plan = BackupPlan::factory()->create([
+            'server_id' => $this->sourceServer->id,
+            'finalized_at' => now(),
+        ]);
+
+        // selected stack
+        $selectedApp = Application::factory()->create([
+            'server_id' => $this->sourceServer->id,
+            'compose_project' => 'web-app',
+            'image' => 'nginx:latest',
+            'metadata' => ['labels' => ['com.docker.compose.service' => 'web', 'com.docker.compose.project' => 'web-app']],
+        ]);
+        // unselected stack
+        $unselectedApp = Application::factory()->create([
+            'server_id' => $this->sourceServer->id,
+            'compose_project' => 'api-service',
+            'image' => 'nginx:latest',
+            'metadata' => ['labels' => ['com.docker.compose.service' => 'api', 'com.docker.compose.project' => 'api-service']],
+        ]);
+
+        $selectedStorage = StorageItem::factory()->create([
+            'server_id' => $this->sourceServer->id,
+            'application_id' => $selectedApp->id,
+            'mount_path' => '/var/www/html',
+            'host_path' => '/opt/web/data',
+            'mount_type' => MountType::BIND,
+        ]);
+        $unselectedStorage = StorageItem::factory()->create([
+            'server_id' => $this->sourceServer->id,
+            'application_id' => $unselectedApp->id,
+            'mount_path' => '/var/www/html',
+            'host_path' => '/opt/api/data',
+            'mount_type' => MountType::BIND,
+        ]);
+
+        BackupPlanItem::factory()->create([
+            'plan_id' => $plan->id,
+            'storage_item_id' => $selectedStorage->id,
+            'policy' => Policy::SKIP,
+            'included' => false,
+            'size_bytes' => 1024,
+            'deploy_source_path' => null,
+        ]);
+        BackupPlanItem::factory()->create([
+            'plan_id' => $plan->id,
+            'storage_item_id' => $unselectedStorage->id,
+            'policy' => Policy::SKIP,
+            'included' => false,
+            'size_bytes' => 1024,
+            'deploy_source_path' => null,
+        ]);
+
+        $this->backup->update([
+            'plan_id' => $plan->id,
+            'manifest' => [
+                'compose_files' => [
+                    [
+                        'project' => 'web-app',
+                        'working_dir' => '/opt/web',
+                        'files' => ['/opt/web/docker-compose.yml'],
+                        'status' => 'ok',
+                    ],
+                    [
+                        'project' => 'api-service',
+                        'working_dir' => '/opt/api',
+                        'files' => ['/opt/api/docker-compose.yml'],
+                        'status' => 'ok',
+                    ],
+                ],
+                'db_dumps' => [],
+            ],
+        ]);
+
+        $executor = new DeployRecordingExecutor;
+        $executor->responses = [
+            new CommandResult(0, "services:\n  web:\n    image: nginx\n", ''),
+        ];
+        $setup = createSuccessfulDeployer($executor);
+        $deployer = $setup['deployer'];
+
+        $restore = createTestRestore($this->user, $this->sourceServer, $this->targetServer, $this->backup);
+        $restore->deploy_project_keys = [ComposeStack::keyFor('web-app', '/opt/web')];
+        $restore->save();
+
+        $deployer->deploy($restore);
+
+        // Should not record a whole-run failure due to missing source path for unselected stack.
+        $wholeRun = Deployment::where('restore_id', $restore->getKey())->where('project', '__deployment__')->first();
+        expect($wholeRun)->toBeNull();
+
+        $webDeployment = Deployment::where('restore_id', $restore->getKey())->where('project', 'web-app')->first();
+        expect($webDeployment)->not->toBeNull();
+        expect($webDeployment->status)->toBe(DeploymentStatus::SUCCEEDED);
     });
 });

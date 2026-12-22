@@ -9,6 +9,8 @@ use App\Enums\DeploymentPhase;
 use App\Enums\DeploymentStatus;
 use App\Enums\RestoreStatus;
 use App\Exceptions\DeploymentExcludedMountsUnresolvedException;
+use App\Models\BackupPlanItem;
+use App\Models\ComposeStack;
 use App\Models\Deployment;
 use App\Models\Restore;
 use App\Models\Server;
@@ -299,9 +301,53 @@ class MigrationDeployer
 
         $manifestComposeFiles = $restore->backup->manifest['compose_files'] ?? [];
 
+        // Selected-stacks deploy filter: only consider manifest entries that match
+        // the restore's deploy_project_keys (when non-empty). Unlabelled entries
+        // are out of scope for a filtered deploy.
+        $deployProjectKeys = $restore->deploy_project_keys;
+        $filterActive = is_array($deployProjectKeys) && $deployProjectKeys !== [];
+
+        if ($filterActive) {
+            $filteredManifest = [];
+            foreach ($manifestComposeFiles as $entry) {
+                $entryProject = $entry['project'] ?? null;
+                if ($entryProject === null) {
+                    continue;
+                }
+                $entryWorkingDir = array_key_exists('working_dir', $entry)
+                    ? $entry['working_dir']
+                    : null;
+                if (! in_array(
+                    ComposeStack::keyFor($entryProject, $entryWorkingDir),
+                    $deployProjectKeys,
+                    true,
+                )) {
+                    continue;
+                }
+                $filteredManifest[] = $entry;
+            }
+            $manifestComposeFiles = $filteredManifest;
+        }
+
         // Get items that require a deploy source
         $requirement = new DeploySourceRequirement;
         $items = $requirement->get($plan, $manifestComposeFiles);
+
+        if ($filterActive) {
+            $items = $items->filter(function (BackupPlanItem $item) use ($deployProjectKeys): bool {
+                $storageItem = $item->storageItem;
+                $application = $storageItem?->application;
+                if ($application === null || $application->compose_project === null) {
+                    return false;
+                }
+
+                return in_array(
+                    ComposeStack::keyFor($application->compose_project, $application->compose_working_dir),
+                    $deployProjectKeys,
+                    true,
+                );
+            })->values();
+        }
 
         /** @var list<UnresolvedExcludedMount> $unresolved */
         $unresolved = [];
@@ -500,10 +546,30 @@ class MigrationDeployer
         $manifestComposeFiles = $restore->backup->manifest['compose_files'] ?? [];
         $composeYaml = [];
 
+        $deployProjectKeys = $restore->deploy_project_keys;
+        $filterActive = is_array($deployProjectKeys) && $deployProjectKeys !== [];
+
         foreach ($manifestComposeFiles as $entry) {
             $status = $entry['status'] ?? 'ok';
             if ($status === 'failed') {
                 continue;
+            }
+
+            if ($filterActive) {
+                $entryProject = $entry['project'] ?? null;
+                if ($entryProject === null) {
+                    continue;
+                }
+                $entryWorkingDir = array_key_exists('working_dir', $entry)
+                    ? $entry['working_dir']
+                    : null;
+                if (! in_array(
+                    ComposeStack::keyFor($entryProject, $entryWorkingDir),
+                    $deployProjectKeys,
+                    true,
+                )) {
+                    continue;
+                }
             }
 
             $manifestPaths = $entry['files'] ?? [];

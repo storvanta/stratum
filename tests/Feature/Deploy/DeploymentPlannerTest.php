@@ -2484,3 +2484,111 @@ describe('DeploymentPlanner::build - friendly deploy slugs', function (): void {
             ->toThrow(DeploymentSlugCollisionException::class);
     });
 });
+
+describe('DeploymentPlanner::build - deploy_project_keys filter', function (): void {
+    it('with non-empty deploy_project_keys only matching manifest entries appear and unlabelled entries are excluded', function (): void {
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [
+                    [
+                        'project' => 'web-app',
+                        'working_dir' => '/opt/web',
+                        'files' => ['/opt/web/docker-compose.yml'],
+                        'status' => 'ok',
+                    ],
+                    [
+                        'project' => 'api-service',
+                        'working_dir' => '/opt/api',
+                        'files' => ['/opt/api/docker-compose.yml'],
+                        'status' => 'ok',
+                    ],
+                    [
+                        'project' => null,
+                        'working_dir' => '/opt/orphan',
+                        'files' => ['/opt/orphan/docker-compose.yml'],
+                        'status' => 'ok',
+                    ],
+                ],
+                'db_dumps' => [],
+            ],
+        ]);
+
+        $restore = Restore::factory()->create([
+            'server_id' => $this->server->id,
+            'backup_id' => $this->backup->id,
+            'target_server_id' => $this->targetServer->id,
+            'target_path' => '/var/tmp/stratum/restores/1/1/1',
+            'status' => RestoreStatus::COMPLETED,
+            'deploy_project_keys' => [ComposeStack::keyFor('web-app', '/opt/web')],
+        ]);
+
+        $composeYaml = [
+            '/var/tmp/stratum/restores/1/1/1/opt/web/docker-compose.yml' => "services:\n  web:\n    image: nginx:latest\n",
+            '/var/tmp/stratum/restores/1/1/1/opt/api/docker-compose.yml' => "services:\n  api:\n    image: my-api:latest\n",
+            '/var/tmp/stratum/restores/1/1/1/opt/orphan/docker-compose.yml' => "services:\n  orphan:\n    image: orphan:latest\n",
+        ];
+
+        $planner = new DeploymentPlanner($this->stackProjectPlanBuilder, $this->composeInputResolver);
+        $plan = $planner->build($restore, '/mnt/deploy', $composeYaml);
+
+        expect($plan['projects'])->toHaveCount(1);
+        expect($plan['projects'][0]['project'])->toBe('web-app');
+    });
+
+    it('with null deploy_project_keys the plan equals today\'s (all entries)', function (): void {
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [
+                    [
+                        'project' => 'web-app',
+                        'working_dir' => '/opt/web',
+                        'files' => ['/opt/web/docker-compose.yml'],
+                        'status' => 'ok',
+                    ],
+                    [
+                        'project' => 'api-service',
+                        'working_dir' => '/opt/api',
+                        'files' => ['/opt/api/docker-compose.yml'],
+                        'status' => 'ok',
+                    ],
+                ],
+                'db_dumps' => [],
+            ],
+        ]);
+
+        $restoreNull = Restore::factory()->create([
+            'server_id' => $this->server->id,
+            'backup_id' => $this->backup->id,
+            'target_server_id' => $this->targetServer->id,
+            'target_path' => '/var/tmp/stratum/restores/1/1/1',
+            'status' => RestoreStatus::COMPLETED,
+            'deploy_project_keys' => null,
+        ]);
+
+        $restoreEmpty = Restore::factory()->create([
+            'server_id' => $this->server->id,
+            'backup_id' => $this->backup->id,
+            'target_server_id' => $this->targetServer->id,
+            'target_path' => '/var/tmp/stratum/restores/1/1/2',
+            'status' => RestoreStatus::COMPLETED,
+            'deploy_project_keys' => [],
+        ]);
+
+        $composeYaml = [
+            '/var/tmp/stratum/restores/1/1/1/opt/web/docker-compose.yml' => "services:\n  web:\n    image: nginx:latest\n",
+            '/var/tmp/stratum/restores/1/1/1/opt/api/docker-compose.yml' => "services:\n  api:\n    image: my-api:latest\n",
+        ];
+
+        $planner = new DeploymentPlanner($this->stackProjectPlanBuilder, $this->composeInputResolver);
+        $planNull = $planner->build($restoreNull, '/mnt/deploy', $composeYaml);
+
+        expect($planNull['projects'])->toHaveCount(2);
+        // empty array behaves same
+        $composeYaml2 = [
+            '/var/tmp/stratum/restores/1/1/2/opt/web/docker-compose.yml' => "services:\n  web:\n    image: nginx:latest\n",
+            '/var/tmp/stratum/restores/1/1/2/opt/api/docker-compose.yml' => "services:\n  api:\n    image: my-api:latest\n",
+        ];
+        $planEmpty = $planner->build($restoreEmpty, '/mnt/deploy', $composeYaml2);
+        expect($planEmpty['projects'])->toHaveCount(2);
+    });
+});

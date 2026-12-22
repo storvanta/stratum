@@ -218,3 +218,21 @@ it('RestorePolicy denies access to another user\'s source server', function (): 
         ->and($gate->denies('update', $restore))->toBeTrue()
         ->and($gate->denies('delete', $restore))->toBeTrue();
 });
+
+it('casts deploy_project_keys to array and round-trips json', function (): void {
+    $restore = Restore::factory()->withDeployProjectKeys(['a', 'c'])->create([
+        'server_id' => $this->sourceServer->id,
+        'backup_id' => $this->backup->id,
+    ]);
+
+    expect($restore->deploy_project_keys)->toBe(['a', 'c']);
+
+    $fresh = $restore->fresh();
+    expect($fresh->deploy_project_keys)->toBe(['a', 'c']);
+
+    $restore->update(['deploy_project_keys' => null]);
+    expect($restore->fresh()->deploy_project_keys)->toBeNull();
+
+    $restore->update(['deploy_project_keys' => []]);
+    expect($restore->fresh()->deploy_project_keys)->toBe([]);
+});
