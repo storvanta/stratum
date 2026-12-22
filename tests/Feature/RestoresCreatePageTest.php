@@ -7,6 +7,7 @@ use App\Enums\BackupStatus;
 use App\Enums\DeploymentPhase;
 use App\Enums\DeploymentStatus;
 use App\Enums\RestoreStatus;
+use App\Enums\ServerConnectionStatus;
 use App\Jobs\RunRestoreJob;
 use App\Models\Application;
 use App\Models\Backup;
@@ -3022,4 +3023,129 @@ test('stack member without a covered compose bundle keeps its per-app docker run
     expect(substr_count($html, 'data-test="copy-stack-relaunch-command"'))->toBe(0)
         ->and(substr_count($html, 'data-test="copy-relaunch-command"'))->toBe(1)
         ->and($html)->toContain('docker run -d --name stack-app-restored');
+});
+
+test('target select lists exactly owner other connected servers', function (): void {
+    $connected = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Connected Other',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+    Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Disconnected Other',
+        'connection_status' => ServerConnectionStatus::DISCOVERING,
+    ]);
+    $otherUser = User::factory()->create();
+    Server::factory()->create([
+        'user_id' => $otherUser->id,
+        'name' => 'Foreign Connected',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id);
+
+    expect($component->get('targetServers')->pluck('id')->all())->toBe([$connected->id])
+        ->and($component->get('targetServers')->pluck('id'))->not->toContain($this->server->id);
+
+    $component->assertSee('Connected Other')
+        ->assertDontSee('Disconnected Other')
+        ->assertDontSee('Foreign Connected');
+});
+
+test('confirm with target creates restore with target_server_id and target_path', function (): void {
+    Queue::fake();
+
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->call('openConfirm')
+        ->call('confirmRestore')
+        ->assertDispatched('toast', text: 'Restore started — files land in a fresh folder, originals untouched', variant: 'success');
+
+    $restore = Restore::where('backup_id', $this->backup->id)->firstOrFail();
+
+    expect($restore->target_server_id)->toBe($target->id)
+        ->and($restore->target_path)->toBe("/var/tmp/stratum/restores/{$target->id}/{$this->backup->id}/{$restore->id}");
+
+    Queue::assertPushed(RunRestoreJob::class, fn (RunRestoreJob $job): bool => $job->restoreId === $restore->id);
+});
+
+test('not-connected target is rejected with error toast and no Restore row', function (): void {
+    Queue::fake();
+
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Disconnected Target',
+        'connection_status' => ServerConnectionStatus::DISCOVERING,
+    ]);
+
+    Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->call('openConfirm')
+        ->assertDispatched('toast', variant: 'error');
+
+    expect(Restore::count())->toBe(0);
+    Queue::assertNotPushed(RunRestoreJob::class);
+
+    // confirmRestore path too
+    Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->call('openConfirm')
+        ->call('confirmRestore')
+        ->assertDispatched('toast', variant: 'error');
+
+    expect(Restore::count())->toBe(0);
+});
+
+test('target equal to source is rejected', function (): void {
+    Queue::fake();
+
+    Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $this->server->id)
+        ->call('openConfirm')
+        ->assertDispatched('toast', variant: 'error');
+
+    expect(Restore::count())->toBe(0);
+});
+
+test('in-flight restore executing on target blocks confirm', function (): void {
+    Queue::fake();
+
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    Restore::factory()->create([
+        'server_id' => $this->server->id,
+        'backup_id' => $this->backup->id,
+        'target_server_id' => $target->id,
+        'status' => RestoreStatus::RUNNING,
+    ]);
+
+    Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->call('openConfirm')
+        ->assertDispatched('toast', variant: 'error');
+
+    expect(Restore::where('status', RestoreStatus::QUEUED)->count())->toBe(0);
+    Queue::assertNotPushed(RunRestoreJob::class);
 });

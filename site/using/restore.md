@@ -55,6 +55,12 @@ A restore can be followed by a verified restore test: the persistent volumes plu
 
 The scratch environment is an internal-only network with no egress, so a service whose init downloads packages at boot fails readiness by design — the isolated network blocks the download. When the captured service logs carry that signature (`Package not found` / `Unable to locate package`), the failure detail's hint names the mechanism instead of showing only raw logs; the durable fix is baking those dependencies into a derived image rather than installing them at boot (paperless's OCR language packs are the canonical example).
 
+## Restore to another host
+
+The restore wizard accepts an optional target host (data restore only — no deploy step in this flow). Eligibility mirrors `RunMigrationJob`: the source and target share a `user_id`, the target is not the source, and the target's `connection_status` is `CONNECTED` (`app/Jobs/RunMigrationJob.php:99-117`). With no target selected the restore lands on the source server and the flow is byte-identical to the default.
+
+When a target is chosen, the data lands under `{restore.base_dir}/{targetServerId}/{backupId}/{restoreId}` on the chosen host — `RestoreRunner` keys the server segment by the execution host (`app/Services/Restore/RestoreRunner.php:103-109`, `app/Services/Restore/RestoreRunner.php:337-343`).
+
 ## How it runs
 
 The Restore wizard dispatches `RunRestoreJob` (`app/Jobs/RunRestoreJob.php:26`), which flips QUEUED → RUNNING, reaps stranded in-flight rows via `StaleInFlightRestoreReaper`, then hands off to `RestoreRunner` (`app/Services/Restore/RestoreRunner.php`). `RunRestoreJob` runs on the `restore` queue with a 7200s wall-clock ceiling and one attempt (`app/Jobs/RunRestoreJob.php:30-41`).

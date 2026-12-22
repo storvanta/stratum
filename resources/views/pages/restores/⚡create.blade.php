@@ -4,6 +4,7 @@ use App\Enums\AuditAction;
 use App\Enums\AuditResult;
 use App\Enums\BackupStatus;
 use App\Enums\RestoreStatus;
+use App\Enums\ServerConnectionStatus;
 use App\Jobs\RunRestoreJob;
 use App\Livewire\Concerns\ProvidesRestoreArtifacts;
 use App\Livewire\Restore\FileBrowser;
@@ -14,8 +15,10 @@ use App\Models\Restore;
 use App\Models\Server;
 use App\Services\AuditLogger;
 use App\Services\Restore\AppRestorePathResolver;
-use App\Services\StorageDiscovery\ApplicationNaming;
 use App\Services\Restore\RestoreRunner;
+use App\Services\Restore\StaleInFlightRestoreReaper;
+use App\Services\StorageDiscovery\ApplicationNaming;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -25,20 +28,33 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-new #[Title('Restore')] class extends Component {
+new #[Title('Restore')] class extends Component
+{
     use ProvidesRestoreArtifacts;
+
     public ?int $serverId = null;
+
     public ?int $backupId = null;
+
+    public ?int $targetServerId = null;
+
     #[Url(as: 'restore', history: true)]
     public ?int $restoreId = null;
+
     public bool $restoreDatabases = false;
+
     public bool $restorePersistent = true;
+
     public bool $showConfirmModal = false;
+
     public bool $showBrowseModal = false;
+
     /** @var list<string> */
     public array $selectedBrowsePaths = [];
+
     /** @var list<string> */
     public array $pickedStackHandles = [];
+
     public bool $restoreBarDismissed = false;
 
     /**
@@ -63,7 +79,7 @@ new #[Title('Restore')] class extends Component {
     {
         return Server::query()
             ->where('user_id', Auth::id())
-            ->whereHas('backups', fn($q) => $q->where('status', BackupStatus::COMPLETED)->whereNotNull('snapshot_id'))
+            ->whereHas('backups', fn ($q) => $q->where('status', BackupStatus::COMPLETED)->whereNotNull('snapshot_id'))
             ->with('backups')
             ->orderBy('name')
             ->get()
@@ -85,7 +101,7 @@ new #[Title('Restore')] class extends Component {
             return collect();
         }
 
-        return Backup::query()->where('server_id', $this->selectedServer->id)->restorable()->where('status', BackupStatus::COMPLETED)->whereNotNull('snapshot_id')->whereHas('repository.destination', fn($query) => $query->where('user_id', Auth::id()))->with('repository.destination')->orderByDesc('id')->get();
+        return Backup::query()->where('server_id', $this->selectedServer->id)->restorable()->where('status', BackupStatus::COMPLETED)->whereNotNull('snapshot_id')->whereHas('repository.destination', fn ($query) => $query->where('user_id', Auth::id()))->with('repository.destination')->orderByDesc('id')->get();
     }
 
     /**
@@ -115,12 +131,12 @@ new #[Title('Restore')] class extends Component {
         /** @var array<string, list<Application>> $groups */
         $groups = [];
         foreach ($applications as $application) {
-            $groupKey = $application->compose_project !== null ? ComposeStack::keyFor($application->compose_project, $application->compose_working_dir) : 'app-' . $application->id;
+            $groupKey = $application->compose_project !== null ? ComposeStack::keyFor($application->compose_project, $application->compose_working_dir) : 'app-'.$application->id;
 
             $groups[$groupKey][] = $application;
         }
 
-        $stackRows = ComposeStack::query()->where('server_id', $server->id)->get()->keyBy(fn(ComposeStack $stack): string => ComposeStack::keyFor($stack->compose_project, $stack->compose_working_dir));
+        $stackRows = ComposeStack::query()->where('server_id', $server->id)->get()->keyBy(fn (ComposeStack $stack): string => ComposeStack::keyFor($stack->compose_project, $stack->compose_working_dir));
 
         $resolver = app(AppRestorePathResolver::class);
         $entries = [];
@@ -146,11 +162,11 @@ new #[Title('Restore')] class extends Component {
                 'handle' => md5($groupKey),
                 'display_name' => $displayName,
                 'path_count' => count($derived),
-                'application_ids' => array_map(static fn(Application $app): int => (int) $app->id, $groupApps),
+                'application_ids' => array_map(static fn (Application $app): int => (int) $app->id, $groupApps),
             ];
         }
 
-        usort($entries, static fn(array $a, array $b): int => strnatcasecmp($a['display_name'], $b['display_name']));
+        usort($entries, static fn (array $a, array $b): int => strnatcasecmp($a['display_name'], $b['display_name']));
 
         return $entries;
     }
@@ -197,17 +213,58 @@ new #[Title('Restore')] class extends Component {
     public function targetPreview(): string
     {
         $selectedServer = $this->selectedServer;
+        $executionServer = $this->selectedTarget ?? $selectedServer;
         $base = config('restore.base_dir');
 
-        if ($selectedServer === null) {
+        if ($executionServer === null) {
             return $base;
         }
 
-        return "{$base}/{$selectedServer->id}/" . ($this->backupId ?? '…');
+        return "{$base}/{$executionServer->id}/".($this->backupId ?? '…');
+    }
+
+    /**
+     * Eligible target servers for a cross-host data restore: owned by the
+     * authenticated user, CONNECTED, and not the source server.
+     *
+     * @return Collection<int, Server>
+     */
+    #[Computed]
+    public function targetServers(): Collection
+    {
+        $source = $this->selectedServer;
+
+        if ($source === null) {
+            return collect();
+        }
+
+        return Server::query()
+            ->where('user_id', Auth::id())
+            ->where('id', '!=', $source->id)
+            ->where('connection_status', ServerConnectionStatus::CONNECTED)
+            ->orderBy('name')
+            ->get()
+            ->each(function (Server $server): void {
+                $this->authorize('view', $server);
+            });
+    }
+
+    /**
+     * The selected target server, resolved against the eligible set.
+     */
+    #[Computed]
+    public function selectedTarget(): ?Server
+    {
+        if ($this->targetServerId === null) {
+            return null;
+        }
+
+        return $this->targetServers->firstWhere('id', $this->targetServerId);
     }
 
     public function updatedServerId(): void
     {
+        $this->targetServerId = null;
         $this->backupId = null;
         $this->restoreDatabases = false;
         $this->restorePersistent = true;
@@ -229,9 +286,9 @@ new #[Title('Restore')] class extends Component {
             return;
         }
 
-        $restore = Restore::query()->whereKey($this->restoreId)->whereHas('backup', fn($query) => $query->whereHas('repository.destination', fn($destQuery) => $destQuery->where('user_id', Auth::id())))->first();
+        $restore = Restore::query()->whereKey($this->restoreId)->whereHas('backup', fn ($query) => $query->whereHas('repository.destination', fn ($destQuery) => $destQuery->where('user_id', Auth::id())))->first();
 
-        if (!$restore instanceof Restore) {
+        if (! $restore instanceof Restore) {
             $this->restoreId = null;
 
             return;
@@ -239,7 +296,7 @@ new #[Title('Restore')] class extends Component {
 
         try {
             $this->authorize('view', $restore);
-        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+        } catch (AuthorizationException $e) {
             $this->restoreId = null;
 
             return;
@@ -260,10 +317,22 @@ new #[Title('Restore')] class extends Component {
             return false;
         }
 
-        return Restore::executingOn($this->selectedServer)
-            ->whereHas('backup', fn($query) => $query->whereHas('repository.destination', fn($destQuery) => $destQuery->where('user_id', Auth::id())))
+        $owned = fn ($server) => Restore::executingOn($server)
+            ->whereHas('backup', fn ($query) => $query->whereHas('repository.destination', fn ($destQuery) => $destQuery->where('user_id', Auth::id())))
             ->whereIn('status', [RestoreStatus::QUEUED, RestoreStatus::RUNNING])
             ->exists();
+
+        if ($owned($this->selectedServer)) {
+            return true;
+        }
+
+        $target = $this->selectedTarget;
+
+        if ($target !== null) {
+            return $owned($target);
+        }
+
+        return false;
     }
 
     /**
@@ -279,7 +348,7 @@ new #[Title('Restore')] class extends Component {
         }
 
         $restores = Restore::where('server_id', $this->selectedServer->id)
-            ->whereHas('backup', fn($query) => $query->whereHas('repository.destination', fn($destQuery) => $destQuery->where('user_id', Auth::id())))
+            ->whereHas('backup', fn ($query) => $query->whereHas('repository.destination', fn ($destQuery) => $destQuery->where('user_id', Auth::id())))
             ->with(['backup', 'deployments'])
             ->orderByDesc('id')
             ->limit(10)
@@ -289,11 +358,11 @@ new #[Title('Restore')] class extends Component {
             $deepLinked = Restore::query()
                 ->whereKey($this->restoreId)
                 ->where('server_id', $this->selectedServer->id)
-                ->whereHas('backup', fn($query) => $query->whereHas('repository.destination', fn($destQuery) => $destQuery->where('user_id', Auth::id())))
+                ->whereHas('backup', fn ($query) => $query->whereHas('repository.destination', fn ($destQuery) => $destQuery->where('user_id', Auth::id())))
                 ->with(['backup', 'deployments'])
                 ->first();
 
-            if ($deepLinked instanceof Restore && !$restores->contains('id', $deepLinked->id)) {
+            if ($deepLinked instanceof Restore && ! $restores->contains('id', $deepLinked->id)) {
                 $restores = $restores->push($deepLinked)->sortByDesc('id')->values();
             }
         }
@@ -309,13 +378,13 @@ new #[Title('Restore')] class extends Component {
         }
 
         $exists = Restore::executingOn($this->selectedServer)
-            ->whereHas('backup', fn($query) => $query->whereHas('repository.destination', fn($destQuery) => $destQuery->where('user_id', Auth::id())))
+            ->whereHas('backup', fn ($query) => $query->whereHas('repository.destination', fn ($destQuery) => $destQuery->where('user_id', Auth::id())))
             ->whereIn('status', [RestoreStatus::QUEUED, RestoreStatus::RUNNING])
             ->exists();
 
         // Reset dismiss flag when no in-flight restore exists, so the bar
         // reappears automatically when a new restore starts.
-        if (!$exists) {
+        if (! $exists) {
             $this->restoreBarDismissed = false;
         }
 
@@ -333,7 +402,7 @@ new #[Title('Restore')] class extends Component {
         }
 
         return Restore::executingOn($this->selectedServer)
-            ->whereHas('backup', fn($query) => $query->whereHas('repository.destination', fn($destQuery) => $destQuery->where('user_id', Auth::id())))
+            ->whereHas('backup', fn ($query) => $query->whereHas('repository.destination', fn ($destQuery) => $destQuery->where('user_id', Auth::id())))
             ->whereIn('status', [RestoreStatus::QUEUED, RestoreStatus::RUNNING])
             ->orderByRaw("case when status = 'running' then 0 else 1 end")
             ->orderByRaw('started_at desc nulls last')
@@ -360,10 +429,24 @@ new #[Title('Restore')] class extends Component {
 
         $this->authorize('update', $server);
 
+        // Resolve the target host (if any) against the eligible set. A
+        // missing, foreign, not-CONNECTED, or source-equal target aborts.
+        $target = $this->selectedTarget;
+
+        if ($this->targetServerId !== null && $target === null) {
+            $this->dispatch('toast', text: 'Invalid target server', variant: 'error');
+
+            return;
+        }
+
         // Reap orphaned QUEUED/RUNNING restores for this server BEFORE the
         // guard — a stranded row would otherwise refuse the very run that
         // could clear it.
-        app(\App\Services\Restore\StaleInFlightRestoreReaper::class)->reap($server);
+        app(StaleInFlightRestoreReaper::class)->reap($server);
+
+        if ($target !== null) {
+            app(StaleInFlightRestoreReaper::class)->reap($target);
+        }
 
         if ($this->serverHasActiveRestore) {
             $this->dispatch('toast', text: 'A restore is already running for this server', variant: 'error');
@@ -377,13 +460,13 @@ new #[Title('Restore')] class extends Component {
             // No component checkbox validation needed
         } else {
             // Component mode: at least one component checkbox must be checked
-            if (!$this->restoreDatabases && !$this->restorePersistent) {
+            if (! $this->restoreDatabases && ! $this->restorePersistent) {
                 $this->dispatch('toast', text: 'Select at least one component to restore', variant: 'error');
 
                 return;
             }
 
-            if ($this->restoreDatabases && !$this->backupHasDumps) {
+            if ($this->restoreDatabases && ! $this->backupHasDumps) {
                 $this->dispatch('toast', text: 'This backup contains no database dumps', variant: 'error');
 
                 return;
@@ -406,8 +489,22 @@ new #[Title('Restore')] class extends Component {
 
         $this->authorize('update', $server);
 
+        // Resolve the target host (if any) against the eligible set. A
+        // missing, foreign, not-CONNECTED, or source-equal target aborts.
+        $target = $this->selectedTarget;
+
+        if ($this->targetServerId !== null && $target === null) {
+            $this->dispatch('toast', text: 'Invalid target server', variant: 'error');
+
+            return;
+        }
+
         // Re-validate the guard at dispatch time (create-at-dispatch)
-        app(\App\Services\Restore\StaleInFlightRestoreReaper::class)->reap($server);
+        app(StaleInFlightRestoreReaper::class)->reap($server);
+
+        if ($target !== null) {
+            app(StaleInFlightRestoreReaper::class)->reap($target);
+        }
 
         if ($this->serverHasActiveRestore) {
             $this->dispatch('toast', text: 'A restore is already running for this server', variant: 'error');
@@ -421,13 +518,13 @@ new #[Title('Restore')] class extends Component {
             // (FileBrowser enforces cap server-side; empty array would be caught by runner)
         } else {
             // Component mode: at least one component checkbox must be checked
-            if (!$this->restoreDatabases && !$this->restorePersistent) {
+            if (! $this->restoreDatabases && ! $this->restorePersistent) {
                 $this->dispatch('toast', text: 'Select at least one component to restore', variant: 'error');
 
                 return;
             }
 
-            if ($this->restoreDatabases && !$this->backupHasDumps) {
+            if ($this->restoreDatabases && ! $this->backupHasDumps) {
                 $this->dispatch('toast', text: 'This backup contains no database dumps', variant: 'error');
 
                 return;
@@ -438,6 +535,7 @@ new #[Title('Restore')] class extends Component {
         $restore = Restore::create([
             'server_id' => $server->id,
             'backup_id' => $backup->id,
+            'target_server_id' => $this->targetServerId,
             'status' => RestoreStatus::QUEUED,
             'restore_databases' => $this->restoreDatabases,
             'restore_persistent' => $this->restorePersistent,
@@ -445,13 +543,13 @@ new #[Title('Restore')] class extends Component {
         ]);
 
         $runner = app(RestoreRunner::class);
-        $targetPath = $runner->buildTargetPath($restore);
+        $targetPath = $runner->buildTargetPath($restore, $target);
 
         $restore->update(['target_path' => $targetPath]);
 
         RunRestoreJob::dispatch($restore->id);
 
-        $audit->record(AuditAction::RESTORE_CREATE, AuditResult::SUCCESS, Restore::class, $restore->id, "Restore #{$restore->id} for {$server->name}", ['restore_id' => $restore->id, 'server_id' => $server->id, 'backup_id' => $restore->backup_id]);
+        $audit->record(AuditAction::RESTORE_CREATE, AuditResult::SUCCESS, Restore::class, $restore->id, "Restore #{$restore->id} for {$server->name}", ['restore_id' => $restore->id, 'server_id' => $server->id, 'backup_id' => $restore->backup_id, 'target_server_id' => $restore->target_server_id]);
 
         $this->dispatch('toast', text: 'Restore started — files land in a fresh folder, originals untouched', variant: 'success');
 
@@ -546,14 +644,14 @@ new #[Title('Restore')] class extends Component {
 
         $entry = collect($this->stacksInBackup)->firstWhere('handle', $stackHandle);
 
-        if (!is_array($entry)) {
+        if (! is_array($entry)) {
             $this->dispatch('toast', text: 'Selected stack is not available for this backup', variant: 'error');
 
             return;
         }
 
         $isPicked = in_array($stackHandle, $this->pickedStackHandles, true);
-        $nextHandles = $isPicked ? array_values(array_filter($this->pickedStackHandles, static fn(string $handle): bool => $handle !== $stackHandle)) : [...$this->pickedStackHandles, $stackHandle];
+        $nextHandles = $isPicked ? array_values(array_filter($this->pickedStackHandles, static fn (string $handle): bool => $handle !== $stackHandle)) : [...$this->pickedStackHandles, $stackHandle];
 
         $union = $this->unionPathsForStackHandles($server, $backup, $nextHandles);
 
@@ -585,11 +683,12 @@ new #[Title('Restore')] class extends Component {
 
         $backup = null;
         if ($server !== null) {
-            $backup = Backup::query()->where('server_id', $server->id)->restorable()->where('id', $this->backupId)->where('status', BackupStatus::COMPLETED)->whereNotNull('snapshot_id')->whereHas('repository.destination', fn($query) => $query->where('user_id', Auth::id()))->with('repository.destination')->first();
+            $backup = Backup::query()->where('server_id', $server->id)->restorable()->where('id', $this->backupId)->where('status', BackupStatus::COMPLETED)->whereNotNull('snapshot_id')->whereHas('repository.destination', fn ($query) => $query->where('user_id', Auth::id()))->with('repository.destination')->first();
         }
 
         return [$server, $backup];
     }
+
     /**
      * @param  list<string>  $handles
      * @return list<string>|null
@@ -607,7 +706,7 @@ new #[Title('Restore')] class extends Component {
         foreach ($handles as $handle) {
             $entry = $stacksByHandle->get($handle);
 
-            if (!is_array($entry)) {
+            if (! is_array($entry)) {
                 return null;
             }
 
@@ -642,6 +741,7 @@ new #[Title('Restore')] class extends Component {
 
     private function resetWizard(): void
     {
+        $this->targetServerId = null;
         $this->showConfirmModal = false;
         $this->showBrowseModal = false;
         $this->selectedBrowsePaths = [];
@@ -731,6 +831,18 @@ new #[Title('Restore')] class extends Component {
                                 <flux:select.option :value="$backupOption->id">
                                     #{{ $backupOption->id }} · {{ \App\Support\LocalTime::format($backupOption->created_at) }} ·
                                     {{ \Illuminate\Support\Str::limit($backupOption->snapshot_id, 16) }}
+                                </flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </flux:field>
+
+                    <flux:field>
+                        <flux:label>{{ __('Restore to (target host)') }}</flux:label>
+                        <flux:select wire:model.live="targetServerId" searchable data-test="restore-target-select" :disabled="$this->serverId === null">
+                            <flux:select.option value="">{{ __('Source server (default)') }}</flux:select.option>
+                            @foreach ($this->targetServers as $targetOption)
+                                <flux:select.option :value="$targetOption->id" :selected="$targetOption->id === (int) $this->targetServerId">
+                                    {{ $targetOption->name }}
                                 </flux:select.option>
                             @endforeach
                         </flux:select>
