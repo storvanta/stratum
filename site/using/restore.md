@@ -57,9 +57,18 @@ The scratch environment is an internal-only network with no egress, so a service
 
 ## Restore to another host
 
-The restore wizard accepts an optional target host (data restore only — no deploy step in this flow). Eligibility mirrors `RunMigrationJob`: the source and target share a `user_id`, the target is not the source, and the target's `connection_status` is `CONNECTED` (`app/Jobs/RunMigrationJob.php:99-117`). With no target selected the restore lands on the source server and the flow is byte-identical to the default.
+The restore wizard accepts an optional target host (cross-host data restore). Eligibility mirrors `RunMigrationJob`: the source and target share a `user_id`, the target is not the source, and the target's `connection_status` is `CONNECTED` (`app/Jobs/RunMigrationJob.php:99-117`). With no target selected the restore lands on the source server and the flow is byte-identical to the default.
 
 When a target is chosen, the data lands under `{restore.base_dir}/{targetServerId}/{backupId}/{restoreId}` on the chosen host — `RestoreRunner` keys the server segment by the execution host (`app/Services/Restore/RestoreRunner.php:103-109`, `app/Services/Restore/RestoreRunner.php:337-343`).
+
+### Optional deploy after a cross-host restore
+
+On a cross-host restore only, the confirm modal offers a checkbox labelled "Start stacks after the data lands" (`resources/views/pages/restores/⚡create.blade.php`, `deployAfterRestore` state, default `false`). It is hidden for same-host restores. Ticking it chains `RunDeploymentJob` on `COMPLETED` (`app/Jobs/RunRestoreJob.php:115-116`) and reuses ADR 0005 §4's excluded-mount deploy source contract verbatim: `DeploySourceRequirement::get()` over the backup's plan items restricted to the stacks that will deploy, `requiresUserDeploySource()` deciding which items need a user path, persisted on `BackupPlanItem.deploy_source_path` (`app/Services/Deploy/DeploySourceRequirement.php:44,149`).
+
+Guardrails:
+- A database-container stack in the deploying set with `restoreDatabases` false is rejected at both `openConfirm()` and `confirmRestore()` with "restore the databases too — deployed stacks start their database services from the restored dumps" (`resources/views/pages/restores/⚡create.blade.php`).
+- Required (persistent) excluded-mount sources must be provided; a missing path blocks `confirmRestore()` naming the application and mount path.
+- With stack selection (`pickedStackHandles`), `Restore.deploy_project_keys` carries the picked stacks' `ComposeStack::keyFor(project, working_dir)` keys; without selection it stays `null` and every staged stack deploys (`app/Models/Restore.php:29`).
 
 ## How it runs
 

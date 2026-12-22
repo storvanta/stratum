@@ -1401,3 +1401,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-22 task-1377 Friendly deploy slugs: name_override → derived label → raw project
 - 2026-12-22 task-1378 Restore wizard: optional target host for cross-host data restores
 - 2026-12-22 task-1379 Selected-stacks deploy filter: Restore.deploy_project_keys threads through planner and deployer
+- 2026-12-22 task-1380 Restore wizard: optional deploy after cross-host restore (default OFF)

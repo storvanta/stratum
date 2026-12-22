@@ -3149,3 +3149,375 @@ test('in-flight restore executing on target blocks confirm', function (): void {
     expect(Restore::where('status', RestoreStatus::QUEUED)->count())->toBe(0);
     Queue::assertNotPushed(RunRestoreJob::class);
 });
+
+test('deploy-after-restore checkbox is absent for same-host and unchecked by default cross-host', function (): void {
+    Queue::fake();
+
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    // Same-host: the modal never renders the deploy toggle.
+    Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->call('openConfirm')
+        ->assertDontSee('data-test="deploy-after-restore"', escape: false);
+
+    // Cross-host: the toggle renders and defaults to unchecked.
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->call('openConfirm');
+
+    $component->assertSee('data-test="deploy-after-restore"', escape: false)
+        ->assertSee('Start stacks after the data lands');
+
+    expect($component->get('deployAfterRestore'))->toBeFalse();
+});
+
+test('deploy after restore with a database stack and restoreDatabases false is rejected at openConfirm and confirmRestore', function (): void {
+    Queue::fake();
+
+    $this->backup->update([
+        'manifest' => [
+            'snapshot_paths' => ['/srv/web/web', '/srv/web/db', '/srv/web/docker-compose.yml'],
+            'compose_files' => [
+                [
+                    'project' => 'web',
+                    'working_dir' => '/srv/web',
+                    'files' => ['/srv/web/docker-compose.yml'],
+                    'status' => 'ok',
+                ],
+            ],
+            'db_dumps' => [],
+        ],
+    ]);
+
+    $web = Application::factory()->create([
+        'server_id' => $this->server->id,
+        'name' => 'Web',
+        'slug' => 'web',
+        'container_name' => 'web',
+        'image' => 'nginx:latest',
+        'compose_project' => 'web',
+        'compose_working_dir' => '/srv/web',
+    ]);
+    StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'application_id' => $web->id,
+        'host_path' => '/srv/web/web',
+        'mount_path' => '/data',
+    ]);
+
+    $database = Application::factory()->create([
+        'server_id' => $this->server->id,
+        'name' => 'Database',
+        'slug' => 'database',
+        'container_name' => 'database',
+        'compose_project' => 'web',
+        'compose_working_dir' => '/srv/web',
+        'image' => 'postgres:16',
+    ]);
+    StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'application_id' => $database->id,
+        'host_path' => '/srv/web/db',
+        'mount_path' => '/var/lib/postgresql/data',
+    ]);
+
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->set('restoreDatabases', false)
+        ->set('deployAfterRestore', true);
+
+    $component->call('openConfirm')
+        ->assertDispatched('toast', text: 'restore the databases too — deployed stacks start their database services from the restored dumps', variant: 'error');
+
+    expect($component->get('showConfirmModal'))->toBeFalse()
+        ->and(Restore::count())->toBe(0);
+
+    // The dispatch-time guard rejects too, with no row and no job.
+    $component->call('confirmRestore')
+        ->assertDispatched('toast', text: 'restore the databases too — deployed stacks start their database services from the restored dumps', variant: 'error');
+
+    expect(Restore::count())->toBe(0);
+    Queue::assertNotPushed(RunRestoreJob::class);
+});
+
+test('deploy after restore captures required deploy sources for picked stacks and persists the paths', function (): void {
+    Queue::fake();
+
+    // Two stacks share the project label but differ in working_dir; only the
+    // second is picked, so only its excluded mount may demand a deploy source.
+    $this->backup->update([
+        'manifest' => [
+            'snapshot_paths' => [
+                '/srv/shared-a/data',
+                '/srv/shared-a/docker-compose.yml',
+                '/srv/shared-b/data',
+                '/srv/shared-b/docker-compose.yml',
+            ],
+            'compose_files' => [
+                [
+                    'project' => 'shared',
+                    'working_dir' => '/srv/shared-a',
+                    'files' => ['/srv/shared-a/docker-compose.yml'],
+                    'status' => 'ok',
+                ],
+                [
+                    'project' => 'shared',
+                    'working_dir' => '/srv/shared-b',
+                    'files' => ['/srv/shared-b/docker-compose.yml'],
+                    'status' => 'ok',
+                ],
+            ],
+            'db_dumps' => [],
+        ],
+    ]);
+
+    $applicationA = Application::factory()->create([
+        'server_id' => $this->server->id,
+        'name' => 'Web A',
+        'slug' => 'web-a',
+        'container_name' => 'web-a',
+        'image' => 'nginx:latest',
+        'compose_project' => 'shared',
+        'compose_working_dir' => '/srv/shared-a',
+    ]);
+    $storageA = StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'application_id' => $applicationA->id,
+        'host_path' => '/srv/shared-a/data',
+        'mount_path' => '/data',
+    ]);
+
+    $applicationB = Application::factory()->create([
+        'server_id' => $this->server->id,
+        'name' => 'Web B',
+        'slug' => 'web-b',
+        'container_name' => 'web-b',
+        'image' => 'nginx:latest',
+        'compose_project' => 'shared',
+        'compose_working_dir' => '/srv/shared-b',
+    ]);
+    $storageB = StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'application_id' => $applicationB->id,
+        'host_path' => '/srv/shared-b/data',
+        'mount_path' => '/data',
+    ]);
+
+    $plan = $this->backup->plan;
+    $itemA = BackupPlanItem::factory()->excluded()->create([
+        'plan_id' => $plan->id,
+        'storage_item_id' => $storageA->id,
+    ]);
+    $itemB = BackupPlanItem::factory()->excluded()->create([
+        'plan_id' => $plan->id,
+        'storage_item_id' => $storageB->id,
+    ]);
+
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->set('deployAfterRestore', true);
+
+    $bStack = collect($component->get('stacksInBackup'))
+        ->first(fn (array $stack): bool => in_array($applicationB->id, $stack['application_ids'], true));
+    expect($bStack)->not->toBeNull();
+
+    $component->call('applyStackToggle', $bStack['handle'])
+        ->call('openConfirm')
+        ->assertSee('data-test="deploy-source-'.$storageB->id.'"', escape: false)
+        ->assertDontSee('data-test="deploy-source-'.$storageA->id.'"', escape: false);
+
+    // Exactly one required deploy-source input: the picked stack's excluded mount.
+    expect(substr_count($component->html(), 'data-test="deploy-source-'))->toBe(1);
+
+    $component->set('deploySourcePaths.'.$itemB->id, '/srv/shared-b/custom')
+        ->call('confirmRestore')
+        ->assertDispatched('toast', text: 'Restore started — files land in a fresh folder, originals untouched', variant: 'success');
+
+    expect($itemB->fresh()->deploy_source_path)->toBe('/srv/shared-b/custom')
+        ->and($itemA->fresh()->deploy_source_path)->toBeNull();
+
+    expect(Restore::where('backup_id', $this->backup->id)->firstOrFail()->deploy_after_restore)->toBeTrue();
+});
+
+test('deploy after restore with an empty required deploy source path blocks confirm and names the app and mount', function (): void {
+    Queue::fake();
+
+    $this->backup->update([
+        'manifest' => [
+            'snapshot_paths' => ['/srv/solo/data', '/srv/solo/docker-compose.yml'],
+            'compose_files' => [
+                [
+                    'project' => 'solo',
+                    'working_dir' => '/srv/solo',
+                    'files' => ['/srv/solo/docker-compose.yml'],
+                    'status' => 'ok',
+                ],
+            ],
+            'db_dumps' => [],
+        ],
+    ]);
+
+    $application = Application::factory()->create([
+        'server_id' => $this->server->id,
+        'name' => 'Solo App',
+        'slug' => 'solo-app',
+        'container_name' => 'solo-app',
+        'image' => 'nginx:latest',
+        'compose_project' => 'solo',
+        'compose_working_dir' => '/srv/solo',
+    ]);
+    StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'application_id' => $application->id,
+        'host_path' => '/srv/solo/data',
+        'mount_path' => '/data',
+    ]);
+
+    // Excluded mount with no host path: the deployer would otherwise throw.
+    $excludedStorage = StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'application_id' => $application->id,
+        'host_path' => null,
+        'mount_path' => '/var/lib/cache',
+    ]);
+    BackupPlanItem::factory()->excluded()->create([
+        'plan_id' => $this->backup->plan->id,
+        'storage_item_id' => $excludedStorage->id,
+    ]);
+
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->set('deployAfterRestore', true)
+        ->call('openConfirm')
+        ->assertSee('data-test="deploy-source-'.$excludedStorage->id.'"', escape: false);
+
+    $component->call('confirmRestore')
+        ->assertDispatched('toast', text: 'Deploy source path required for Solo App: /var/lib/cache', variant: 'error');
+
+    expect(Restore::count())->toBe(0);
+    Queue::assertNotPushed(RunRestoreJob::class);
+});
+
+test('confirm with deploy after restore and stack selection sets deploy_after_restore and deploy_project_keys', function (): void {
+    Queue::fake();
+
+    $this->backup->update([
+        'manifest' => [
+            'snapshot_paths' => [
+                '/srv/alpha/data',
+                '/srv/alpha/docker-compose.yml',
+                '/srv/beta/data',
+                '/srv/beta/docker-compose.yml',
+            ],
+            'compose_files' => [
+                [
+                    'project' => 'alpha',
+                    'working_dir' => '/srv/alpha',
+                    'files' => ['/srv/alpha/docker-compose.yml'],
+                    'status' => 'ok',
+                ],
+                [
+                    'project' => 'beta',
+                    'working_dir' => '/srv/beta',
+                    'files' => ['/srv/beta/docker-compose.yml'],
+                    'status' => 'ok',
+                ],
+            ],
+            'db_dumps' => [],
+        ],
+    ]);
+
+    $alpha = Application::factory()->create([
+        'server_id' => $this->server->id,
+        'name' => 'Alpha',
+        'slug' => 'alpha',
+        'container_name' => 'alpha',
+        'image' => 'nginx:latest',
+        'compose_project' => 'alpha',
+        'compose_working_dir' => '/srv/alpha',
+    ]);
+    StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'application_id' => $alpha->id,
+        'host_path' => '/srv/alpha/data',
+        'mount_path' => '/data',
+    ]);
+
+    $beta = Application::factory()->create([
+        'server_id' => $this->server->id,
+        'name' => 'Beta',
+        'slug' => 'beta',
+        'container_name' => 'beta',
+        'image' => 'nginx:latest',
+        'compose_project' => 'beta',
+        'compose_working_dir' => '/srv/beta',
+    ]);
+    StorageItem::factory()->create([
+        'server_id' => $this->server->id,
+        'application_id' => $beta->id,
+        'host_path' => '/srv/beta/data',
+        'mount_path' => '/data',
+    ]);
+
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->set('deployAfterRestore', true);
+
+    $stacks = collect($component->get('stacksInBackup'));
+    $alphaHandle = $stacks->first(fn (array $stack): bool => in_array($alpha->id, $stack['application_ids'], true))['handle'];
+    $betaHandle = $stacks->first(fn (array $stack): bool => in_array($beta->id, $stack['application_ids'], true))['handle'];
+
+    $component->call('applyStackToggle', $alphaHandle)
+        ->call('applyStackToggle', $betaHandle)
+        ->call('openConfirm')
+        ->call('confirmRestore')
+        ->assertDispatched('toast', text: 'Restore started — files land in a fresh folder, originals untouched', variant: 'success');
+
+    $restore = Restore::where('backup_id', $this->backup->id)->firstOrFail();
+
+    expect($restore->deploy_after_restore)->toBeTrue()
+        ->and($restore->deploy_project_keys)->toBe([
+            ComposeStack::keyFor('alpha', '/srv/alpha'),
+            ComposeStack::keyFor('beta', '/srv/beta'),
+        ]);
+});

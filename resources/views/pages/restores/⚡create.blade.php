@@ -10,10 +10,15 @@ use App\Livewire\Concerns\ProvidesRestoreArtifacts;
 use App\Livewire\Restore\FileBrowser;
 use App\Models\Application;
 use App\Models\Backup;
+use App\Models\BackupPlan;
+use App\Models\BackupPlanItem;
 use App\Models\ComposeStack;
 use App\Models\Restore;
 use App\Models\Server;
 use App\Services\AuditLogger;
+use App\Services\Backup\DatabaseContainerDetector;
+use App\Services\Deploy\DeploySourceRequirement;
+use App\Services\Deploy\ManifestComposeFile;
 use App\Services\Restore\AppRestorePathResolver;
 use App\Services\Restore\RestoreRunner;
 use App\Services\Restore\StaleInFlightRestoreReaper;
@@ -55,7 +60,14 @@ new #[Title('Restore')] class extends Component
     /** @var list<string> */
     public array $pickedStackHandles = [];
 
+    public bool $deployAfterRestore = false;
+
+    /** @var array<int, string> */
+    public array $deploySourcePaths = [];
+
     public bool $restoreBarDismissed = false;
+
+    private ?DeploySourceRequirement $deploySourceRequirementInstance = null;
 
     /**
      * The authenticated user's servers that have at least one restorable
@@ -270,6 +282,8 @@ new #[Title('Restore')] class extends Component
         $this->restorePersistent = true;
         $this->selectedBrowsePaths = [];
         $this->pickedStackHandles = [];
+        $this->deployAfterRestore = false;
+        $this->deploySourcePaths = [];
     }
 
     public function updatedBackupId(): void
@@ -278,6 +292,7 @@ new #[Title('Restore')] class extends Component
         $this->restorePersistent = true;
         $this->selectedBrowsePaths = [];
         $this->pickedStackHandles = [];
+        $this->deploySourcePaths = [];
     }
 
     public function mount(): void
@@ -411,6 +426,204 @@ new #[Title('Restore')] class extends Component
     }
 
     /**
+     * Memoized DeploySourceRequirement instance shared across the component.
+     */
+    private function deploySourceRequirement(): DeploySourceRequirement
+    {
+        return $this->deploySourceRequirementInstance ??= new DeploySourceRequirement;
+    }
+
+    /**
+     * Plan items with SKIP or EXCLUDE policy that require deploy source paths when deployAfterRestore is true,
+     * restricted to the stacks that will deploy.
+     *
+     * @return Collection<int, BackupPlanItem>
+     */
+    #[Computed]
+    public function deploySourceItems(): Collection
+    {
+        $backup = $this->selectedBackup;
+
+        if ($backup === null) {
+            return collect();
+        }
+
+        $plan = $backup->plan;
+
+        if ($plan === null) {
+            return collect();
+        }
+
+        $manifestComposeFiles = $backup->manifest['compose_files'] ?? [];
+
+        // Restrict to stacks that will deploy when stack selection is used.
+        $pickedKeys = $this->pickedStackKeys();
+
+        if ($this->pickedStackHandles !== [] && $pickedKeys !== []) {
+            $manifestComposeFiles = collect($manifestComposeFiles)
+                ->filter(function (array $file) use ($pickedKeys): bool {
+                    $project = $file['project'] ?? null;
+
+                    if ($project === null || $project === '' || $project === 'unknown') {
+                        return false;
+                    }
+
+                    return in_array(
+                        ComposeStack::keyFor($project, $file['working_dir'] ?? null),
+                        $pickedKeys,
+                        true,
+                    );
+                })
+                ->values()
+                ->all();
+        }
+
+        $manifestComposeFiles = collect($manifestComposeFiles)
+            ->map(fn (array $file) => new ManifestComposeFile(
+                project: $file['project'] ?? null,
+                status: $file['status'] ?? null,
+                workingDir: $file['working_dir'] ?? null,
+                files: $file['files'] ?? null,
+            ))
+            ->all();
+
+        $requirement = $this->deploySourceRequirement();
+
+        $items = $requirement->get($plan, $manifestComposeFiles)
+            ->reject(fn (BackupPlanItem $item): bool => $requirement->isStaleForDeploy($item));
+
+        if ($this->pickedStackHandles !== [] && $pickedKeys !== []) {
+            $items = $items->filter(function (BackupPlanItem $item) use ($pickedKeys): bool {
+                $application = $item->storageItem?->application;
+
+                if ($application === null || $application->compose_project === null || $application->compose_project === '' || $application->compose_project === 'unknown') {
+                    return false;
+                }
+
+                return in_array(
+                    ComposeStack::keyFor($application->compose_project, $application->compose_working_dir),
+                    $pickedKeys,
+                    true,
+                );
+            });
+        }
+
+        return $items->values();
+    }
+
+    /**
+     * Effective deploy source path for a plan item.
+     */
+    private function effectiveDeploySourcePath(BackupPlanItem $item): string
+    {
+        if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
+            return '';
+        }
+
+        return $this->deploySourcePaths[$item->id] ?? ($item->deploy_source_path ?? ($item->storageItem?->host_path ?? ''));
+    }
+
+    /**
+     * Seed deploySourcePaths with the effective default for every deploy source
+     * item that requires a user deploy source.
+     */
+    private function seedDeploySourcePaths(): void
+    {
+        foreach ($this->deploySourceItems as $item) {
+            if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
+                continue;
+            }
+
+            if (! array_key_exists($item->id, $this->deploySourcePaths)) {
+                $this->deploySourcePaths[$item->id] = $this->effectiveDeploySourcePath($item);
+            }
+        }
+    }
+
+    /**
+     * Compose keys of the picked stacks.
+     *
+     * @return list<string>
+     */
+    private function pickedStackKeys(): array
+    {
+        if ($this->pickedStackHandles === []) {
+            return [];
+        }
+
+        $stacksByHandle = collect($this->stacksInBackup)->keyBy('handle');
+        $keys = [];
+
+        foreach ($this->pickedStackHandles as $handle) {
+            $entry = $stacksByHandle->get($handle);
+
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $apps = Application::query()->whereIn('id', $entry['application_ids'])->get();
+
+            foreach ($apps as $app) {
+                if ($app->compose_project === null || $app->compose_project === '' || $app->compose_project === 'unknown') {
+                    continue;
+                }
+
+                $key = ComposeStack::keyFor($app->compose_project, $app->compose_working_dir);
+
+                if (! in_array($key, $keys, true)) {
+                    $keys[] = $key;
+                }
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Applications belonging to the stacks that will deploy.
+     *
+     * @return Collection<int, Application>
+     */
+    private function deployingApplications(): Collection
+    {
+        $stacks = $this->stacksInBackup;
+        $handles = $this->pickedStackHandles !== [] ? $this->pickedStackHandles : array_column($stacks, 'handle');
+
+        $stacksByHandle = collect($stacks)->keyBy('handle');
+        $ids = [];
+
+        foreach ($handles as $handle) {
+            $entry = $stacksByHandle->get($handle);
+
+            if (is_array($entry)) {
+                foreach ($entry['application_ids'] as $id) {
+                    $ids[] = $id;
+                }
+            }
+        }
+
+        if ($ids === []) {
+            return collect();
+        }
+
+        return Application::query()->whereIn('id', $ids)->get();
+    }
+
+    /**
+     * Whether any deploying stack contains a database container.
+     */
+    private function deployingStackHasDatabase(): bool
+    {
+        foreach ($this->deployingApplications() as $application) {
+            if (DatabaseContainerDetector::engineFor((string) ($application->image ?? '')) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Validate the selection and open the confirmation modal.
      * The QUEUED Restore row is created at dispatch time in confirmRestore()
      * (create-at-dispatch), so an abandoned modal never leaves a row that
@@ -473,6 +686,15 @@ new #[Title('Restore')] class extends Component
             }
         }
 
+        // Database hard-require for deploy-after-restore
+        if ($this->deployAfterRestore && $this->deployingStackHasDatabase() && ! $this->restoreDatabases) {
+            $this->dispatch('toast', text: 'restore the databases too — deployed stacks start their database services from the restored dumps', variant: 'error');
+
+            return;
+        }
+
+        $this->seedDeploySourcePaths();
+
         $this->showConfirmModal = true;
     }
 
@@ -531,6 +753,60 @@ new #[Title('Restore')] class extends Component
             }
         }
 
+        // Database hard-require for deploy-after-restore
+        if ($this->deployAfterRestore && $this->deployingStackHasDatabase() && ! $this->restoreDatabases) {
+            $this->dispatch('toast', text: 'restore the databases too — deployed stacks start their database services from the restored dumps', variant: 'error');
+
+            return;
+        }
+
+        // Excluded-mount deploy source capture
+        if ($this->deployAfterRestore) {
+            $unresolved = [];
+
+            foreach ($this->deploySourceItems as $item) {
+                if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
+                    continue;
+                }
+
+                $path = $this->effectiveDeploySourcePath($item);
+
+                if ($path === '') {
+                    $applicationName = $item->storageItem?->application?->name ?? $item->storageItem?->name ?? 'Unknown';
+
+                    $unresolved[] = $applicationName.': '.$item->mount_path;
+                }
+            }
+
+            if ($unresolved !== []) {
+                $this->dispatch('toast', text: 'Deploy source path required for '.implode(', ', $unresolved), variant: 'error');
+
+                return;
+            }
+
+            // Persist provided paths
+            foreach ($this->deploySourceItems as $item) {
+                if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
+                    continue;
+                }
+
+                $path = $this->effectiveDeploySourcePath($item);
+
+                if ($item->deploy_source_path !== $path) {
+                    $item->update(['deploy_source_path' => $path]);
+                }
+            }
+        }
+
+        // Compute deploy_project_keys when stack selection used
+        $deployProjectKeys = null;
+
+        if ($this->pickedStackHandles !== []) {
+            $keys = $this->pickedStackKeys();
+
+            $deployProjectKeys = $keys === [] ? null : $keys;
+        }
+
         // Create the QUEUED Restore row at dispatch moment
         $restore = Restore::create([
             'server_id' => $server->id,
@@ -540,6 +816,8 @@ new #[Title('Restore')] class extends Component
             'restore_databases' => $this->restoreDatabases,
             'restore_persistent' => $this->restorePersistent,
             'include_paths' => $this->hasBrowseSelection ? $this->selectedBrowsePaths : null,
+            'deploy_after_restore' => $this->deployAfterRestore,
+            'deploy_project_keys' => $deployProjectKeys,
         ]);
 
         $runner = app(RestoreRunner::class);
@@ -749,6 +1027,8 @@ new #[Title('Restore')] class extends Component
         $this->backupId = null;
         $this->restoreDatabases = false;
         $this->restorePersistent = true;
+        $this->deployAfterRestore = false;
+        $this->deploySourcePaths = [];
     }
 };
 ?>
@@ -1148,6 +1428,28 @@ new #[Title('Restore')] class extends Component
                             <flux:text size="sm" class="mt-2">
                                 {{ __('A fresh numbered folder under this base is created for this run.') }}
                             </flux:text>
+                        </div>
+                    @endif
+
+                    @if ($this->selectedTarget !== null)
+                        <div class="mt-4 space-y-3">
+                            <flux:field>
+                                <flux:checkbox wire:model="deployAfterRestore" data-test="deploy-after-restore" :label="__('Start stacks after the data lands')" />
+                            </flux:field>
+
+                            @if ($this->deployAfterRestore && $this->deploySourceItems->isNotEmpty())
+                                <div class="space-y-2">
+                                    @foreach ($this->deploySourceItems as $item)
+                                        @if (! $this->deploySourceRequirement()->requiresUserDeploySource($item))
+                                            @continue
+                                        @endif
+                                        <flux:field>
+                                            <flux:label>{{ $item->storageItem?->application?->name ?? $item->storageItem?->name }} — {{ $item->mount_path }}</flux:label>
+                                            <flux:input wire:model.live.debounce.300ms="deploySourcePaths.{{ $item->id }}" :value="$this->effectiveDeploySourcePath($item)" placeholder="{{ $item->storageItem?->host_path ?? __('Enter deploy source path') }}" data-test="deploy-source-{{ $item->storageItem?->id ?? $item->id }}" />
+                                        </flux:field>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                     @endif
 
