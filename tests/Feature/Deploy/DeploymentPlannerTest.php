@@ -6,15 +6,19 @@ use App\Enums\RestoreStatus;
 use App\Models\Application;
 use App\Models\Backup;
 use App\Models\BackupDestination;
+use App\Models\ComposeStack;
 use App\Models\Restore;
 use App\Models\Server;
 use App\Models\StorageItem;
 use App\Models\User;
 use App\Services\Backup\DatabaseContainerDetector;
 use App\Services\Deploy\DeploymentPlanner;
+use App\Services\Deploy\DeploymentSlugCollisionException;
 use App\Services\Deploy\StackProjectPlanBuilder;
 use App\Services\Shared\ComposeInputResolver;
+use App\Services\StorageDiscovery\ApplicationNaming;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -2301,5 +2305,182 @@ describe('DeploymentPlanner::build - unlabelled compose entries resolve data', f
             // Engine should be derived from Application image (postgres), not from digest
             expect($service['engine'])->toBe('postgres');
         });
+    });
+});
+
+describe('DeploymentPlanner::build - friendly deploy slugs', function (): void {
+    it('uses name_override when set for exact (project, working_dir)', function (): void {
+        ComposeStack::factory()->create([
+            'server_id' => $this->server->id,
+            'compose_project' => 'rawproj',
+            'compose_working_dir' => '/opt/app',
+            'name_override' => 'Friendly Name',
+        ]);
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [[
+                    'project' => 'rawproj',
+                    'working_dir' => '/opt/app',
+                    'files' => ['/opt/app/docker-compose.yml'],
+                    'status' => 'ok',
+                ]],
+                'db_dumps' => [],
+            ],
+        ]);
+        $restore = Restore::factory()->create([
+            'server_id' => $this->server->id,
+            'backup_id' => $this->backup->id,
+            'target_server_id' => $this->targetServer->id,
+            'target_path' => '/var/tmp/stratum/restores/1/1/1',
+            'status' => RestoreStatus::COMPLETED,
+        ]);
+        $composeYaml = ['/var/tmp/stratum/restores/1/1/1/opt/app/docker-compose.yml' => "services:\n  web:\n    image: nginx:latest\n"];
+        $planner = new DeploymentPlanner($this->stackProjectPlanBuilder, $this->composeInputResolver);
+        $plan = $planner->build($restore, '/mnt/deploy', $composeYaml);
+        expect($plan['projects'][0]['slug'])->toBe('stratum-'.$this->targetServer->id.'-'.$restore->id.'-friendly-name');
+        expect($plan['projects'][0]['project'])->toBe('rawproj');
+    });
+
+    it('uses raw label when no override and no derived label', function (): void {
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [[
+                    'project' => 'my-app',
+                    'working_dir' => '/opt/app',
+                    'files' => ['/opt/app/docker-compose.yml'],
+                    'status' => 'ok',
+                ]],
+                'db_dumps' => [],
+            ],
+        ]);
+        $restore = Restore::factory()->create([
+            'server_id' => $this->server->id,
+            'backup_id' => $this->backup->id,
+            'target_server_id' => $this->targetServer->id,
+            'target_path' => '/var/tmp/stratum/restores/1/1/1',
+            'status' => RestoreStatus::COMPLETED,
+        ]);
+        $composeYaml = ['/var/tmp/stratum/restores/1/1/1/opt/app/docker-compose.yml' => "services:\n  web:\n    image: nginx:latest\n"];
+        $planner = new DeploymentPlanner($this->stackProjectPlanBuilder, $this->composeInputResolver);
+        $plan = $planner->build($restore, '/mnt/deploy', $composeYaml);
+        expect($plan['projects'][0]['slug'])->toBe('stratum-'.$this->targetServer->id.'-'.$restore->id.'-my-app');
+        expect($plan['projects'][0]['project'])->toBe('my-app');
+    });
+
+    it('derives the friendly label when no override is set', function (): void {
+        $app = Application::factory()->create([
+            'server_id' => $this->server->id,
+            'compose_project' => 'nwckw4scwk048s4o0wo4gc4c',
+            'compose_working_dir' => '/opt/immich',
+            'container_name' => 'immich-panda-web',
+            'slug' => 'immich-panda-web',
+            'image' => 'ghcr.io/immich-app/immich-server:v1.119.0',
+            'metadata' => ['labels' => ['com.docker.compose.service' => 'web']],
+        ]);
+
+        $labels = ApplicationNaming::projectLabels(
+            $this->server->id,
+            ApplicationNaming::factsFor(collect([$app])),
+        );
+        $derived = $labels['nwckw4scwk048s4o0wo4gc4c'] ?? null;
+        expect($derived)->toBeString()->not->toBe('nwckw4scwk048s4o0wo4gc4c');
+
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [[
+                    'project' => 'nwckw4scwk048s4o0wo4gc4c',
+                    'working_dir' => '/opt/immich',
+                    'files' => ['/opt/immich/docker-compose.yml'],
+                    'status' => 'ok',
+                ]],
+                'db_dumps' => [],
+            ],
+        ]);
+        $restore = Restore::factory()->create([
+            'server_id' => $this->server->id,
+            'backup_id' => $this->backup->id,
+            'target_server_id' => $this->targetServer->id,
+            'target_path' => '/var/tmp/stratum/restores/1/1/1',
+            'status' => RestoreStatus::COMPLETED,
+        ]);
+        $composeYaml = ['/var/tmp/stratum/restores/1/1/1/opt/immich/docker-compose.yml' => "services:\n  web:\n    image: ghcr.io/immich-app/immich-server:v1.119.0\n"];
+        $planner = new DeploymentPlanner($this->stackProjectPlanBuilder, $this->composeInputResolver);
+        $plan = $planner->build($restore, '/mnt/deploy', $composeYaml);
+
+        expect($plan['projects'][0]['project'])->toBe('nwckw4scwk048s4o0wo4gc4c');
+        expect($plan['projects'][0]['slug'])
+            ->toBe('stratum-'.$this->targetServer->id.'-'.$restore->id.'-'.Str::slug($derived));
+    });
+
+    it('keeps the raw manifest project on the plan entry when the slug is friendly', function (): void {
+        ComposeStack::factory()->create([
+            'server_id' => $this->server->id,
+            'compose_project' => 'hash-project',
+            'compose_working_dir' => '/opt/app',
+            'name_override' => 'Friendly Name',
+        ]);
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [[
+                    'project' => 'hash-project',
+                    'working_dir' => '/opt/app',
+                    'files' => ['/opt/app/docker-compose.yml'],
+                    'status' => 'ok',
+                ]],
+                'db_dumps' => [],
+            ],
+        ]);
+        $restore = Restore::factory()->create([
+            'server_id' => $this->server->id,
+            'backup_id' => $this->backup->id,
+            'target_server_id' => $this->targetServer->id,
+            'target_path' => '/var/tmp/stratum/restores/1/1/1',
+            'status' => RestoreStatus::COMPLETED,
+        ]);
+        $composeYaml = ['/var/tmp/stratum/restores/1/1/1/opt/app/docker-compose.yml' => "services:\n  web:\n    image: nginx:latest\n"];
+        $planner = new DeploymentPlanner($this->stackProjectPlanBuilder, $this->composeInputResolver);
+        $plan = $planner->build($restore, '/mnt/deploy', $composeYaml);
+
+        expect($plan['projects'][0]['project'])->toBe('hash-project');
+        expect($plan['projects'][0]['slug'])
+            ->toBe('stratum-'.$this->targetServer->id.'-'.$restore->id.'-friendly-name');
+    });
+
+    it('throws DeploymentSlugCollisionException on friendly slug collision', function (): void {
+        ComposeStack::factory()->create([
+            'server_id' => $this->server->id,
+            'compose_project' => 'a',
+            'compose_working_dir' => '/opt/a',
+            'name_override' => 'Alpha One',
+        ]);
+        ComposeStack::factory()->create([
+            'server_id' => $this->server->id,
+            'compose_project' => 'b',
+            'compose_working_dir' => '/opt/b',
+            'name_override' => 'alpha-one',
+        ]);
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [
+                    ['project' => 'a', 'working_dir' => '/opt/a', 'files' => ['/opt/a/docker-compose.yml'], 'status' => 'ok'],
+                    ['project' => 'b', 'working_dir' => '/opt/b', 'files' => ['/opt/b/docker-compose.yml'], 'status' => 'ok'],
+                ],
+                'db_dumps' => [],
+            ],
+        ]);
+        $restore = Restore::factory()->create([
+            'server_id' => $this->server->id,
+            'backup_id' => $this->backup->id,
+            'target_server_id' => $this->targetServer->id,
+            'target_path' => '/var/tmp/stratum/restores/1/1/1',
+            'status' => RestoreStatus::COMPLETED,
+        ]);
+        $composeYaml = [
+            '/var/tmp/stratum/restores/1/1/1/opt/a/docker-compose.yml' => "services:\n  web:\n    image: nginx:latest\n",
+            '/var/tmp/stratum/restores/1/1/1/opt/b/docker-compose.yml' => "services:\n  web:\n    image: nginx:latest\n",
+        ];
+        $planner = new DeploymentPlanner($this->stackProjectPlanBuilder, $this->composeInputResolver);
+        expect(fn () => $planner->build($restore, '/mnt/deploy', $composeYaml))
+            ->toThrow(DeploymentSlugCollisionException::class);
     });
 });

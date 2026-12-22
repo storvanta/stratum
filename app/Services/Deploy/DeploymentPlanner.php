@@ -4,11 +4,14 @@ namespace App\Services\Deploy;
 
 use App\Models\Application;
 use App\Models\Backup;
+use App\Models\ComposeStack;
 use App\Models\Restore;
+use App\Models\Server;
 use App\Models\StorageItem;
 use App\Models\User;
 use App\Services\Backup\BackupImageReferences;
 use App\Services\Shared\ComposeInputResolver;
+use App\Services\StorageDiscovery\ApplicationNaming;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -129,18 +132,22 @@ class DeploymentPlanner
 
             if ($rawProject !== null && $rawProject !== '' && $rawProject !== 'unknown') {
                 $project = $rawProject;
+                // Friendly deploy slug: name_override -> derived label -> raw project
+                $slugProjectName = $this->friendlyDeploySlugName($sourceServer, (string) $rawProject, (string) $workingDir, $allApplications);
             } elseif ($isExplicitUnknownLabelled) {
                 $project = 'unknown';
+                $slugProjectName = 'unknown';
             } else {
                 // Derive stable unique key from working_dir and index
                 $baseName = $workingDir !== '' ? basename($workingDir) : 'project';
                 $project = $baseName.'-'.($index + 1);
+                $slugProjectName = $project;
             }
 
             $restoreId = $restore->id;
 
             // Build slug: stratum-<targetServerId>-<restoreId>-<project-slug>
-            $slug = 'stratum-'.$targetServerId.'-'.$restoreId.'-'.Str::slug($project);
+            $slug = 'stratum-'.$targetServerId.'-'.$restoreId.'-'.Str::slug($slugProjectName);
 
             // Check for slug collision within this plan
             if (isset($slugsInPlan[$slug])) {
@@ -265,5 +272,50 @@ class DeploymentPlanner
             'deploy_root' => $deployRoot,
             'projects' => $projects,
         ];
+    }
+
+    /**
+     * Resolve the friendly stack name used in the deploy slug for a labelled
+     * manifest entry, per the precedence:
+     *   1. ComposeStack.name_override of the source-server stack row matching
+     *      ComposeStack::keyFor(project, working_dir), when set and non-empty;
+     *   2. the derived stack label from ApplicationNaming::projectLabels();
+     *   3. the raw project label.
+     *
+     * @param  Collection<int, Application>  $allApplications
+     */
+    private function friendlyDeploySlugName(Server $sourceServer, string $rawProject, string $workingDir, Collection $allApplications): string
+    {
+        // 1. ComposeStack name_override — exact (project, working_dir) match
+        $stackRows = ComposeStack::where('server_id', $sourceServer->id)->get()->keyBy(
+            fn (ComposeStack $stack): string => ComposeStack::keyFor($stack->compose_project, $stack->compose_working_dir)
+        );
+        $stackRow = $stackRows->get(ComposeStack::keyFor($rawProject, $workingDir));
+        if ($stackRow instanceof ComposeStack
+            && is_string($stackRow->name_override)
+            && $stackRow->name_override !== '') {
+            return $stackRow->name_override;
+        }
+
+        // 2. Derived label — regroup by (project, working_dir) for this entry, matching
+        //    the restore wizard's stack grouping.
+        $projectApps = $allApplications
+            ->groupBy(fn (Application $app): string => $app->compose_project === null
+                ? 'app-'.$app->id
+                : ComposeStack::keyFor($app->compose_project, $app->compose_working_dir))
+            ->get(ComposeStack::keyFor($rawProject, $workingDir), collect());
+
+        if ($projectApps->isNotEmpty()) {
+            $labels = ApplicationNaming::projectLabels(
+                (int) $sourceServer->id,
+                ApplicationNaming::factsFor($projectApps),
+            );
+            if (isset($labels[$rawProject]) && $labels[$rawProject] !== '') {
+                return $labels[$rawProject];
+            }
+        }
+
+        // 3. Raw project label
+        return $rawProject;
     }
 }

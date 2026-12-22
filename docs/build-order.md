@@ -1398,3 +1398,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-22 task-1374 Hero story fills the phone: stacked-hero image rules at every viewport
 - 2026-12-22 task-1375 Product-story carries the site hero; the hero-story variant retires
 - 2026-12-22 task-1376 Plan and Verify scenes: path labels fit their rows; harness covers the row boxes
+- 2026-12-22 task-1377 Friendly deploy slugs: name_override → derived label → raw project
