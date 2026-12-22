@@ -18,6 +18,11 @@ const ASSETS = [
             { label: /^PERSISTENT$/, pill: 'chip1' },
             { label: /^REGENERATABLE$/, pill: 'chip2' },
             { label: /^DERIVED$/, pill: 'chip3' },
+            { label: /\/volumes\/postgres/, container: 'row-box inc-1' },
+            { label: /\/tmp\/transcode/, container: 'row-box inc-2' },
+            { label: /\/srv\/app\/node_modules/, container: 'row-box exc-1' },
+            { label: /\/volumes\/postgres/, container: 'row-box ver-1' },
+            { label: /\/tmp\/transcode/, container: 'row-box ver-2' },
         ],
         markers: {
             25: [
@@ -67,6 +72,8 @@ const PERCENTS = [25, 50, 65, 75, 90];
 const FRAME_LABEL = { 'product-story': 'demo' };
 const REQUIRED_FRAMES = [
     { asset: 'product-story', percent: 50 },
+    { asset: 'product-story', percent: 65 },
+    { asset: 'product-story', percent: 75 },
 ];
 function requiredFrame(assetName, percent) {
     return REQUIRED_FRAMES.some((f) => f.asset === assetName && f.percent === percent);
@@ -199,7 +206,9 @@ function checkFontEmbedded(snapshot, asset) {
 }
 
 function hasClass(el, cls) {
-    return (' ' + (el.className || '') + ' ').includes(' ' + cls + ' ');
+    const tokens = String(cls || '').trim().split(/\s+/).filter(Boolean);
+    const hay = ' ' + (el.className || '') + ' ';
+    return tokens.length > 0 && tokens.every((t) => hay.includes(' ' + t + ' '));
 }
 
 // pill-fit: each configured chip's label text must sit inside its pill rect
@@ -210,22 +219,28 @@ function checkPillFit(snapshot, asset) {
     const pills = (asset.pills || []);
     const vTexts = visibleTexts(snapshot);
     const visiblePills = (snapshot.elements || []).filter((el) => {
-        return (el.effOpacity || 0) > 0.5 && el.bbox && pills.some((p) => hasClass(el, p.pill));
+        return (el.effOpacity || 0) > 0.5 && el.bbox && pills.some((p) => p.pill && hasClass(el, p.pill));
     });
-    const pillFor = (el) => pills.find((p) => hasClass(el, p.pill));
+    const visibleContainers = (snapshot.elements || []).filter((el) => {
+        return (el.effOpacity || 0) > 0.5 && el.bbox && pills.some((p) => p.container && hasClass(el, p.container));
+    });
+    const pillFor = (el) => pills.find((p) => p.pill && hasClass(el, p.pill));
+    const containerFor = (el) => pills.find((p) => p.container && hasClass(el, p.container));
     let fail = '';
     for (const p of pills) {
-        const pill = visiblePills.find((el) => hasClass(el, p.pill));
-        if (!pill) continue; // pill not painted at this sampled moment
+        const cls = p.pill || p.container;
+        const pool = p.pill ? visiblePills : visibleContainers;
+        const rect = pool.find((el) => hasClass(el, cls));
+        if (!rect) continue; // not painted at this sampled moment
         const text = vTexts.find((t) => t.bbox && p.label.test(t.text));
-        if (!text) { fail = `missing visible label for ${p.pill}`; break; }
+        if (!text) { fail = `missing visible label for ${cls}`; break; }
         const t = text.bbox;
-        const r = pill.bbox;
+        const r = rect.bbox;
         const tol = 2;
         if (!(t.x >= r.x - tol && t.y >= r.y - tol &&
               t.x + t.width <= r.x + r.width + tol &&
               t.y + t.height <= r.y + r.height + tol)) {
-            fail = `${p.pill} label not contained in its pill (±2px)`;
+            fail = `${cls} label not contained in its container (±2px)`;
             break;
         }
     }
@@ -345,7 +360,10 @@ async function freeze(page, percent, duration) {
                                 document.documentElement.style.background = b;
                             }, bg.value);
                             await page.waitForTimeout(100);
-                            const outPath = path.resolve('.', '.foreman/scratch', `${FRAME_LABEL[asset.name]}-${percent}-${bg.name}.png`);
+                            const outDir = path.resolve(__dirname, '..', '..', '..', 'scratch');
+                            const fs = require('fs');
+                            fs.mkdirSync(outDir, { recursive: true });
+                            const outPath = path.resolve(outDir, `${FRAME_LABEL[asset.name]}-${percent}-${bg.name}.png`);
                             await page.screenshot({ path: outPath, fullPage: true });
                             console.log(`FRAME ${outPath}`);
                         } catch (err) {
@@ -361,6 +379,7 @@ async function freeze(page, percent, duration) {
                         checkHeadingContrast(snapshot, bg.value),
                         checkInBounds(snapshot, asset.viewBox),
                         checkFontEmbedded(snapshot, asset),
+                        checkPillFit(snapshot, asset),
                     ];
 
                     console.log(`SAMPLE ${asset.name} ${percent}% ${bg.name}`);

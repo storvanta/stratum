@@ -206,12 +206,12 @@
     <g class="incGroup incSlide">
       <text x="24" y="96" class="sans" font-family="'Instrument Sans', ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="600" fill="#22c55e">INCLUDED (2)</text>
       <g>
-        <rect x="24" y="108" width="440" height="60" rx="6" fill="#27272a" stroke="#2563EB"/>
-        <text x="40" y="132" class="mono" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#e4e4e7">/var/lib/docker/volumes/postgres</text>
+        <rect x="24" y="100" width="440" height="68" rx="6" class="row-box inc-1" fill="#27272a" stroke="#2563EB"/>
+        <text x="40" y="132" class="mono" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#e4e4e7">/volumes/postgres</text>
         <text x="40" y="164" class="sans" font-family="'Instrument Sans', ui-sans-serif, system-ui, sans-serif" font-size="20" fill="#a1a1aa">PERSISTENT · EXPLICIT</text>
       </g>
       <g>
-        <rect x="24" y="180" width="440" height="60" rx="6" fill="#27272a" stroke="#2563EB"/>
+        <rect x="24" y="172" width="440" height="68" rx="6" class="row-box inc-2" fill="#27272a" stroke="#2563EB"/>
         <text x="40" y="204" class="mono" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#e4e4e7">/tmp/transcode</text>
         <text x="40" y="236" class="sans" font-family="'Instrument Sans', ui-sans-serif, system-ui, sans-serif" font-size="20" fill="#a1a1aa">DERIVED · LIKELY</text>
       </g>
@@ -219,13 +219,13 @@
 
     <text x="24" y="268" class="sans" font-family="'Instrument Sans', ui-sans-serif, system-ui, sans-serif" font-size="24" font-weight="600" fill="#71717a">EXCLUDED (1)</text>
     <g>
-      <rect x="24" y="280" width="440" height="60" rx="6" fill="#27272a" stroke="#3f3f46"/>
+      <rect x="24" y="272" width="440" height="68" rx="6" class="row-box exc-1" fill="#27272a" stroke="#3f3f46"/>
       <text x="40" y="304" class="mono" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#e4e4e7">/srv/app/node_modules</text>
       <text x="40" y="332" class="sans" font-family="'Instrument Sans', ui-sans-serif, system-ui, sans-serif" font-size="20" fill="#a1a1aa">REGENERATABLE · CONFIDENT</text>
     </g>
 
     <g>
-      <rect x="24" y="348" width="440" height="60" rx="6" fill="#27272a" stroke="#3f3f46"/>
+      <rect x="24" y="348" width="440" height="60" rx="6" class="row-box exc-bytes" fill="#27272a" stroke="#3f3f46"/>
       <text x="40" y="368" class="sans" font-family="'Instrument Sans', ui-sans-serif, system-ui, sans-serif" font-size="20" fill="#a1a1aa">Excluded bytes:</text>
       <text x="40" y="396" class="cnt c0 mono" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" font-weight="600" fill="#e4e4e7">0.0 GB</text>
       <text x="40" y="396" class="cnt c1 mono" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" font-weight="600" fill="#e4e4e7">9.3 GB</text>
@@ -251,11 +251,11 @@
 
     <text x="24" y="96" class="sans" font-family="'Instrument Sans', ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="600" fill="#22c55e">INCLUDED (2)</text>
     <g>
-      <rect x="24" y="108" width="460" height="56" rx="6" fill="#27272a" stroke="#2563EB"/>
-      <text x="40" y="140" class="mono" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#e4e4e7">/var/lib/docker/volumes/postgres</text>
+      <rect x="24" y="100" width="460" height="64" rx="6" class="row-box ver-1" fill="#27272a" stroke="#2563EB"/>
+      <text x="40" y="140" class="mono" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#e4e4e7">/volumes/postgres</text>
     </g>
     <g>
-      <rect x="24" y="176" width="460" height="56" rx="6" fill="#27272a" stroke="#2563EB"/>
+      <rect x="24" y="168" width="460" height="64" rx="6" class="row-box ver-2" fill="#27272a" stroke="#2563EB"/>
       <text x="40" y="208" class="mono" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#e4e4e7">/tmp/transcode</text>
     </g>
 
