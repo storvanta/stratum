@@ -262,6 +262,7 @@ new #[Title('Alerts')] class extends Component {
                                 <div>
                                     <flux:link :href="$alert->url" wire:navigate>
                                         {{ $alert->message }}
+                                        <flux:icon name='chevron-right' size="xs" class="shrink-0 opacity-60" aria-hidden="true" />
                                     </flux:link>
                                 </div>
                                 @php

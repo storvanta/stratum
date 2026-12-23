@@ -1415,3 +1415,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1392 Restore history card renders deployment state for deploying restores
 - 2026-12-23 task-1393 Document alert deep-links and the card's deployment-state display
 - 2026-12-23 task-1394 Bell dropdown deep-links alerts like the alerts page
+- 2026-12-23 task-1395 Alert rows read as text with a trailing chevron inside the link

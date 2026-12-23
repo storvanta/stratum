@@ -104,6 +104,22 @@ test('the empty state renders with no alerts', function (): void {
         ->assertSee('No new alerts');
 });
 
+test('a linked alert row renders a trailing chevron icon', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+    Alert::factory()->create([
+        'server_id' => $server->id,
+        'message' => 'Linked alert',
+        'created_at' => now(),
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test('alerts.bell-indicator')
+        ->set('open', true)
+        ->assertSeeHtml('shrink-0 opacity-60');
+});
+
 test('a closed indicator still renders the panel content', function (): void {
     $user = User::factory()->create();
     $this->actingAs($user);
