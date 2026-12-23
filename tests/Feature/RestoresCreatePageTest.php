@@ -3560,3 +3560,30 @@ test('confirmRestore rejects deploy-after-restore with no target host and create
     expect(Restore::count())->toBe($before);
     Queue::assertNotPushed(RunRestoreJob::class);
 });
+
+test('browse-mode restore with deployAfterRestore is rejected at openConfirm and confirmRestore', function (): void {
+    Queue::fake();
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->call('openBrowse')
+        ->call('applyBrowseSelection', ['/data/file.txt', '/data/dir1'])
+        ->set('deployAfterRestore', true);
+
+    expect($component->get('pickedStackHandles'))->toBe([]);
+
+    $before = Restore::count();
+
+    $component->call('openConfirm')
+        ->assertDispatched('toast', text: 'Deploying stacks needs a full component restore — path-selected restores cannot deploy', variant: 'error');
+
+    expect($component->get('showConfirmModal'))->toBeFalse()
+        ->and(Restore::count())->toBe($before);
+
+    $component->call('confirmRestore')
+        ->assertDispatched('toast', text: 'Deploying stacks needs a full component restore — path-selected restores cannot deploy', variant: 'error');
+
+    expect(Restore::count())->toBe($before);
+    Queue::assertNotPushed(RunRestoreJob::class);
+});

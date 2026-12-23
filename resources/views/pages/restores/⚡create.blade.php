@@ -647,6 +647,16 @@ new #[Title('Restore')] class extends Component
 
         $this->authorize('update', $server);
 
+        // File-browser path selections (no stack grouping) materialise an
+        // arbitrary subset of the snapshot and never deploy; stack-picked
+        // selections restore exactly the picked stacks' data, compose files,
+        // and dumps and are the designed deploy flow (ADR 0005 §10).
+        if ($this->deployAfterRestore && $this->hasBrowseSelection && $this->pickedStackHandles === []) {
+            $this->dispatch('toast', text: 'Deploying stacks needs a full component restore — path-selected restores cannot deploy', variant: 'error');
+
+            return;
+        }
+
         // Resolve the target host (if any) against the eligible set. A
         // missing, foreign, not-CONNECTED, or source-equal target aborts.
         $target = $this->selectedTarget;
@@ -715,6 +725,16 @@ new #[Title('Restore')] class extends Component
         }
 
         $this->authorize('update', $server);
+
+        // File-browser path selections (no stack grouping) materialise an
+        // arbitrary subset of the snapshot and never deploy; stack-picked
+        // selections restore exactly the picked stacks' data, compose files,
+        // and dumps and are the designed deploy flow (ADR 0005 §10).
+        if ($this->deployAfterRestore && $this->hasBrowseSelection && $this->pickedStackHandles === []) {
+            $this->dispatch('toast', text: 'Deploying stacks needs a full component restore — path-selected restores cannot deploy', variant: 'error');
+
+            return;
+        }
 
         // Resolve the target host (if any) against the eligible set. A
         // missing, foreign, not-CONNECTED, or source-equal target aborts.
