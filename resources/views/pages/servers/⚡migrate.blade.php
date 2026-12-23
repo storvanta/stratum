@@ -68,15 +68,6 @@ new #[Title('Migrate')] class extends Component
 
     public bool $showCancelModal = false;
 
-    public bool $showResetRetainedDatabaseModal = false;
-
-    public ?int $resettingRestoreId = null;
-
-    /** @var list<string> */
-    public array $resetVolumeNames = [];
-
-    public string $resetVolumeName = '';
-
     public ?int $cancelingRestoreId = null;
 
     /** @var array<int, int|null> */
@@ -955,77 +946,6 @@ new #[Title('Migrate')] class extends Component
         Flux::toast(variant: 'success', text: __('Deployment retry queued'));
     }
 
-    /**
-     * Open the confirm modal for resetting a retained database volume.
-     */
-    public function openResetRetainedDatabaseModal(int $restoreId): void
-    {
-        $restore = $this->authorizeDownload($restoreId);
-
-        $this->resettingRestoreId = $restore->id;
-        $resetter = app(RetainedDatabaseResetter::class);
-        $failedProjectSlugs = $resetter->failedProjectsWithRetainedDatabase($restore);
-        $this->resetVolumeNames = $resetter->volumeNames($restore, $failedProjectSlugs);
-        $this->resetVolumeName = '';
-        $this->showResetRetainedDatabaseModal = true;
-    }
-
-    public function closeResetRetainedDatabaseModal(): void
-    {
-        $this->showResetRetainedDatabaseModal = false;
-        $this->resettingRestoreId = null;
-        $this->resetVolumeNames = [];
-        $this->resetVolumeName = '';
-    }
-
-    /**
-     * User-gated reset of a retained database import on a failed deployment.
-     */
-    public function resetRetainedDatabase(int $restoreId): void
-    {
-        $restore = $this->authorizeDownload($restoreId);
-
-        $expected = $this->resetVolumeNames[0] ?? null;
-        if ($expected !== null) {
-            $typed = $this->resetVolumeName;
-            if ($typed !== $expected) {
-                Flux::toast(variant: 'danger', text: __('Type the volume name to confirm before resetting.'));
-
-                return;
-            }
-        }
-
-        $resetter = app(RetainedDatabaseResetter::class);
-        $failedProjectSlugs = $resetter->failedProjectsWithRetainedDatabase($restore);
-
-        $result = $resetter->resetRetainedDatabase($restore, $failedProjectSlugs);
-
-        if (($result['refused'] ?? false) === true) {
-            Flux::toast(variant: 'danger', text: (string) ($result['message'] ?? __('Cannot reset retained database')));
-
-            return;
-        }
-
-        if (($result['removed'] ?? 0) > 0) {
-            $restore
-                ->deployments()
-                ->where('status', DeploymentStatus::FAILED)
-                ->where(function ($query) {
-                    $query->where('error', 'like', '%not retryable%')
-                        ->orWhere('error', 'like', '%failed to populate volume%')
-                        ->orWhere('log_tail', 'like', '%failed to populate volume%');
-                })
-                ->update(['error' => null]);
-
-            $this->closeResetRetainedDatabaseModal();
-            $this->retryDeployment($restoreId);
-
-            return;
-        }
-
-        Flux::toast(variant: 'info', text: __('No retained database volumes were removed'));
-    }
-
     public function updatedTargetServerId(): void
     {
         $this->showConfirmModal = false;
@@ -1894,11 +1814,6 @@ new #[Title('Migrate')] class extends Component
                                                     <flux:text size="sm" class="text-text-muted">
                                                         {{ __('No compose projects to deploy') }}
                                                     </flux:text>
-                                                    @if ($showRetryButton)
-                                                        <flux:button variant="outline" size="sm" class="mt-2" wire:click="retryDeployment({{ $restore->id }})" data-test="retry-deployment">
-                                                            {{ __('Retry deployment') }}
-                                                        </flux:button>
-                                                    @endif
                                                 </div>
                                             @endif
                                         @else
@@ -1912,6 +1827,11 @@ new #[Title('Migrate')] class extends Component
                                                         <flux:text size="xs" class="text-red-600 dark:text-red-400 mt-1 whitespace-pre-wrap break-all min-w-0 max-h-24 overflow-y-auto">
                                                             {{ $sentinelError }}
                                                         </flux:text>
+                                                    @endif
+                                                    @if ($deploymentSentinel)
+                                                        <flux:button variant="outline" size="sm" class="mt-2" :href="route('servers.deployments.show', [$server, $deploymentSentinel])" wire:navigate data-test="manage-deployment">
+                                                            {{ __('Manage deployment') }}
+                                                        </flux:button>
                                                     @endif
                                                 </div>
                                             @endif
@@ -1944,11 +1864,9 @@ new #[Title('Migrate')] class extends Component
                                                             {{ $deployment->phase->label() }}
                                                         </flux:text>
                                                     @endif
-                                                    @if ($deployment->status === DeploymentStatus::FAILED && ($deployment->error || $deployment->log_tail) && (RetainedDatabaseResetter::isRetainedDatabaseError((string) ($deployment->error ?? '')) || RetainedDatabaseResetter::isStaleBindVolumeError((string) ($deployment->error ?? '') . "\n" . (string) ($deployment->log_tail ?? ''))))
-                                                        <flux:button variant="outline" size="sm" class="mt-2" wire:click="openResetRetainedDatabaseModal({{ $restore->id }})" data-test="reset-retained-database">
-                                                            {{ __('Reset retained database') }}
-                                                        </flux:button>
-                                                    @endif
+                                                    <flux:button variant="outline" size="sm" class="mt-2" :href="route('servers.deployments.show', [$server, $deployment])" wire:navigate data-test="manage-deployment">
+                                                        {{ __('Manage deployment') }}
+                                                    </flux:button>
                                                     @if ($deployment->error)
                                                         <flux:text size="xs" class="{{ $deployment->status === DeploymentStatus::SKIPPED ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400' }} whitespace-pre-wrap break-all min-w-0 max-h-24 overflow-y-auto">
                                                             {{ $deployment->error }}
@@ -1957,11 +1875,6 @@ new #[Title('Migrate')] class extends Component
                                                 </div>
                                             @endforeach
 
-                                            @if ($showRetryButton)
-                                                <flux:button variant="outline" size="sm" class="mt-2" wire:click="retryDeployment({{ $restore->id }})" data-test="retry-deployment">
-                                                    {{ __('Retry deployment') }}
-                                                </flux:button>
-                                            @endif
                                         @endif
                                     </div>
                                 @endif
@@ -2122,7 +2035,5 @@ new #[Title('Migrate')] class extends Component
             </div>
         </flux:modal>
 
-        {{-- Reset retained database confirmation modal (shared) --}}
-        @include('partials.reset-retained-database-modal')
     </div>
 </section>

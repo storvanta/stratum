@@ -185,8 +185,7 @@ test('failed deployment renders error text and retry button', function (): void 
     $component->assertSee('Volume mount failed: permission denied');
     // FAILED rows' errors render in red
     $component->assertSee('text-red-600 dark:text-red-400', escape: false);
-    $component->assertSee('data-test="retry-deployment"', escape: false);
-    $component->assertSee('Retry deployment');
+    $component->assertSee('data-test="manage-deployment"', escape: false);
 });
 
 /**
@@ -699,8 +698,7 @@ test('two failed deployments render both rows and one retry button', function ()
     $component->assertSee('Image pull failed');
     $component->assertSee('Volume mount failed');
     // Retry button present when all are FAILED (none RUNNING)
-    $component->assertSee('data-test="retry-deployment"', escape: false);
-    $component->assertSee('Retry deployment');
+    $component->assertSee('data-test="manage-deployment"', escape: false);
 });
 
 /**
@@ -1156,8 +1154,7 @@ test('failed deployment with non-retryable error hides retry button but plain fa
     // Verify the plain failed deployment shows retry button
     $component2->assertSee('api-service-sunshine');
     $component2->assertSee('data-test="deployment-status-failed"', escape: false);
-    $component2->assertSee('data-test="retry-deployment"', escape: false);
-    $component2->assertSee('Retry deployment');
+    $component2->assertSee('data-test="manage-deployment"', escape: false);
 });
 
 /**
@@ -1209,8 +1206,7 @@ test('whole-run failure renders as failure block and failed project row still sh
     // The whole-run failure should render as a failure block (with error text)
     $component->assertSee('Target server no longer exists');
     // Should have a retry button for the whole-run failure
-    $component->assertSee('data-test="retry-deployment"', escape: false);
-    $component->assertSee('Retry deployment');
+    $component->assertSee('data-test="manage-deployment"', escape: false);
 
     // The real FAILED project row (web-app) should still render with its error and retry button
     $component->assertSee('web-sunshine');
@@ -1296,8 +1292,7 @@ test('only __deployment__ failure renders failure block with retry button', func
     // The whole-run failure should render as a failure block
     $component->assertSee('Cannot resolve target home directory');
     // Should have a retry button for the whole-run failure
-    $component->assertSee('data-test="retry-deployment"', escape: false);
-    $component->assertSee('Retry deployment');
+    $component->assertSee('data-test="manage-deployment"', escape: false);
 });
 
 test('relaunch commands header wraps on mobile', function (): void {
@@ -1885,8 +1880,7 @@ test('only __deployment__ failure renders target_path and relaunch marker with s
     $component->assertSee('data-test="deployment-sentinel-failure"', escape: false);
 
     // Should have a retry button for the whole-run failure
-    $component->assertSee('data-test="retry-deployment"', escape: false);
-    $component->assertSee('Retry deployment');
+    $component->assertSee('data-test="manage-deployment"', escape: false);
 });
 
 /**

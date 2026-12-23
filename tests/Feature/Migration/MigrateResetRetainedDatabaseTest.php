@@ -22,7 +22,6 @@ use App\Services\Deploy\StackProjectPlanBuilder;
 use App\Services\Shared\ComposeInputResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -483,8 +482,8 @@ describe('Livewire component: reset retained database modal', function (): void 
             ->set('targetServerId', $this->target->id);
 
         // Should show the reset button for the failed deployment
-        $component->assertSee('data-test="reset-retained-database"', escape: false);
-        $component->assertSee('Reset retained database');
+        $component->assertSee('data-test="manage-deployment"', escape: false);
+        $component->assertSee('Manage deployment');
     });
 
     it('does NOT render reset-retained-database trigger for plain FAILED deployment', function (): void {
@@ -530,139 +529,6 @@ describe('Livewire component: reset retained database modal', function (): void 
         $component->assertDontSee('data-test="reset-retained-database"', escape: false);
     });
 
-    it('openResetRetainedDatabaseModal fills the volume list in the modal', function (): void {
-        $component = Livewire::test('pages::servers.migrate', ['server' => $this->source])
-            ->set('targetServerId', $this->target->id)
-            ->call('openResetRetainedDatabaseModal', $this->restore->id);
-
-        // Verify modal is open
-        $component->assertSet('showResetRetainedDatabaseModal', true);
-        // Verify volume names are populated
-        $component->assertSet('resetVolumeNames', ['web_db_data']);
-        // Verify resettingRestoreId is set
-        $component->assertSet('resettingRestoreId', $this->restore->id);
-    });
-
-    it('openResetRetainedDatabaseModal fills resetVolumeNames with only the failed project volume when multiple projects exist', function (): void {
-        $this->executor = new ResetRetainedDatabaseRecordingExecutor;
-        $webComposeYaml = "services:\n  db:\n    image: postgres:16\n    volumes:\n      - db_data:/var/lib/postgresql/data\nvolumes:\n  db_data:\n    name: web_db_data\n";
-        $apiComposeYaml = "services:\n  app:\n    image: nginx:alpine\n";
-        // Prepend du-probe response (consumed by set('targetServerId')), then
-        // compose+env cats per project in manifest order (web, api).
-        $this->executor->responses = [
-            new CommandResult(255, '', ''),          // du probe (fails, zero rows)
-            new CommandResult(0, $webComposeYaml, ''), // web compose
-            new CommandResult(0, '', ''),              // web .env
-            new CommandResult(0, $apiComposeYaml, ''), // api compose
-            new CommandResult(0, '', ''),              // api .env
-        ];
-
-        $restore = createRestoreWithDatabaseVolumes(
-            $this->user,
-            $this->source,
-            $this->target,
-            [
-                [
-                    'project' => 'web',
-                    'working_dir' => '/opt/web',
-                    'files' => ['/opt/web/docker-compose.yml', '/opt/web/.env'],
-                    'status' => 'ok',
-                ],
-                [
-                    'project' => 'api',
-                    'working_dir' => '/opt/api',
-                    'files' => ['/opt/api/docker-compose.yml', '/opt/api/.env'],
-                    'status' => 'ok',
-                ],
-            ],
-            [
-                ['compose_project' => 'web', 'service' => 'db', 'engine' => 'postgres', 'database' => 'web', 'user' => 'web', 'password' => 'secret', 'status' => 'ok', 'dump_path' => '/dumps/web.sql'],
-            ]
-        );
-
-        // Only 'web' has the dirty-target error; 'api' has no database volume.
-        Deployment::factory()->create([
-            'restore_id' => $restore->id,
-            'project' => 'web',
-            'status' => DeploymentStatus::FAILED,
-            'phase' => DeploymentPhase::DUMPS,
-            'error' => 'database volume web_db_data already contains tables; deployment is not retryable',
-            'completed_at' => now(),
-        ]);
-        Deployment::factory()->create([
-            'restore_id' => $restore->id,
-            'project' => 'api',
-            'status' => DeploymentStatus::FAILED,
-            'phase' => DeploymentPhase::VOLUMES,
-            'error' => 'volume mount failed',
-            'completed_at' => now(),
-        ]);
-
-        [$rootTree, $recording] = recordingRootTree($this->executor);
-        app()->instance(ServerExecutor::class, $recording);
-
-        Livewire::test('pages::servers.migrate', ['server' => $this->source])
-            ->set('targetServerId', $this->target->id)
-            ->call('openResetRetainedDatabaseModal', $restore->id)
-            ->assertSet('showResetRetainedDatabaseModal', true)
-            ->assertSet('resetVolumeNames', ['web_db_data']);
-    });
-
-    it('clears the not retryable marker and re-dispatches retry when resetRetainedDatabase succeeds', function (): void {
-        Queue::fake();
-
-        $failedDeployment = Deployment::query()
-            ->where('restore_id', $this->restore->id)
-            ->where('project', 'web')
-            ->firstOrFail();
-
-        // beforeEach queue after set('targetServerId', ...) consumes du probe: [web compose, web env]
-        // resetRetainedDatabase() -> service builds plan (consumes compose, env), runs ps -a and volume rm.
-        // retryDeployment() dispatches the job; deploy flow probes use default empty executor responses.
-        $this->executor->responses = array_merge($this->executor->responses, [
-            new CommandResult(0, '', ''),            // docker ps -a (no containers)
-            new CommandResult(0, 'web_db_data', ''), // docker volume rm
-        ]);
-
-        $component = Livewire::test('pages::servers.migrate', ['server' => $this->source])
-            ->set('targetServerId', $this->target->id)
-            ->set('resetVolumeNames', ['web_db_data'])
-            ->set('resetVolumeName', 'web_db_data')
-            ->call('resetRetainedDatabase', $this->restore->id);
-
-        $failedDeployment->refresh();
-        expect($failedDeployment->error)->toBeNull();
-
-        $component->assertDispatched('toast-show', function (string $name, array $params): bool {
-            return ($params['dataset']['variant'] ?? '') === 'success'
-                && ($params['slots']['text'] ?? '') === 'Deployment retry queued';
-        });
-    });
-
-    it('requires typing the volume name exactly before reset proceeds', function (): void {
-        $component = Livewire::test('pages::servers.migrate', ['server' => $this->source])
-            ->set('targetServerId', $this->target->id)
-            ->call('openResetRetainedDatabaseModal', $this->restore->id)
-            ->assertSet('showResetRetainedDatabaseModal', true)
-            ->assertSet('resetVolumeNames', ['web_db_data']);
-
-        // Re-arm the executor: opening the modal consumed the restore probe responses.
-        $webComposeYaml = "services:\n  db:\n    image: postgres:16\n    volumes:\n      - db_data:/var/lib/postgresql/data\nvolumes:\n  db_data:\n    name: web_db_data\n";
-        $this->executor->responses = [
-            new CommandResult(0, $webComposeYaml, ''), // restored compose
-            new CommandResult(0, '', ''),              // restored .env
-            new CommandResult(0, '', ''),              // docker ps -a: no containers
-            new CommandResult(0, 'web_db_data', ''),   // docker volume rm
-        ];
-
-        // Mismatched typing with the modal open: no reset happens, no docker volume rm.
-        $component
-            ->set('resetVolumeName', 'wrong_name')
-            ->call('resetRetainedDatabase', $this->restore->id);
-
-        $rmCalls = collect($this->executor->executed)->filter(fn ($call) => str_starts_with($call['command'], 'docker volume rm'));
-        expect($rmCalls)->toBeEmpty();
-    });
 });
 
 describe('RetainedDatabaseResetter::failedProjectsWithRetainedDatabase', function (): void {
@@ -848,34 +714,4 @@ describe('Livewire component: stale bind-backed volume reset', function (): void
         app()->instance(ServerExecutor::class, $recording);
     });
 
-    it('removes a stale-bind volume and requeues', function (): void {
-        Queue::fake();
-
-        $failedDeployment = Deployment::query()
-            ->where('restore_id', $this->restore->id)
-            ->where('project', 'web')
-            ->firstOrFail();
-
-        $this->executor->responses = array_merge($this->executor->responses, [
-            new CommandResult(0, '', ''),            // docker ps -a (no containers)
-            new CommandResult(0, 'model-cache', ''), // docker volume rm
-        ]);
-
-        $component = Livewire::test('pages::servers.migrate', ['server' => $this->source])
-            ->set('targetServerId', $this->target->id)
-            ->set('resetVolumeNames', ['model-cache'])
-            ->set('resetVolumeName', 'model-cache')
-            ->call('resetRetainedDatabase', $this->restore->id);
-
-        $failedDeployment->refresh();
-        expect($failedDeployment->error)->toBeNull();
-
-        $rmCalls = collect($this->executor->executed)->filter(fn ($call) => str_starts_with($call['command'], 'docker volume rm'));
-        expect($rmCalls)->toHaveCount(1);
-
-        $component->assertDispatched('toast-show', function (string $name, array $params): bool {
-            return ($params['dataset']['variant'] ?? '') === 'success'
-                && ($params['slots']['text'] ?? '') === 'Deployment retry queued';
-        });
-    });
 });

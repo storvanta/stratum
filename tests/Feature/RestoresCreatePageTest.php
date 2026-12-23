@@ -3631,7 +3631,7 @@ test('restore history card renders reset-retained-database trigger for FAILED de
     $component = Livewire::test('pages::restores.create')
         ->set('serverId', $source->id);
 
-    $component->assertSee('data-test="reset-retained-database"', escape: false);
+    $component->assertSee('data-test="manage-deployment"', escape: false);
 });
 
 test('restore history card does NOT render reset-retained-database trigger for unrelated FAILED deployment', function (): void {
@@ -3728,7 +3728,7 @@ test('restore history card shows deployment state for COMPLETED restore with FAI
         ->assertSee('Failed')
         ->assertSee('Dumps')
         ->assertSee('database volume myproject_db_data already contains tables; deployment is not retryable')
-        ->assertSee('data-test="reset-retained-database"', escape: false);
+        ->assertSee('data-test="manage-deployment"', escape: false);
 });
 
 test('COMPLETED restore with no deployments renders no deployment block', function (): void {
@@ -3744,14 +3744,4 @@ test('COMPLETED restore with no deployments renders no deployment block', functi
 
     $component->assertDontSee('data-test="deployment-block"', escape: false)
         ->assertDontSee('data-test="deployment-row"', escape: false);
-});
-
-test('reset-retained-database modal shows honest line and no confirm button when volume names are empty', function (): void {
-    $component = Livewire::test('pages::restores.create')
-        ->set('showResetRetainedDatabaseModal', true)
-        ->set('resettingRestoreId', 1)
-        ->set('resetVolumeNames', []);
-
-    $component->assertDontSee('data-test="confirm-reset-retained-database"', escape: false)
-        ->assertSee('Cannot determine the database volumes for this restore — the deployment log has the details');
 });
