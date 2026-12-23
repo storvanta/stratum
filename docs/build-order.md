@@ -1412,3 +1412,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1389 Document the deployment-failure remedy: alerts table, restore/migration pages, ADR 0005 §8
 - 2026-12-23 task-1390 One predicate home for the import-refusal class
 - 2026-12-23 task-1391 Alert deep-links: every alert navigates to the page where it can be acted on
+- 2026-12-23 task-1392 Restore history card renders deployment state for deploying restores

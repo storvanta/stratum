@@ -3679,3 +3679,69 @@ test('restore history card does NOT render reset-retained-database trigger for u
 
     $component->assertDontSee('data-test="reset-retained-database"', escape: false);
 });
+
+test('restore history card shows deployment state for COMPLETED restore with FAILED deployment', function (): void {
+    $source = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Source Server',
+    ]);
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+    ]);
+
+    $destination = BackupDestination::factory()->create([
+        'user_id' => $this->user->id,
+    ]);
+    $backup = Backup::factory()->create([
+        'server_id' => $source->id,
+        'repository_id' => backup_repository_for($target, $destination)->id,
+        'status' => BackupStatus::COMPLETED,
+        'snapshot_id' => 'snap123',
+        'manifest' => ['compose_files' => [['project' => 'myproject', 'files' => ['/docker-compose.yml', '/.env']]]],
+    ]);
+
+    $restore = Restore::factory()->create([
+        'server_id' => $source->id,
+        'backup_id' => $backup->id,
+        'target_server_id' => $target->id,
+        'status' => RestoreStatus::COMPLETED,
+        'target_path' => '/var/tmp/stratum/restores/1/1/1',
+        'restore_persistent' => true,
+        'deploy_after_restore' => true,
+    ]);
+
+    Deployment::factory()->create([
+        'restore_id' => $restore->id,
+        'project' => 'myproject',
+        'status' => DeploymentStatus::FAILED,
+        'phase' => DeploymentPhase::DUMPS,
+        'error' => 'database volume myproject_db_data already contains tables; deployment is not retryable',
+        'completed_at' => now(),
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $source->id);
+
+    $component->assertSee('data-test="deployment-row"', escape: false)
+        ->assertSee('data-test="deployment-status-failed"', escape: false)
+        ->assertSee('Failed')
+        ->assertSee('Dumps')
+        ->assertSee('database volume myproject_db_data already contains tables; deployment is not retryable')
+        ->assertSee('data-test="reset-retained-database"', escape: false);
+});
+
+test('COMPLETED restore with no deployments renders no deployment block', function (): void {
+    $restore = Restore::factory()->create([
+        'server_id' => $this->server->id,
+        'backup_id' => $this->backup->id,
+        'status' => RestoreStatus::COMPLETED,
+        'target_path' => '/var/tmp/stratum/restores/1/1/1',
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id);
+
+    $component->assertDontSee('data-test="deployment-block"', escape: false)
+        ->assertDontSee('data-test="deployment-row"', escape: false);
+});

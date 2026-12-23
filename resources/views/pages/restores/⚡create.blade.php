@@ -1392,6 +1392,40 @@ new #[Title('Restore')] class extends Component
                                             {{ $restore->target_path ?? '—' }}
                                         </flux:text>
                                     @endif
+                                    @if ($projectDeployments->isNotEmpty())
+                                        <div class="mt-2 border-t border-border pt-2" data-test="deployment-block">
+                                            @php
+                                                $labels = $this->composeProjectLabelsFor($restore);
+                                            @endphp
+                                            @foreach ($projectDeployments as $deployment)
+                                                @php
+                                                    $isInProgress = in_array($deployment->status, [DeploymentStatus::PENDING, DeploymentStatus::RUNNING], true);
+                                                @endphp
+                                                <div class="mt-2" data-test="deployment-row">
+                                                    <div class="flex items-center gap-2">
+                                                        @if ($isInProgress)
+                                                            <x-ops.in-flight variant="row" :label="$labels[$deployment->project] ?? 'unknown-compose-project'" :badgeLabel="$deployment->status->label()" :badgeColor="$deployment->status->badgeColor()" class="ml-2" data-test="deployment-status-{{ $deployment->status->value }}" />
+                                                        @else
+                                                            <span class="font-medium text-sm">{{ $labels[$deployment->project] ?? 'unknown-compose-project' }}</span>
+                                                            <flux:badge :color="$deployment->status->badgeColor()" class="ml-2" data-test="deployment-status-{{ $deployment->status->value }}">
+                                                                {{ $deployment->status->label() }}
+                                                            </flux:badge>
+                                                        @endif
+                                                    </div>
+                                                    @if ($deployment->phase !== null)
+                                                        <flux:text size="xs" class="text-text-muted">
+                                                            {{ $deployment->phase->label() }}
+                                                        </flux:text>
+                                                    @endif
+                                                    @if ($deployment->error)
+                                                        <flux:text size="xs" class="{{ $deployment->status === DeploymentStatus::SKIPPED ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400' }} whitespace-pre-wrap break-all min-w-0 max-h-24 overflow-y-auto">
+                                                            {{ $deployment->error }}
+                                                        </flux:text>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                     @if ($restore->status === RestoreStatus::FAILED && $restore->error)
                                         <flux:text size="sm" class="block truncate text-danger">
                                             {{ $restore->error }}
