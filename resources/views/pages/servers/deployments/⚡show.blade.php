@@ -205,6 +205,12 @@ new #[Title('Deployment')] class extends Component
     <div class="mb-4">
         <flux:heading level="1" class="mb-1">{{ __('Deployment') }}</flux:heading>
         <flux:subheading>{{ $server->name }}</flux:subheading>
+        <div class="mt-2 flex flex-wrap items-center gap-3">
+            <flux:link :href="route('restores.create', ['restore' => $deployment->restore_id])" wire:navigate>
+                {{ __('Restore #:id', ['id' => $deployment->restore_id]) }} · {{ \App\Support\LocalTime::format($deployment->restore->created_at) }}
+            </flux:link>
+            <flux:link :href="route('servers.show', $server)" wire:navigate>{{ $server->name }}</flux:link>
+        </div>
     </div>
 
     @php
@@ -268,6 +274,12 @@ new #[Title('Deployment')] class extends Component
             <flux:button variant="outline" size="sm" class="mt-2" wire:click="retryDeployment({{ $restore->id }})" data-test="retry-deployment">
                 {{ __('Retry deployment') }}
             </flux:button>
+        @endif
+
+        @if ($deployment->status === DeploymentStatus::SUCCEEDED)
+            <flux:text size="xs" class="text-text-muted" data-test="deployment-no-actions">
+                {{ __('No actions — this deployment succeeded') }}
+            </flux:text>
         @endif
     </flux:card>
 

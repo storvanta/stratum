@@ -505,3 +505,67 @@ test('migration and restore cards render Manage deployment and no action buttons
         ->assertDontSee('data-test="retry-deployment"', escape: false)
         ->assertDontSee('data-test="reset-retained-database"', escape: false);
 });
+
+test('a succeeded deployment renders the restore link, the server link, and the no-actions line', function (): void {
+    $user = User::factory()->create();
+
+    $server = Server::factory()->create([
+        'user_id' => $user->id,
+        'name' => 'Deploy Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    $restore = Restore::factory()->create([
+        'server_id' => $server->id,
+        'status' => RestoreStatus::COMPLETED,
+        'target_path' => '/var/tmp/stratum/restores/1/1',
+    ]);
+
+    $deployment = Deployment::factory()->create([
+        'restore_id' => $restore->id,
+        'project' => 'web',
+        'status' => DeploymentStatus::SUCCEEDED,
+        'completed_at' => now(),
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('servers.deployments.show', [$server, $deployment]))
+        ->assertOk()
+        ->assertSee(route('restores.create', ['restore' => $restore->id]))
+        ->assertSee('Restore #'.$restore->id)
+        ->assertSee(route('servers.show', $server))
+        ->assertSee($server->name)
+        ->assertSee('data-test="deployment-no-actions"', escape: false)
+        ->assertSee('No actions — this deployment succeeded');
+});
+
+test('a failed deployment renders the action buttons and no no-actions line', function (): void {
+    $user = User::factory()->create();
+
+    $server = Server::factory()->create([
+        'user_id' => $user->id,
+        'name' => 'Deploy Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    $restore = Restore::factory()->create([
+        'server_id' => $server->id,
+        'status' => RestoreStatus::COMPLETED,
+        'target_path' => '/var/tmp/stratum/restores/1/1',
+    ]);
+
+    $deployment = Deployment::factory()->create([
+        'restore_id' => $restore->id,
+        'project' => 'web',
+        'status' => DeploymentStatus::FAILED,
+        'phase' => DeploymentPhase::VOLUMES,
+        'error' => 'Volume mount failed: permission denied',
+        'completed_at' => now(),
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('servers.deployments.show', [$server, $deployment]))
+        ->assertOk()
+        ->assertSee('data-test="retry-deployment"', escape: false)
+        ->assertDontSee('data-test="deployment-no-actions"', escape: false);
+});
