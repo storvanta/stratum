@@ -12,6 +12,7 @@ use App\Enums\RestoreStatus;
 use App\Enums\ServerConnectionStatus;
 use App\Jobs\RunDeploymentJob;
 use App\Jobs\RunMigrationJob;
+use App\Livewire\Concerns\HandlesDeploySources;
 use App\Livewire\Concerns\ProvidesRestoreArtifacts;
 use App\Models\Application;
 use App\Models\Backup;
@@ -52,6 +53,7 @@ use Livewire\Component;
 new #[Title('Migrate')] class extends Component
 {
     use ProvidesRestoreArtifacts;
+    use HandlesDeploySources;
 
     public Server $server;
 
@@ -91,8 +93,6 @@ new #[Title('Migrate')] class extends Component
     /** @var array<int, string> */
     public array $deploySourcePaths = [];
 
-    private ?DeploySourceRequirement $deploySourceRequirementInstance = null;
-
     public function mount(Server $server): void
     {
         $this->authorize('view', $server);
@@ -113,7 +113,7 @@ new #[Title('Migrate')] class extends Component
             $this->deployAfterRestore = false;
         }
 
-        $this->seedDeploySourcePaths();
+        $this->seedDeploySourcePaths($this->deploySourceItems);
     }
 
     /**
@@ -709,14 +709,6 @@ new #[Title('Migrate')] class extends Component
     }
 
     /**
-     * Memoized DeploySourceRequirement instance shared across the component.
-     */
-    private function deploySourceRequirement(): DeploySourceRequirement
-    {
-        return $this->deploySourceRequirementInstance ??= new DeploySourceRequirement;
-    }
-
-    /**
      * Get the plan being used for deployment (latestPlan in fresh mode, backup's plan in backup mode).
      */
     #[Computed]
@@ -838,40 +830,6 @@ new #[Title('Migrate')] class extends Component
     public function hasRunningMigration(): bool
     {
         return $this->recentMigrations->contains(fn (Restore $restore): bool => $restore->status->isInFlight());
-    }
-
-    /**
-     * Seed deploySourcePaths with the effective default for every deploy source
-     * item that requires a user deploy source (persisted deploy_source_path,
-     * else the storage item host_path, else empty string) without overwriting
-     * a value the user already typed. Items that do not require a user deploy
-     * source (REGENERATABLE or DERIVED) are skipped.
-     */
-    private function seedDeploySourcePaths(): void
-    {
-        foreach ($this->deploySourceItems as $item) {
-            if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
-                continue;
-            }
-            if (! array_key_exists($item->id, $this->deploySourcePaths)) {
-                $this->deploySourcePaths[$item->id] = $this->effectiveDeploySourcePath($item);
-            }
-        }
-    }
-
-    /**
-     * Effective deploy source path for a plan item: empty string when no
-     * user deploy source is required (REGENERATABLE or DERIVED); otherwise
-     * the user-typed/persisted value, falling back to the storage item host
-     * path, then empty string.
-     */
-    private function effectiveDeploySourcePath(BackupPlanItem $item): string
-    {
-        if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
-            return '';
-        }
-
-        return $this->deploySourcePaths[$item->id] ?? ($item->deploy_source_path ?? ($item->storageItem?->host_path ?? ''));
     }
 
     /**
@@ -1070,13 +1028,13 @@ new #[Title('Migrate')] class extends Component
     {
         $this->backupId = null;
         $this->showConfirmModal = false;
-        $this->seedDeploySourcePaths();
+        $this->seedDeploySourcePaths($this->deploySourceItems);
     }
 
     public function updatedBackupId(): void
     {
         $this->showConfirmModal = false;
-        $this->seedDeploySourcePaths();
+        $this->seedDeploySourcePaths($this->deploySourceItems);
     }
 
     public function confirmMigration(AuditLogger $audit): void
@@ -1203,25 +1161,18 @@ new #[Title('Migrate')] class extends Component
         // deploy_source_path, else the storage item host_path, else empty
         // string) for every item the user hasn't edited, then re-check: a
         // typed path or a storage host_path resolves the source item.
-        foreach ($this->deploySourceItems as $item) {
-            // Items that need no user deploy source (REGENERATABLE or DERIVED)
-            // auto-resolve to a system-created path — skip them here.
-            if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
-                continue;
-            }
+        $unresolved = $this->guardAndPersistDeploySources(
+            $this->deploySourceItems,
+            fn (string $text) => Flux::toast(variant: 'danger', text: $text),
+            fn (BackupPlanItem $item) => ($item->storageItem?->name ?? ($item->mount_path ?? 'Unknown')).' ('.$item->mount_path.')',
+            fn (array $labels) => __('Deploy source paths required for: :names', ['names' => implode(', ', $labels)]),
+            true,
+            $this->deployAfterRestore,
+        );
 
-            $effective = $this->effectiveDeploySourcePath($item);
-
-            if ($item->deploy_source_path !== $effective) {
-                $item->update(['deploy_source_path' => $effective]);
-            }
-        }
-
-        // Check for unresolved deploy sources when deployAfterRestore is true
-        if ($this->deployAfterRestore && $this->unresolvedDeploySources->isNotEmpty()) {
-            $unresolvedNames = $this->unresolvedDeploySources->map(fn ($item) => ($item->storageItem?->name ?? ($item->mount_path ?? 'Unknown')).' ('.$item->mount_path.')')->join(', ');
+        if ($this->deployAfterRestore && $unresolved !== []) {
+            $unresolvedNames = implode(', ', $unresolved);
             $audit->record(AuditAction::MIGRATION_RUN, AuditResult::FAILURE, Server::class, $this->server->id, "{$this->server->name} → {$target->name}", ['source_server_id' => $this->server->id, 'target_server_id' => $target->id, 'error' => 'Unresolved deploy sources: '.$unresolvedNames, 'source_mode' => $this->sourceMode, 'backup_id' => $this->sourceMode === 'backup' ? $this->backupId : null]);
-            Flux::toast(variant: 'danger', text: __('Deploy source paths required for: :names', ['names' => $unresolvedNames]));
 
             return;
         }

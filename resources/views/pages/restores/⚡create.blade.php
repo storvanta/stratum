@@ -6,6 +6,7 @@ use App\Enums\BackupStatus;
 use App\Enums\RestoreStatus;
 use App\Enums\ServerConnectionStatus;
 use App\Jobs\RunRestoreJob;
+use App\Livewire\Concerns\HandlesDeploySources;
 use App\Livewire\Concerns\ProvidesRestoreArtifacts;
 use App\Livewire\Restore\FileBrowser;
 use App\Models\Application;
@@ -36,6 +37,7 @@ use Livewire\Component;
 new #[Title('Restore')] class extends Component
 {
     use ProvidesRestoreArtifacts;
+    use HandlesDeploySources;
 
     public ?int $serverId = null;
 
@@ -66,8 +68,6 @@ new #[Title('Restore')] class extends Component
     public array $deploySourcePaths = [];
 
     public bool $restoreBarDismissed = false;
-
-    private ?DeploySourceRequirement $deploySourceRequirementInstance = null;
 
     /**
      * The authenticated user's servers that have at least one restorable
@@ -431,14 +431,6 @@ new #[Title('Restore')] class extends Component
     }
 
     /**
-     * Memoized DeploySourceRequirement instance shared across the component.
-     */
-    private function deploySourceRequirement(): DeploySourceRequirement
-    {
-        return $this->deploySourceRequirementInstance ??= new DeploySourceRequirement;
-    }
-
-    /**
      * Plan items with SKIP or EXCLUDE policy that require deploy source paths when deployAfterRestore is true,
      * restricted to the stacks that will deploy.
      *
@@ -499,35 +491,6 @@ new #[Title('Restore')] class extends Component
         }
 
         return $items->values();
-    }
-
-    /**
-     * Effective deploy source path for a plan item.
-     */
-    private function effectiveDeploySourcePath(BackupPlanItem $item): string
-    {
-        if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
-            return '';
-        }
-
-        return $this->deploySourcePaths[$item->id] ?? ($item->deploy_source_path ?? ($item->storageItem?->host_path ?? ''));
-    }
-
-    /**
-     * Seed deploySourcePaths with the effective default for every deploy source
-     * item that requires a user deploy source.
-     */
-    private function seedDeploySourcePaths(): void
-    {
-        foreach ($this->deploySourceItems as $item) {
-            if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
-                continue;
-            }
-
-            if (! array_key_exists($item->id, $this->deploySourcePaths)) {
-                $this->deploySourcePaths[$item->id] = $this->effectiveDeploySourcePath($item);
-            }
-        }
     }
 
     /**
@@ -693,7 +656,7 @@ new #[Title('Restore')] class extends Component
             return;
         }
 
-        $this->seedDeploySourcePaths();
+        $this->seedDeploySourcePaths($this->deploySourceItems);
 
         $this->showConfirmModal = true;
     }
@@ -782,39 +745,15 @@ new #[Title('Restore')] class extends Component
 
         // Excluded-mount deploy source capture
         if ($this->deployAfterRestore) {
-            $unresolved = [];
-
-            foreach ($this->deploySourceItems as $item) {
-                if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
-                    continue;
-                }
-
-                $path = $this->effectiveDeploySourcePath($item);
-
-                if ($path === '') {
-                    $applicationName = $item->storageItem?->application?->name ?? $item->storageItem?->name ?? 'Unknown';
-
-                    $unresolved[] = $applicationName.': '.$item->mount_path;
-                }
-            }
+            $unresolved = $this->guardAndPersistDeploySources(
+                $this->deploySourceItems,
+                fn (string $text) => $this->dispatch('toast', text: $text, variant: 'error'),
+                fn (BackupPlanItem $item) => ($item->storageItem?->application?->name ?? $item->storageItem?->name ?? 'Unknown').': '.$item->mount_path,
+                fn (array $labels) => 'Deploy source path required for '.implode(', ', $labels),
+            );
 
             if ($unresolved !== []) {
-                $this->dispatch('toast', text: 'Deploy source path required for '.implode(', ', $unresolved), variant: 'error');
-
                 return;
-            }
-
-            // Persist provided paths
-            foreach ($this->deploySourceItems as $item) {
-                if (! $this->deploySourceRequirement()->requiresUserDeploySource($item)) {
-                    continue;
-                }
-
-                $path = $this->effectiveDeploySourcePath($item);
-
-                if ($item->deploy_source_path !== $path) {
-                    $item->update(['deploy_source_path' => $path]);
-                }
             }
         }
 
