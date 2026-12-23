@@ -465,22 +465,7 @@ new #[Title('Restore')] class extends Component
         $pickedKeys = $this->pickedStackKeys();
 
         if ($this->pickedStackHandles !== [] && $pickedKeys !== []) {
-            $manifestComposeFiles = collect($manifestComposeFiles)
-                ->filter(function (array $file) use ($pickedKeys): bool {
-                    $project = $file['project'] ?? null;
-
-                    if ($project === null || $project === '' || $project === 'unknown') {
-                        return false;
-                    }
-
-                    return in_array(
-                        ComposeStack::keyFor($project, $file['working_dir'] ?? null),
-                        $pickedKeys,
-                        true,
-                    );
-                })
-                ->values()
-                ->all();
+            $manifestComposeFiles = ComposeStack::filterManifestEntries($manifestComposeFiles, $pickedKeys);
         }
 
         $manifestComposeFiles = collect($manifestComposeFiles)

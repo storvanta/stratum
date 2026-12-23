@@ -79,6 +79,9 @@ class DeploymentPlanner
         $manifestComposeFiles = $backup->manifest['compose_files'] ?? [];
         $manifestDbDumps = $backup->manifest['db_dumps'] ?? [];
 
+        $deployProjectKeys = is_array($restore->deploy_project_keys) ? $restore->deploy_project_keys : null;
+        $manifestComposeFiles = ComposeStack::filterManifestEntries($manifestComposeFiles, $deployProjectKeys);
+
         // Resolve backup image references for this restore's backup
         $imageReferences = BackupImageReferences::fromBackup($backup);
 
@@ -107,28 +110,7 @@ class DeploymentPlanner
                 continue;
             }
 
-            // Selected-stacks deploy filter: when the restore names a non-empty
-            // list of deploy project keys, only matching manifest entries are
-            // planned. Entries with a null project are planned only when the
-            // filter is empty.
-            $deployProjectKeys = $restore->deploy_project_keys;
-            if (is_array($deployProjectKeys) && $deployProjectKeys !== []) {
-                $entryProject = $entry['project'] ?? null;
-                if ($entryProject === null) {
-                    continue;
-                }
-                $entryWorkingDir = array_key_exists('working_dir', $entry)
-                    ? $entry['working_dir']
-                    : null;
-                if (! in_array(
-                    ComposeStack::keyFor($entryProject, $entryWorkingDir),
-                    $deployProjectKeys,
-                    true,
-                )) {
-                    continue;
-                }
-            }
-
+            // Selected-stacks deploy filter applied via ComposeStack::filterManifestEntries().
             $rawProject = $entry['project'] ?? null;
             $workingDir = $entry['working_dir'] ?? '';
             $manifestPaths = $entry['files'] ?? [];

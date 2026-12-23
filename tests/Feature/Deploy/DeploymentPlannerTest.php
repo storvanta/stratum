@@ -2592,3 +2592,31 @@ describe('DeploymentPlanner::build - deploy_project_keys filter', function (): v
         expect($planEmpty['projects'])->toHaveCount(2);
     });
 });
+
+it('ComposeStack::filterManifestEntries applies the shared manifest keyFor filter', function (): void {
+    $entries = [
+        ['project' => 'web-app', 'working_dir' => '/opt/web', 'files' => ['/opt/web/docker-compose.yml']],
+        ['project' => 'web-app', 'working_dir' => '/opt/other', 'files' => ['/opt/other/docker-compose.yml']],
+        ['project' => null, 'working_dir' => '/opt/orphan', 'files' => ['/opt/orphan/docker-compose.yml']],
+        ['project' => '', 'working_dir' => '/opt/empty', 'files' => ['/opt/empty/docker-compose.yml']],
+        ['project' => 'unknown', 'working_dir' => '/opt/unknown', 'files' => ['/opt/unknown/docker-compose.yml']],
+    ];
+
+    // null → identical array
+    $input = $entries;
+    $resultNull = ComposeStack::filterManifestEntries($input, null);
+    expect($resultNull)->toBe($input);
+
+    // [] → identical array, including the project-null entry
+    $resultEmpty = ComposeStack::filterManifestEntries($input, []);
+    expect($resultEmpty)->toBe($input);
+
+    // active list → keeps the matching labelled entry, drops the same-project-different-working_dir entry,
+    // and drops null/''/'unknown' entries
+    $keys = [ComposeStack::keyFor('web-app', '/opt/web')];
+    $resultActive = ComposeStack::filterManifestEntries($input, $keys);
+    expect($resultActive)->toHaveCount(1);
+    $survivor = array_values($resultActive)[0];
+    expect($survivor['project'])->toBe('web-app');
+    expect($survivor['working_dir'])->toBe('/opt/web');
+});

@@ -301,32 +301,11 @@ class MigrationDeployer
 
         $manifestComposeFiles = $restore->backup->manifest['compose_files'] ?? [];
 
-        // Selected-stacks deploy filter: only consider manifest entries that match
-        // the restore's deploy_project_keys (when non-empty). Unlabelled entries
-        // are out of scope for a filtered deploy.
-        $deployProjectKeys = $restore->deploy_project_keys;
-        $filterActive = is_array($deployProjectKeys) && $deployProjectKeys !== [];
+        $deployProjectKeys = is_array($restore->deploy_project_keys) ? $restore->deploy_project_keys : null;
+        $filterActive = is_array($restore->deploy_project_keys) && $restore->deploy_project_keys !== [];
 
         if ($filterActive) {
-            $filteredManifest = [];
-            foreach ($manifestComposeFiles as $entry) {
-                $entryProject = $entry['project'] ?? null;
-                if ($entryProject === null) {
-                    continue;
-                }
-                $entryWorkingDir = array_key_exists('working_dir', $entry)
-                    ? $entry['working_dir']
-                    : null;
-                if (! in_array(
-                    ComposeStack::keyFor($entryProject, $entryWorkingDir),
-                    $deployProjectKeys,
-                    true,
-                )) {
-                    continue;
-                }
-                $filteredManifest[] = $entry;
-            }
-            $manifestComposeFiles = $filteredManifest;
+            $manifestComposeFiles = ComposeStack::filterManifestEntries($manifestComposeFiles, $deployProjectKeys);
         }
 
         // Get items that require a deploy source
@@ -546,30 +525,17 @@ class MigrationDeployer
         $manifestComposeFiles = $restore->backup->manifest['compose_files'] ?? [];
         $composeYaml = [];
 
-        $deployProjectKeys = $restore->deploy_project_keys;
-        $filterActive = is_array($deployProjectKeys) && $deployProjectKeys !== [];
+        $deployProjectKeys = is_array($restore->deploy_project_keys) ? $restore->deploy_project_keys : null;
+        $filterActive = is_array($restore->deploy_project_keys) && $restore->deploy_project_keys !== [];
+
+        if ($filterActive) {
+            $manifestComposeFiles = ComposeStack::filterManifestEntries($manifestComposeFiles, $deployProjectKeys);
+        }
 
         foreach ($manifestComposeFiles as $entry) {
             $status = $entry['status'] ?? 'ok';
             if ($status === 'failed') {
                 continue;
-            }
-
-            if ($filterActive) {
-                $entryProject = $entry['project'] ?? null;
-                if ($entryProject === null) {
-                    continue;
-                }
-                $entryWorkingDir = array_key_exists('working_dir', $entry)
-                    ? $entry['working_dir']
-                    : null;
-                if (! in_array(
-                    ComposeStack::keyFor($entryProject, $entryWorkingDir),
-                    $deployProjectKeys,
-                    true,
-                )) {
-                    continue;
-                }
             }
 
             $manifestPaths = $entry['files'] ?? [];

@@ -1404,3 +1404,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-22 task-1380 Restore wizard: optional deploy after cross-host restore (default OFF)
 - 2026-12-23 task-1381 Deploy toggle lifecycle: reset when the target selection changes; hard-guard same-host deploy at confirm
 - 2026-12-23 task-1382 Reject deploy after a browse-mode (include_paths) restore
+- 2026-12-23 task-1384 One shared manifest keyFor filter for the four diverging copies
