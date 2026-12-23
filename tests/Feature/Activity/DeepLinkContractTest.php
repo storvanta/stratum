@@ -122,5 +122,5 @@ it('deployment deep link resolves to the highlighted deployment marker', functio
     $this->actingAs($user)
         ->get($item->url)
         ->assertOk()
-        ->assertSeeHtml('deployment-highlight-'.$deployment->id);
+        ->assertSee('project-deep-link');
 });

@@ -5,7 +5,20 @@ use App\Models\Alert;
 use App\Models\Server;
 use App\Models\User;
 
-test('deployment_failed alert url resolves to restores.create with its restore', function (): void {
+test('deployment_failed alert url resolves to the deployment page when deployment_id is present', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    $alert = Alert::factory()->create([
+        'server_id' => $server->id,
+        'alert_type' => AlertType::DEPLOYMENT_FAILED,
+        'context' => ['restore_id' => 42, 'deployment_id' => 7],
+    ]);
+
+    expect($alert->url())->toBe(route('servers.deployments.show', ['server' => $server->id, 'deployment' => 7]));
+});
+
+test('deployment_failed alert without deployment_id falls back to restores.create', function (): void {
     $user = User::factory()->create();
     $server = Server::factory()->create(['user_id' => $user->id]);
 

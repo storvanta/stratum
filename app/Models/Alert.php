@@ -73,7 +73,32 @@ class Alert extends Model
 
         $restoreId = $context['restore_id'] ?? $context['run_id'] ?? $context['id'] ?? $context['restore'] ?? null;
 
-        if (in_array($this->alert_type, [AlertType::DEPLOYMENT_FAILED, AlertType::RESTORE_FAILED, AlertType::RESTORE_COMPLETED], true) && $restoreId !== null) {
+        if ($this->alert_type === AlertType::DEPLOYMENT_FAILED) {
+            $deploymentId = $context['deployment_id'] ?? null;
+
+            if ($deploymentId !== null) {
+                $routeServer = $server;
+
+                try {
+                    $deployment = Deployment::query()->whereKey($deploymentId)->first();
+
+                    if ($deployment !== null && $deployment->restore !== null) {
+                        $routeServer = $deployment->restore->server_id;
+                    }
+                } catch (\Throwable) {
+                    // Fall back to the alert's owning server when the deployment
+                    // row cannot be resolved (older/missing data).
+                }
+
+                return route('servers.deployments.show', ['server' => $routeServer, 'deployment' => $deploymentId]);
+            }
+
+            if ($restoreId !== null) {
+                return route('restores.create', ['restore' => $restoreId]);
+            }
+        }
+
+        if (in_array($this->alert_type, [AlertType::RESTORE_FAILED, AlertType::RESTORE_COMPLETED], true) && $restoreId !== null) {
             return route('restores.create', ['restore' => $restoreId]);
         }
 

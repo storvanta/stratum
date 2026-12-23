@@ -4,6 +4,7 @@ namespace App\Services\Alerts;
 
 use App\Enums\AlertType;
 use App\Models\Alert;
+use App\Models\Deployment;
 use App\Models\Restore;
 use App\Services\Backup\ResticJsonParser;
 use App\Services\Deploy\RetainedDatabaseResetter;
@@ -99,11 +100,16 @@ class ExecutionAlerts
                 $message .= ' reset the database volume from the deployment card and retry';
             }
 
+            $deployment = Deployment::query()
+                ->where('restore_id', $restore->getKey())
+                ->where('project', $project)
+                ->first();
+
             $alertContext = array_merge([
                 'restore_id' => $restore->getKey(),
                 'project' => $project,
                 'error' => $error,
-            ], $this->sanitize($context));
+            ], $deployment !== null ? ['deployment_id' => $deployment->getKey()] : [], $this->sanitize($context));
 
             return $this->persist([
                 'server_id' => $server->getKey(),

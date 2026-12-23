@@ -190,7 +190,7 @@ class RunFeed
             RunType::BACKUP => route('backups.destinations', ['tab' => 'history', 'backup' => (int) $row['id']]),
             RunType::RESTORE => route('restores.create', ['restore' => (int) $row['id']]),
             RunType::VERIFICATION => route('servers.verification', ['server' => $serverId, 'run' => (int) $row['id']]),
-            RunType::DEPLOYMENT => route('servers.migrate', ['server' => $serverId, 'deployment' => (int) $row['id']]),
+            RunType::DEPLOYMENT => route('servers.deployments.show', ['server' => $serverId, 'deployment' => (int) $row['id']]),
         };
 
         return new RunFeedItem(

@@ -179,7 +179,7 @@ it('exposes deep-link urls', function (): void {
     expect($v->context)->toBe(__('Run #:id', ['id' => $verification->id]));
 
     $d = $items->firstWhere('type', RunType::DEPLOYMENT);
-    expect($d->url)->toBe(route('servers.migrate', ['server' => $server->id, 'deployment' => $deployment->id]));
+    expect($d->url)->toBe(route('servers.deployments.show', ['server' => $server->id, 'deployment' => $deployment->id]));
 });
 
 it('excludes the deployment sentinel and null-target deployments from page', function (): void {

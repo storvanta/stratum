@@ -79,7 +79,7 @@ test('owner sees all four run types with deep-link urls', function (): void {
     $response->assertSee(route('backups.destinations', ['tab' => 'history', 'backup' => $backup->id]));
     $response->assertSee(route('restores.create', ['restore' => $restore->id]));
     $response->assertSee(route('servers.verification', ['server' => $server->id, 'run' => $verification->id]));
-    $response->assertSee(route('servers.migrate', ['server' => $server->id, 'deployment' => $deployment->id]));
+    $response->assertSee(route('servers.deployments.show', ['server' => $server->id, 'deployment' => $deployment->id]));
 
     $response->assertSee("Backup #{$backup->id}");
     $response->assertSee("Restore #{$restore->id}");
