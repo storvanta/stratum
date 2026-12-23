@@ -16,6 +16,7 @@ Storvanta's v1 alerts are **curated, fixed thresholds** — `config/alerts.php` 
 | `restore_failed` | Restore Failed | red | A restore run ends FAILED. |
 | `verification_failed` | Verification Failed | red | A verified restore test fails. |
 | `restore_completed` | Restore Completed | teal | A restore run completes. |
+| `deployment_failed` | Deployment Failed | red | A restore-initiated deployment fails (RunDeploymentJob failure arms: `app/Services/Deploy/MigrationDeployer.php:228,262,672,782`). Dedup is per (restore, project) so a retried-and-failed-again deployment does not duplicate (`app/Services/Alerts/ExecutionAlerts.php:83-93`). Message names the project and restore with a remedy pointer when the failure is the database-import class (already contains tables / not restore-scoped): "reset the database volume from the deployment card and retry" (`app/Services/Alerts/ExecutionAlerts.php:97-99`). |
 
 Labels and badge colors come from `AlertType::label()` / `AlertType::badgeColor()` (`app/Enums/AlertType.php:18-49`).
 
@@ -111,4 +112,5 @@ Opening the bell dropdown reveals the 5 most recent alerts across the user's ser
 | Restore Failed | red (`AlertType.php:43`) |
 | Verification Failed | red (`AlertType.php:44`) |
 | Restore Completed | teal (`AlertType.php:45`) |
-| Server Unreachable | red (`AlertType.php:46`) |
+| Deployment Failed | red (`AlertType.php:48`) |
+| Server Unreachable | red (`AlertType.php:49`) |

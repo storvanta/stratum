@@ -70,6 +70,21 @@ Guardrails:
 - Required (persistent) excluded-mount sources must be provided; a missing path blocks `confirmRestore()` naming the application and mount path.
 - With stack selection (`pickedStackHandles`), `Restore.deploy_project_keys` carries the picked stacks' `ComposeStack::keyFor(project, working_dir)` keys; without selection it stays `null` and every staged stack deploys (`app/Models/Restore.php:29`).
 
+### Deployment failure remedy (import-refusal class)
+
+When a deployment fails because the target database **already contains tables** or the volume is **not restore-scoped**, the restore history card auto-offers a **Reset retained database & retry** button (`resources/views/pages/restores/⚡create.blade.php:1400-1407`). The trigger renders only for deployments whose error matches the import-refusal class (`app/Services/Deploy/RetainedDatabaseResetter.php:181-193` — `already contains tables` / `not restore-scoped`).
+
+Clicking it opens a shared confirmation modal (`resources/views/partials/reset-retained-database-modal.blade.php`) that:
+
+1. **Lists the exact database volumes** to be removed (resolved from the failed project's rebuilt plan via `RetainedDatabaseResetter::volumeNames()`, `app/Services/Deploy/RetainedDatabaseResetter.php:35-79`).
+2. **Requires retyping the first volume name** to confirm (`resources/views/partials/reset-retained-database-modal.blade.php:25-28` — `resetVolumeName` must equal `resetVolumeNames[0]`).
+3. **Refuses volumes a container still references** — `docker ps -a --filter volume=<name>` guards removal (`app/Services/Deploy/RetainedDatabaseResetter.php:140-153`).
+4. **Refuses `external:true` volumes** — never touched (`app/Services/Deploy/RetainedDatabaseResetter.php:130-138`).
+5. **Removes accepted volumes** via `docker volume rm` (`app/Services/Deploy/RetainedDatabaseResetter.php:156-158`).
+6. **Requeues the deployment** automatically after successful removal (`resources/views/pages/restores/⚡create.blade.php:465-473` — `RunDeploymentJob::dispatch($restore->id)`).
+
+The alert for this failure class also carries the remedy pointer: "reset the database volume from the deployment card and retry" (`app/Services/Alerts/ExecutionAlerts.php:97-99`).
+
 ## How it runs
 
 The Restore wizard dispatches `RunRestoreJob` (`app/Jobs/RunRestoreJob.php:26`), which flips QUEUED → RUNNING, reaps stranded in-flight rows via `StaleInFlightRestoreReaper`, then hands off to `RestoreRunner` (`app/Services/Restore/RestoreRunner.php`). `RunRestoreJob` runs on the `restore` queue with a 7200s wall-clock ceiling and one attempt (`app/Jobs/RunRestoreJob.php:30-41`).
