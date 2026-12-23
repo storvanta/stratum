@@ -1426,3 +1426,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1404 Document the stale bind-backed class in the remedy docs; fix the reversed citation
 - 2026-12-23 task-1405 Stale-bind failures carry the remedy pointer in the deployment-failed alert
 - 2026-12-23 task-1406 Deployment page gains context links and an action-less state
+- 2026-12-23 task-1407 Deployments index in the sidebar; server-page link

@@ -1551,6 +1551,10 @@ new #[Title('Server')] class extends Component {
                 {{ __('View plan') }}
             </flux:button>
 
+            <flux:button :href="route('deployments.index', ['server' => $server->id])" variant="outline" wire:navigate data-test="view-deployments">
+                {{ __('Deployments') }}
+            </flux:button>
+
             <flux:button :href="route('servers.verification', $server)" variant="outline" wire:navigate data-test="view-verification">
                 <flux:icon.shield-check variant="mini" />
                 {{ __('Verification') }}

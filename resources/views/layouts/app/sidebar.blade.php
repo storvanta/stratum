@@ -45,6 +45,10 @@
                     {{ __('Backup Plans') }}
                 </flux:sidebar.item>
 
+                <flux:sidebar.item icon="rocket-launch" :href="route('deployments.index')" :current="request()->routeIs('deployments.index') || request()->routeIs('deployments.show')" wire:navigate>
+                    {{ __('Deployments') }}
+                </flux:sidebar.item>
+
                 <flux:sidebar.item icon="archive-box" :href="route('backups.destinations')" :current="request()->routeIs('backups.destinations')" wire:navigate>
                     {{ __('Backup Destinations') }}
                 </flux:sidebar.item>

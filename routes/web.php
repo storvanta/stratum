@@ -31,8 +31,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::livewire('metrics', 'pages::metrics.index')->name('metrics.index');
 
-    Route::livewire('plans', 'pages::plans.index')->name('plans.index');
+    Route::livewire('deployments', 'pages::deployments.index')->name('deployments.index');
 
+    Route::livewire('plans', 'pages::plans.index')->name('plans.index');
     Route::livewire('backups/destinations', 'pages::backups.destinations')->name('backups.destinations');
 
     Route::livewire('restores/create', 'pages::restores.create')->name('restores.create');
