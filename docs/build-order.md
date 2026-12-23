@@ -1406,3 +1406,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1382 Reject deploy after a browse-mode (include_paths) restore
 - 2026-12-23 task-1384 One shared manifest keyFor filter for the four diverging copies
 - 2026-12-23 task-1385 Extract the shared wizard deploy-source plumbing into HandlesDeploySources
+- 2026-12-23 task-1386 Deployment-failed alert for restore-initiated deploys (remedy pointer included)

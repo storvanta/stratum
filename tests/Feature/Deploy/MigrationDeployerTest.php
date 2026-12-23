@@ -2,6 +2,7 @@
 
 use App\Contracts\CommandResult;
 use App\Contracts\ServerExecutor;
+use App\Enums\AlertType;
 use App\Enums\BackupStatus;
 use App\Enums\DataNature;
 use App\Enums\DeploymentPhase;
@@ -11,6 +12,7 @@ use App\Enums\Policy;
 use App\Enums\RestoreStatus;
 use App\Enums\Tier;
 use App\Exceptions\ConnectionException;
+use App\Models\Alert;
 use App\Models\Application;
 use App\Models\Backup;
 use App\Models\BackupDestination;
@@ -7250,5 +7252,73 @@ describe('MigrationDeployer::deploy - deploy_project_keys filter', function (): 
         $webDeployment = Deployment::where('restore_id', $restore->getKey())->where('project', 'web-app')->first();
         expect($webDeployment)->not->toBeNull();
         expect($webDeployment->status)->toBe(DeploymentStatus::SUCCEEDED);
+    });
+});
+
+describe('MigrationDeployer::deploy - deployment_failed alert', function (): void {
+    beforeEach(function (): void {
+        Config::set('deploy.base_dir', '/mnt/deploy');
+    });
+
+    it('fires exactly one deployment_failed alert with remedy suffix, and does not duplicate on retry', function (): void {
+        // Empty-target failure produces 'already contains tables' error
+        $executor = new DeployRecordingExecutor;
+        setupComposeResponses($executor);
+
+        $stackProjectPlanBuilder = new StackProjectPlanBuilder(new ComposeInputResolver);
+        $planner = new DeploymentPlanner($stackProjectPlanBuilder, new ComposeInputResolver);
+
+        $bundleExecutor = Mockery::mock(ServerExecutor::class);
+        $bundleExecutor->shouldReceive('execute')->andThrow(new RuntimeException('already contains tables'));
+        $bundle = new DeployBundleBuilder($bundleExecutor);
+
+        $importerExecutor = Mockery::mock(ServerExecutor::class);
+        $importerExecutor->shouldReceive('execute')->andReturn(new CommandResult(0, '', ''));
+        $compose = new ComposeCommandBuilder;
+        $importer = new DatabaseImporter($importerExecutor, $compose);
+
+        $launcherExecutor = Mockery::mock(ServerExecutor::class);
+        $launcherExecutor->shouldReceive('execute')->andReturn(new CommandResult(0, '', ''));
+        $probe = Mockery::mock(RemoteContainerProbe::class);
+        $probe->shouldReceive('runAndPoll')->andReturn(new ContainerPollResult(timed_out: false, exit_code: 0, health_status: 'exited', state: ['running' => false, 'exit_code' => 0, 'health' => null]));
+        $probe->shouldReceive('cleanupContainer')->andReturn(null);
+        $launcher = new ComposeStackLauncher($launcherExecutor, $compose, $probe);
+
+        $deployer = new MigrationDeployer($executor, $planner, $bundle, $importer, $launcher, new ComposeInputResolver);
+
+        $restore = createTestRestore($this->user, $this->sourceServer, $this->targetServer, $this->backup);
+        $deployer->deploy($restore);
+
+        $alerts = Alert::where('alert_type', AlertType::DEPLOYMENT_FAILED)->get();
+        expect($alerts)->toHaveCount(1);
+        $alert = $alerts->first();
+        expect($alert->server_id)->toBe($this->targetServer->id);
+        expect($alert->message)->toContain('Deployment failed for web-app — restore #'.$restore->id);
+        expect($alert->message)->toContain('reset the database volume from the deployment card and retry');
+
+        // Second failing attempt must not create a duplicate row
+        $executor2 = new DeployRecordingExecutor;
+        $executor2->responses = [
+            new CommandResult(0, "services:\n  web:\n    image: nginx\n", ''),
+            new CommandResult(0, "FOO=bar\n", ''),
+        ];
+        $deployer2 = createDeployerWithFailingEmptyTarget($executor2);
+        $deployer2->deploy($restore);
+
+        expect(Alert::where('alert_type', AlertType::DEPLOYMENT_FAILED)->count())->toBe(1);
+    });
+
+    it('fires deployment_failed alert without remedy suffix for unrelated failure', function (): void {
+        $executor = new DeployRecordingExecutor;
+        setupComposeResponses($executor);
+        $deployer = createDeployerWithFailingStage($executor);
+
+        $restore = createTestRestore($this->user, $this->sourceServer, $this->targetServer, $this->backup);
+        $deployer->deploy($restore);
+
+        $alert = Alert::where('alert_type', AlertType::DEPLOYMENT_FAILED)->first();
+        expect($alert)->not->toBeNull();
+        expect($alert->message)->toContain('Deployment failed for web-app — restore #'.$restore->id);
+        expect($alert->message)->not->toContain('reset the database volume from the deployment card and retry');
     });
 });

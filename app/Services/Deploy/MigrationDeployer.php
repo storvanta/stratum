@@ -14,6 +14,7 @@ use App\Models\ComposeStack;
 use App\Models\Deployment;
 use App\Models\Restore;
 use App\Models\Server;
+use App\Services\Alerts\ExecutionAlerts;
 use App\Services\Backup\ResticJsonParser;
 use App\Services\Shared\ComposeInputResolver;
 use App\Services\Shared\RootTree;
@@ -43,6 +44,7 @@ class MigrationDeployer
         private readonly DatabaseImporter $importer,
         private readonly ComposeStackLauncher $launcher,
         private readonly ComposeInputResolver $composeInputResolver,
+        private readonly ExecutionAlerts $alerts = new ExecutionAlerts,
     ) {}
 
     private ?RootTree $rootTree = null;
@@ -172,7 +174,7 @@ class MigrationDeployer
                 $totalProjects = count($plan['projects']);
                 $summary = "Stack deployment failed for {$failedCount} of {$totalProjects} projects: {$firstFailureMessage}";
 
-                $this->recordWholeRunFailure($restore, $summary);
+                $this->recordWholeRunFailure($restore, $summary, false);
                 $restore->update(['error' => $summary]);
             }
         }
@@ -222,12 +224,14 @@ class MigrationDeployer
             'error' => $error,
             'log_tail' => null,
         ]);
+
+        $this->alerts->deploymentFailure($restore, $project['project'], $error);
     }
 
     /**
      * Record a failure that cannot be attributed to a specific project.
      */
-    public function recordWholeRunFailure(Restore $restore, string $errorMessage): void
+    public function recordWholeRunFailure(Restore $restore, string $errorMessage, bool $fireAlert = true): void
     {
         $deployment = Deployment::firstOrCreate(
             ['restore_id' => $restore->getKey(), 'project' => '__deployment__'],
@@ -253,6 +257,10 @@ class MigrationDeployer
             'error' => $error,
             'log_tail' => null,
         ]);
+
+        if ($fireAlert) {
+            $this->alerts->deploymentFailure($restore, '__deployment__', $error);
+        }
     }
 
     /**
@@ -661,6 +669,8 @@ class MigrationDeployer
                     'log_tail' => null,
                 ]);
 
+                $this->alerts->deploymentFailure($restore, $project['project'], $error);
+
                 // Do not proceed with this project's deployment; continue with next project
                 return;
             }
@@ -768,6 +778,8 @@ class MigrationDeployer
                 'error' => $error,
                 'log_tail' => $logTail,
             ]);
+
+            $this->alerts->deploymentFailure($restore, $project['project'], $error);
 
             // Do not rethrow; continue with next project
         }

@@ -4,6 +4,7 @@ namespace App\Services\Alerts;
 
 use App\Enums\AlertType;
 use App\Models\Alert;
+use App\Models\Restore;
 use App\Services\Backup\ResticJsonParser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
@@ -61,6 +62,87 @@ class ExecutionAlerts
     public function completion(Model $run, string $message, array $context = []): ?Alert
     {
         return $this->failure(AlertType::RESTORE_COMPLETED, $run, $message, $context);
+    }
+
+    /**
+     * Fire a deployment_failed alert for a restore-initiated deployment row
+     * that has transitioned to FAILED. Dedup is per (restore, project) so a
+     * retried-and-failed-again deployment does not create a duplicate row.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    public function deploymentFailure(Restore $restore, string $project, string $error, array $context = []): ?Alert
+    {
+        try {
+            $server = $this->resolveDeploymentServer($restore);
+
+            if ($server === null) {
+                return null;
+            }
+
+            $dedupKey = sprintf(
+                '%s:%s:%s:%s',
+                AlertType::DEPLOYMENT_FAILED->value,
+                $server->getKey(),
+                $restore->getKey(),
+                $project,
+            );
+
+            if ($this->isDeduped($server, $dedupKey)) {
+                return null;
+            }
+
+            $message = "Deployment failed for {$project} — restore #{$restore->getKey()}";
+
+            if (str_contains($error, 'already contains tables') || str_contains($error, 'not restore-scoped')) {
+                $message .= ' reset the database volume from the deployment card and retry';
+            }
+
+            $alertContext = array_merge([
+                'restore_id' => $restore->getKey(),
+                'project' => $project,
+                'error' => $error,
+            ], $this->sanitize($context));
+
+            return $this->persist([
+                'server_id' => $server->getKey(),
+                'alert_type' => AlertType::DEPLOYMENT_FAILED,
+                'storage_item_id' => null,
+                'message' => $message,
+                'context' => $alertContext,
+                'dedup_key' => $dedupKey,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to create execution alert', [
+                'alert_type' => AlertType::DEPLOYMENT_FAILED->value,
+                'run_class' => get_class($restore),
+                'run_id' => $restore->getKey(),
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    protected function resolveDeploymentServer(Restore $restore): ?Model
+    {
+        foreach (['targetServer', 'server'] as $relation) {
+            if (! method_exists($restore, $relation)) {
+                continue;
+            }
+
+            try {
+                $server = $restore->{$relation};
+            } catch (\Throwable) {
+                continue;
+            }
+
+            if ($server instanceof Model) {
+                return $server;
+            }
+        }
+
+        return null;
     }
 
     /**
