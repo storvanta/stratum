@@ -7578,4 +7578,38 @@ describe('MigrationDeployer::deploy - deployment_failed alert', function (): voi
         expect($alert->message)->toContain('Deployment failed for web-app — restore #'.$restore->id);
         expect($alert->message)->not->toContain('reset the database volume from the deployment card and retry');
     });
+
+    it('fires deployment_failed alert with remedy suffix for stale-bind failure', function (): void {
+        $executor = new DeployRecordingExecutor;
+        setupComposeResponses($executor);
+
+        $stackProjectPlanBuilder = new StackProjectPlanBuilder(new ComposeInputResolver);
+        $planner = new DeploymentPlanner($stackProjectPlanBuilder, new ComposeInputResolver);
+
+        $bundleExecutor = Mockery::mock(ServerExecutor::class);
+        $bundleExecutor->shouldReceive('execute')->andThrow(new RuntimeException('failed to populate volume: /var/lib/docker/volumes/immich-redis/_data: no such file or directory'));
+        $bundle = new DeployBundleBuilder($bundleExecutor);
+
+        $importerExecutor = Mockery::mock(ServerExecutor::class);
+        $importerExecutor->shouldReceive('execute')->andReturn(new CommandResult(0, '', ''));
+        $compose = new ComposeCommandBuilder;
+        $importer = new DatabaseImporter($importerExecutor, $compose);
+
+        $launcherExecutor = Mockery::mock(ServerExecutor::class);
+        $launcherExecutor->shouldReceive('execute')->andReturn(new CommandResult(0, '', ''));
+        $probe = Mockery::mock(RemoteContainerProbe::class);
+        $probe->shouldReceive('runAndPoll')->andReturn(new ContainerPollResult(timed_out: false, exit_code: 0, health_status: 'exited', state: ['running' => false, 'exit_code' => 0, 'health' => null]));
+        $probe->shouldReceive('cleanupContainer')->andReturn(null);
+        $launcher = new ComposeStackLauncher($launcherExecutor, $compose, $probe);
+
+        $deployer = new MigrationDeployer($executor, $planner, $bundle, $importer, $launcher, new ComposeInputResolver);
+
+        $restore = createTestRestore($this->user, $this->sourceServer, $this->targetServer, $this->backup);
+        $deployer->deploy($restore);
+
+        $alert = Alert::where('alert_type', AlertType::DEPLOYMENT_FAILED)->first();
+        expect($alert)->not->toBeNull();
+        expect($alert->message)->toContain('Deployment failed for web-app — restore #'.$restore->id);
+        expect($alert->message)->toContain('reset the database volume from the deployment card and retry');
+    });
 });

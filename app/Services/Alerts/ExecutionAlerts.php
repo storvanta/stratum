@@ -94,16 +94,28 @@ class ExecutionAlerts
                 return null;
             }
 
-            $message = "Deployment failed for {$project} — restore #{$restore->getKey()}";
-
-            if (RetainedDatabaseResetter::isRetainedDatabaseError($error)) {
-                $message .= ' reset the database volume from the deployment card and retry';
-            }
-
             $deployment = Deployment::query()
                 ->where('restore_id', $restore->getKey())
                 ->where('project', $project)
                 ->first();
+
+            $message = "Deployment failed for {$project} — restore #{$restore->getKey()}";
+
+            // Stale-bind daemon lines may live in the deployment's log_tail rather
+            // than the error field, so include it in the checked text.
+            $checkedText = $error;
+            if ($deployment !== null && is_string($deployment->log_tail) && $deployment->log_tail !== '') {
+                $checkedText .= "\n".$deployment->log_tail;
+            }
+            if (isset($context['log_tail']) && is_string($context['log_tail']) && $context['log_tail'] !== '') {
+                $checkedText .= "\n".$context['log_tail'];
+            }
+
+            if (RetainedDatabaseResetter::isRetainedDatabaseError($error)
+                || RetainedDatabaseResetter::isStaleBindVolumeError($error)
+                || RetainedDatabaseResetter::isStaleBindVolumeError($checkedText)) {
+                $message .= ' reset the database volume from the deployment card and retry';
+            }
 
             $alertContext = array_merge([
                 'restore_id' => $restore->getKey(),
