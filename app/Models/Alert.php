@@ -60,6 +60,57 @@ class Alert extends Model
     }
 
     /**
+     * Deep link to the page where this alert can be acted on.
+     *
+     * Derived from alert_type + context at render time (never stored): URLs go
+     * stale. Every type either maps to a specific actionable page or falls back
+     * to the owning server's page so no alert ever loses its link.
+     */
+    public function url(): string
+    {
+        $context = is_array($this->context) ? $this->context : [];
+        $server = $this->server_id;
+
+        $restoreId = $context['restore_id'] ?? $context['run_id'] ?? $context['id'] ?? $context['restore'] ?? null;
+
+        if (in_array($this->alert_type, [AlertType::DEPLOYMENT_FAILED, AlertType::RESTORE_FAILED, AlertType::RESTORE_COMPLETED], true) && $restoreId !== null) {
+            return route('restores.create', ['restore' => $restoreId]);
+        }
+
+        if ($this->alert_type === AlertType::BACKUP_FAILED) {
+            $backupId = $context['run_id'] ?? $context['backup_id'] ?? $context['id'] ?? $context['backup'] ?? null;
+
+            if ($backupId !== null) {
+                return route('backups.destinations', ['tab' => 'history', 'backup' => $backupId]);
+            }
+        }
+
+        if ($this->alert_type === AlertType::VERIFICATION_FAILED) {
+            $runId = $context['run_id'] ?? $context['verification_run_id'] ?? $context['id'] ?? $context['run'] ?? null;
+
+            if ($runId !== null) {
+                return route('servers.verification', ['server' => $server, 'run' => $runId]);
+            }
+        }
+
+        if (in_array($this->alert_type, [AlertType::NEW_MOUNTS, AlertType::NEW_APPS], true)) {
+            return route('servers.classifications', ['server' => $server]);
+        }
+
+        return route('servers.show', $server);
+    }
+
+    /**
+     * Accessor so `$alert->url` resolves to the computed deep link instead of
+     * being misread as an Eloquent relationship (the `url()` method is not a
+     * relation).
+     */
+    public function getUrlAttribute(): string
+    {
+        return $this->url();
+    }
+
+    /**
      * Mirror of the alerts page's alertContextDetails() flagged-evidence idiom:
      * one line naming up to three flagged mounts/apps plus an overflow count.
      *

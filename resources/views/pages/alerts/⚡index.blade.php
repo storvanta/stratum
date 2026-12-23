@@ -259,7 +259,11 @@ new #[Title('Alerts')] class extends Component {
                                 </flux:link>
                             </flux:table.cell>
                             <flux:table.cell class="font-mono text-sm">
-                                <div>{{ $alert->message }}</div>
+                                <div>
+                                    <flux:link :href="$alert->url" wire:navigate>
+                                        {{ $alert->message }}
+                                    </flux:link>
+                                </div>
                                 @php
                                     $contextDetails = $this->alertContextDetails($alert);
                                 @endphp

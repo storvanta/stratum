@@ -1411,3 +1411,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1388 Type-the-volume-name confirmation in the reset-database modal
 - 2026-12-23 task-1389 Document the deployment-failure remedy: alerts table, restore/migration pages, ADR 0005 §8
 - 2026-12-23 task-1390 One predicate home for the import-refusal class
+- 2026-12-23 task-1391 Alert deep-links: every alert navigates to the page where it can be acted on
