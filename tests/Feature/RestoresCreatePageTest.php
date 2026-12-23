@@ -3521,3 +3521,42 @@ test('confirm with deploy after restore and stack selection sets deploy_after_re
             ComposeStack::keyFor('beta', '/srv/beta'),
         ]);
 });
+
+test('target selection change resets deploy toggle and source paths', function (): void {
+    Queue::fake();
+
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+        'connection_status' => ServerConnectionStatus::CONNECTED,
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('targetServerId', $target->id)
+        ->set('deployAfterRestore', true)
+        ->set('deploySourcePaths', [999 => '/tmp/src']);
+
+    $component->set('targetServerId', null);
+
+    expect($component->get('deployAfterRestore'))->toBeFalse()
+        ->and($component->get('deploySourcePaths'))->toBe([]);
+});
+
+test('confirmRestore rejects deploy-after-restore with no target host and creates no Restore row', function (): void {
+    Queue::fake();
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $this->server->id)
+        ->set('backupId', $this->backup->id)
+        ->set('deployAfterRestore', true);
+
+    $before = Restore::count();
+
+    $component->call('confirmRestore')
+        ->assertDispatched('toast', text: 'Start stacks needs a target host different from the source', variant: 'error');
+
+    expect(Restore::count())->toBe($before);
+    Queue::assertNotPushed(RunRestoreJob::class);
+});

@@ -286,6 +286,11 @@ new #[Title('Restore')] class extends Component
         $this->deploySourcePaths = [];
     }
 
+    public function updatedTargetServerId(): void
+    {
+        $this->deployAfterRestore = false;
+        $this->deploySourcePaths = [];
+    }
     public function updatedBackupId(): void
     {
         $this->restoreDatabases = $this->backupHasDumps;
@@ -717,6 +722,16 @@ new #[Title('Restore')] class extends Component
 
         if ($this->targetServerId !== null && $target === null) {
             $this->dispatch('toast', text: 'Invalid target server', variant: 'error');
+
+            return;
+        }
+
+        // Defense-in-depth: deploying stacks requires a target host different
+        // from the source. The UI hides the toggle for same-host restores, but
+        // Livewire state can be forced; never persist deploy_after_restore on
+        // a restore with no target_server_id.
+        if ($this->deployAfterRestore && $target === null) {
+            $this->dispatch('toast', text: 'Start stacks needs a target host different from the source', variant: 'error');
 
             return;
         }
