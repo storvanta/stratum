@@ -9,6 +9,10 @@
         </div>
 
         @if (!empty($this->resetVolumeNames))
+            <flux:text size="sm" class="text-red-600 dark:text-red-400">
+                {{ __('This deletes the named database volume and its imported data.') }}
+            </flux:text>
+
             <div class="space-y-2">
                 <flux:text size="sm" class="font-medium">{{ __('Database volumes to be removed:') }}</flux:text>
                 <ul class="list-disc pl-5 text-sm">
@@ -17,6 +21,11 @@
                     @endforeach
                 </ul>
             </div>
+
+            <flux:field>
+                <flux:label>{{ __('Type :name to confirm', ['name' => $this->resetVolumeNames[0]]) }}</flux:label>
+                <flux:input wire:model.live="resetVolumeName" placeholder="{{ $this->resetVolumeNames[0] }}" data-test="reset-volume-name-confirmation" />
+            </flux:field>
         @endif
 
         <flux:text size="sm" class="text-text-muted">
@@ -26,7 +35,7 @@
         <div class="flex justify-end space-x-2 rtl:space-x-reverse">
             <flux:button variant="filled" wire:click="closeResetRetainedDatabaseModal">{{ __('Cancel') }}</flux:button>
             @if ($this->resettingRestoreId !== null)
-                <flux:button variant="danger" wire:click="resetRetainedDatabase({{ $this->resettingRestoreId }})" data-test="confirm-reset-retained-database">
+                <flux:button variant="danger" wire:click="resetRetainedDatabase({{ $this->resettingRestoreId }})" data-test="confirm-reset-retained-database" :disabled="$this->resetVolumeName !== ($this->resetVolumeNames[0] ?? null)">
                     {{ __('Reset retained database') }}
                 </flux:button>
             @endif

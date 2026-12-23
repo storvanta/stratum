@@ -539,6 +539,8 @@ describe('Livewire component: reset retained database modal', function (): void 
 
         $component = Livewire::test('pages::servers.migrate', ['server' => $this->source])
             ->set('targetServerId', $this->target->id)
+            ->set('resetVolumeNames', ['web_db_data'])
+            ->set('resetVolumeName', 'web_db_data')
             ->call('resetRetainedDatabase', $this->restore->id);
 
         $failedDeployment->refresh();
@@ -548,6 +550,31 @@ describe('Livewire component: reset retained database modal', function (): void 
             return ($params['dataset']['variant'] ?? '') === 'success'
                 && ($params['slots']['text'] ?? '') === 'Deployment retry queued';
         });
+    });
+
+    it('requires typing the volume name exactly before reset proceeds', function (): void {
+        $component = Livewire::test('pages::servers.migrate', ['server' => $this->source])
+            ->set('targetServerId', $this->target->id)
+            ->call('openResetRetainedDatabaseModal', $this->restore->id)
+            ->assertSet('showResetRetainedDatabaseModal', true)
+            ->assertSet('resetVolumeNames', ['web_db_data']);
+
+        // Re-arm the executor: opening the modal consumed the restore probe responses.
+        $webComposeYaml = "services:\n  db:\n    image: postgres:16\n    volumes:\n      - db_data:/var/lib/postgresql/data\nvolumes:\n  db_data:\n    name: web_db_data\n";
+        $this->executor->responses = [
+            new CommandResult(0, $webComposeYaml, ''), // restored compose
+            new CommandResult(0, '', ''),              // restored .env
+            new CommandResult(0, '', ''),              // docker ps -a: no containers
+            new CommandResult(0, 'web_db_data', ''),   // docker volume rm
+        ];
+
+        // Mismatched typing with the modal open: no reset happens, no docker volume rm.
+        $component
+            ->set('resetVolumeName', 'wrong_name')
+            ->call('resetRetainedDatabase', $this->restore->id);
+
+        $rmCalls = collect($this->executor->executed)->filter(fn ($call) => str_starts_with($call['command'], 'docker volume rm'));
+        expect($rmCalls)->toBeEmpty();
     });
 });
 

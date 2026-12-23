@@ -66,6 +66,8 @@ new #[Title('Restore')] class extends Component
     /** @var list<string> */
     public array $resetVolumeNames = [];
 
+    public string $resetVolumeName = '';
+
     /** @var list<string> */
     public array $selectedBrowsePaths = [];
 
@@ -411,6 +413,7 @@ new #[Title('Restore')] class extends Component
         $resetter = app(RetainedDatabaseResetter::class);
         $failedProjectSlugs = $resetter->failedProjectsWithRetainedDatabase($restore);
         $this->resetVolumeNames = $resetter->volumeNames($restore, $failedProjectSlugs);
+        $this->resetVolumeName = '';
         $this->showResetRetainedDatabaseModal = true;
     }
 
@@ -419,6 +422,7 @@ new #[Title('Restore')] class extends Component
         $this->showResetRetainedDatabaseModal = false;
         $this->resettingRestoreId = null;
         $this->resetVolumeNames = [];
+        $this->resetVolumeName = '';
     }
 
     /**
@@ -427,6 +431,16 @@ new #[Title('Restore')] class extends Component
     public function resetRetainedDatabase(int $restoreId): void
     {
         $restore = $this->authorizeDownload($restoreId);
+
+        $expected = $this->resetVolumeNames[0] ?? null;
+        if ($expected !== null) {
+            $typed = $this->resetVolumeName;
+            if ($typed !== $expected) {
+                Flux::toast(variant: 'danger', text: __('Type the volume name to confirm before resetting.'));
+
+                return;
+            }
+        }
 
         $resetter = app(RetainedDatabaseResetter::class);
         $failedProjectSlugs = $resetter->failedProjectsWithRetainedDatabase($restore);
