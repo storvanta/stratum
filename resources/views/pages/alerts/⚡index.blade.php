@@ -261,7 +261,7 @@ new #[Title('Alerts')] class extends Component {
                             <flux:table.cell class="font-mono text-sm">
                                 <div>
                                     <flux:link :href="$alert->url" wire:navigate>
-                                        {{ $alert->message }}
+                                        <span class="text-text-primary">{{ $alert->message }}</span>
                                         <flux:icon name='chevron-right' size="xs" class="shrink-0 opacity-60" aria-hidden="true" />
                                     </flux:link>
                                 </div>

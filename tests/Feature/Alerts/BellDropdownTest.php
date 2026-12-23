@@ -117,7 +117,8 @@ test('a linked alert row renders a trailing chevron icon', function (): void {
 
     Livewire::test('alerts.bell-indicator')
         ->set('open', true)
-        ->assertSeeHtml('shrink-0 opacity-60');
+        ->assertSeeHtml('shrink-0 opacity-60')
+        ->assertSeeHtml('text-text-primary');
 });
 
 test('a closed indicator still renders the panel content', function (): void {

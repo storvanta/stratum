@@ -125,7 +125,7 @@ class BellIndicator extends Component
                                         <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor($alert->alert_type->badgeColor()) }} bg-transparent">
                                             {{ $alert->alert_type->label() }}
                                         </flux:badge>
-                                        <span class="truncate">{{ \Illuminate\Support\Str::limit($alert->message, 80) }}</span>
+                                        <span class="truncate text-text-primary">{{ \Illuminate\Support\Str::limit($alert->message, 80) }}</span>
                                         <flux:icon name='chevron-right' size="xs" class="shrink-0 opacity-60" aria-hidden="true" />
                                     </div>
                                     <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">

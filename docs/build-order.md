@@ -1427,3 +1427,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1405 Stale-bind failures carry the remedy pointer in the deployment-failed alert
 - 2026-12-23 task-1406 Deployment page gains context links and an action-less state
 - 2026-12-23 task-1407 Deployments index in the sidebar; server-page link
+- 2026-12-23 task-1408 Alert message reads as body text, not link-colored
