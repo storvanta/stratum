@@ -4,6 +4,7 @@ use App\Enums\AlertType;
 use App\Models\Alert;
 use App\Models\Server;
 use App\Models\User;
+use Livewire\Livewire;
 
 test('deployment_failed alert url resolves to the deployment page when deployment_id is present', function (): void {
     $user = User::factory()->create();
@@ -66,4 +67,23 @@ test('an alert type without a specific mapping falls back to the server page url
     ]);
 
     expect($alert->url())->toBe(route('servers.show', $server));
+});
+
+test('the alerts page renders the message as plain text with a separate See more link', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+    $alert = Alert::factory()->create([
+        'server_id' => $server->id,
+        'message' => 'Linked alert message',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test('pages::alerts.index')
+        ->assertSee('Linked alert message')
+        ->assertSee('See more')
+        ->assertSee($alert->url(), false)
+        ->assertSee('aria-label="See more: Linked alert message"', false)
+        ->assertDontSeeHtml('chevron-right')
+        ->assertDontSeeHtml('shrink-0 opacity-60');
 });

@@ -259,10 +259,10 @@ new #[Title('Alerts')] class extends Component {
                                 </flux:link>
                             </flux:table.cell>
                             <flux:table.cell class="font-mono text-sm">
-                                <div>
-                                    <flux:link :href="$alert->url" wire:navigate>
-                                        <span class="text-text-primary">{{ $alert->message }}</span>
-                                        <flux:icon name='chevron-right' size="xs" class="shrink-0 opacity-60" aria-hidden="true" />
+                                <div>{{ $alert->message }}</div>
+                                <div class="mt-1">
+                                    <flux:link :href="$alert->url()" wire:navigate aria-label="See more: {{ \Illuminate\Support\Str::limit($alert->message, 60) }}">
+                                        See more
                                     </flux:link>
                                 </div>
                                 @php
