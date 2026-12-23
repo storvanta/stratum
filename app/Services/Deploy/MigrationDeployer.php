@@ -826,12 +826,26 @@ class MigrationDeployer
                 // Skip explicit-name volumes - they are not restore-scoped (shared across deployments)
                 if (isset($declaration['name']) && $declaration['name'] !== '') {
                     $volumeName = $declaration['name'];
-                    $nonRetryableErrors[] = "database volume {$volumeName} is not restore-scoped; deployment is not retryable";
-                    Log::debug('Skipping explicit-name database volume on retry (non-retryable)', [
-                        'project' => $project['project'],
-                        'volume_key' => $volumeKey,
-                        'volume_name' => $volumeName,
-                    ]);
+
+                    // A sanctioned reset removes the explicit-name volume before requeuing, so on
+                    // retry the volume may no longer exist. Probe first: only record the
+                    // non-retryable note when the volume is still present. A missing volume
+                    // means nothing to skip — compose up recreates it empty.
+                    $inspectResult = $this->executor->execute($target, 'docker volume inspect '.escapeshellarg($volumeName));
+                    if ($inspectResult->successful()) {
+                        $nonRetryableErrors[] = "database volume {$volumeName} is not restore-scoped; deployment is not retryable";
+                        Log::debug('Skipping explicit-name database volume on retry (non-retryable)', [
+                            'project' => $project['project'],
+                            'volume_key' => $volumeKey,
+                            'volume_name' => $volumeName,
+                        ]);
+                    } else {
+                        Log::debug('Explicit-name database volume missing on retry; nothing to skip', [
+                            'project' => $project['project'],
+                            'volume_key' => $volumeKey,
+                            'volume_name' => $volumeName,
+                        ]);
+                    }
 
                     continue;
                 }

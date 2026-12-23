@@ -3022,6 +3022,8 @@ describe('MigrationDeployer::deploy - cleanup on failure (ADR-0005)', function (
             new CommandResult(0, "FOO=bar\n", ''),
             // Retry attempt: down (retry cleanup)
             new CommandResult(0, '', ''),
+            // Retry attempt: probe explicit-name volume existence (docker volume inspect) -> exists
+            new CommandResult(0, '', ''),
             // Retry attempt: NO volume rm for explicit name (cleanupDatabaseVolumes skips it)
             // Retry attempt: ps -q (assertNotRunning after retry cleanup)
             new CommandResult(0, '', ''),
@@ -3122,6 +3124,263 @@ describe('MigrationDeployer::deploy - cleanup on failure (ADR-0005)', function (
         expect(count($volumeRmCalls))->toBe(0);
     });
 
+    it('retry with existing explicit-name database volume records the non-retryable note', function (): void {
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [
+                    [
+                        'project' => 'web-app',
+                        'working_dir' => '/opt/web',
+                        'files' => ['/opt/web/docker-compose.yml', '/opt/web/.env'],
+                        'status' => 'ok',
+                    ],
+                ],
+                'db_dumps' => [
+                    [
+                        'compose_project' => 'web-app',
+                        'service' => 'db',
+                        'container_name' => 'web-app-db-1',
+                        'engine' => 'postgres',
+                        'database' => 'app',
+                        'user' => 'app',
+                        'password' => 'secret',
+                        'dump_path' => '/var/tmp/stratum/restores/1/1/1/db/app.sql',
+                        'dump_mount' => '/mnt/restore',
+                        'status' => 'ok',
+                    ],
+                ],
+            ],
+        ]);
+
+        Application::factory()->create([
+            'server_id' => $this->sourceServer->id,
+            'compose_project' => 'web-app',
+            'container_name' => 'web-app-db-1',
+            'image' => 'postgres:15',
+            'slug' => 'web-app-db',
+            'metadata' => [
+                'labels' => [
+                    'com.docker.compose.service' => 'db',
+                    'com.docker.compose.project' => 'web-app',
+                ],
+            ],
+            'runtime_env' => ['POSTGRES_DB=app', 'POSTGRES_USER=app', 'POSTGRES_PASSWORD=secret'],
+        ]);
+
+        $composeYaml = "services:\n  web:\n    image: nginx\n  db:\n    image: postgres:15\n    volumes:\n      - db-data:/var/lib/postgresql/data\nvolumes:\n  db-data:\n    name: web-app_db_data\n";
+
+        $executor = new DeployRecordingExecutor;
+        $executor->responses = [
+            new CommandResult(0, $composeYaml, ''),
+            new CommandResult(0, "FOO=bar\n", ''),
+            new CommandResult(0, '', ''),
+            new CommandResult(0, '', ''),
+        ];
+
+        $stackProjectPlanBuilder = new StackProjectPlanBuilder(new ComposeInputResolver);
+        $planner = new DeploymentPlanner($stackProjectPlanBuilder, new ComposeInputResolver);
+
+        $bundleExecutor = Mockery::mock(ServerExecutor::class);
+        $bundleExecutor->shouldReceive('execute')->andReturn(new CommandResult(0, '', ''));
+        $bundle = new DeployBundleBuilder($bundleExecutor);
+
+        $importerExecutor = Mockery::mock(ServerExecutor::class);
+        $importerExecutor->shouldReceive('execute')->andReturnUsing(function ($server, $cmd) {
+            if (str_contains($cmd, 'up -d')) {
+                return new CommandResult(0, '', '');
+            }
+            if (str_contains($cmd, 'pg_isready')) {
+                return new CommandResult(0, '', '');
+            }
+            if (str_contains($cmd, 'count(*)')) {
+                return new CommandResult(0, '0', '');
+            }
+            if (str_contains($cmd, 'pg_restore')) {
+                return new CommandResult(0, '', '');
+            }
+
+            return new CommandResult(0, '', '');
+        });
+        $compose = new ComposeCommandBuilder;
+        $importer = new DatabaseImporter($importerExecutor, $compose);
+
+        $launcherExecutor = Mockery::mock(ServerExecutor::class);
+        $launcherExecutor->shouldReceive('execute')->withArgs(function ($server, $cmd) {
+            return str_contains($cmd, 'docker logs --tail');
+        })->andReturn(new CommandResult(0, '', ''));
+        $launcherExecutor->shouldReceive('execute')->withArgs(function ($server, $cmd) {
+            return str_contains($cmd, 'ps -q');
+        })->andReturn(new CommandResult(0, '', ''));
+        $launcherExecutor->shouldReceive('execute')->withArgs(function ($server, $cmd) {
+            return str_contains($cmd, ' down') && ! str_contains($cmd, 'ps -q');
+        })->andReturn(new CommandResult(0, '', ''));
+
+        $probe = Mockery::mock(RemoteContainerProbe::class);
+        $probe->shouldReceive('runAndPoll')->andReturn(new ContainerPollResult(
+            timed_out: false, exit_code: 0, health_status: 'exited', state: ['running' => false, 'exit_code' => 0, 'health' => null]
+        ));
+        $probe->shouldReceive('cleanupContainer')->andReturn(null);
+
+        $launcher = new ComposeStackLauncher($launcherExecutor, $compose, $probe);
+
+        $deployer = new MigrationDeployer(
+            $executor,
+            $planner,
+            $bundle,
+            $importer,
+            $launcher,
+            new ComposeInputResolver
+        );
+
+        $restore = createTestRestore($this->user, $this->sourceServer, $this->targetServer, $this->backup);
+        $slug = 'stratum-'.$this->targetServer->id.'-'.$restore->id.'-web-app';
+        Deployment::factory()->create([
+            'restore_id' => $restore->id,
+            'project' => 'web-app',
+            'status' => DeploymentStatus::FAILED,
+            'phase' => DeploymentPhase::DUMPS,
+            'deploy_path' => '/mnt/deploy/'.$slug,
+            'started_at' => now()->subHour(),
+            'completed_at' => now()->subHour(),
+            'error' => 'import failed: connection refused',
+        ]);
+
+        $deployer->deploy($restore);
+
+        $deployment = Deployment::where('restore_id', $restore->getKey())->where('project', 'web-app')->first();
+        expect($deployment->status)->toBe(DeploymentStatus::SUCCEEDED);
+        expect($deployment->error)->toContain('not restore-scoped');
+        expect($deployment->error)->toContain('not retryable');
+    });
+
+    it('retry with missing explicit-name database volume records NO not restore-scoped note and proceeds', function (): void {
+        $this->backup->update([
+            'manifest' => [
+                'compose_files' => [
+                    [
+                        'project' => 'web-app',
+                        'working_dir' => '/opt/web',
+                        'files' => ['/opt/web/docker-compose.yml', '/opt/web/.env'],
+                        'status' => 'ok',
+                    ],
+                ],
+                'db_dumps' => [
+                    [
+                        'compose_project' => 'web-app',
+                        'service' => 'db',
+                        'container_name' => 'web-app-db-1',
+                        'engine' => 'postgres',
+                        'database' => 'app',
+                        'user' => 'app',
+                        'password' => 'secret',
+                        'dump_path' => '/var/tmp/stratum/restores/1/1/1/db/app.sql',
+                        'dump_mount' => '/mnt/restore',
+                        'status' => 'ok',
+                    ],
+                ],
+            ],
+        ]);
+
+        Application::factory()->create([
+            'server_id' => $this->sourceServer->id,
+            'compose_project' => 'web-app',
+            'container_name' => 'web-app-db-1',
+            'image' => 'postgres:15',
+            'slug' => 'web-app-db',
+            'metadata' => [
+                'labels' => [
+                    'com.docker.compose.service' => 'db',
+                    'com.docker.compose.project' => 'web-app',
+                ],
+            ],
+            'runtime_env' => ['POSTGRES_DB=app', 'POSTGRES_USER=app', 'POSTGRES_PASSWORD=secret'],
+        ]);
+
+        $composeYaml = "services:\n  web:\n    image: nginx\n  db:\n    image: postgres:15\n    volumes:\n      - db-data:/var/lib/postgresql/data\nvolumes:\n  db-data:\n    name: web-app_db_data\n";
+
+        $executor = new DeployRecordingExecutor;
+        $executor->responses = [
+            new CommandResult(0, $composeYaml, ''),
+            new CommandResult(0, "FOO=bar\n", ''),
+            new CommandResult(1, '', 'Error: No such volume'),
+            new CommandResult(0, '', ''),
+        ];
+
+        $stackProjectPlanBuilder = new StackProjectPlanBuilder(new ComposeInputResolver);
+        $planner = new DeploymentPlanner($stackProjectPlanBuilder, new ComposeInputResolver);
+
+        $bundleExecutor = Mockery::mock(ServerExecutor::class);
+        $bundleExecutor->shouldReceive('execute')->andReturn(new CommandResult(0, '', ''));
+        $bundle = new DeployBundleBuilder($bundleExecutor);
+
+        $importerExecutor = Mockery::mock(ServerExecutor::class);
+        $importerExecutor->shouldReceive('execute')->andReturnUsing(function ($server, $cmd) {
+            if (str_contains($cmd, 'up -d')) {
+                return new CommandResult(0, '', '');
+            }
+            if (str_contains($cmd, 'pg_isready')) {
+                return new CommandResult(0, '', '');
+            }
+            if (str_contains($cmd, 'count(*)')) {
+                return new CommandResult(0, '0', '');
+            }
+            if (str_contains($cmd, 'pg_restore')) {
+                return new CommandResult(0, '', '');
+            }
+
+            return new CommandResult(0, '', '');
+        });
+        $compose = new ComposeCommandBuilder;
+        $importer = new DatabaseImporter($importerExecutor, $compose);
+
+        $launcherExecutor = Mockery::mock(ServerExecutor::class);
+        $launcherExecutor->shouldReceive('execute')->withArgs(function ($server, $cmd) {
+            return str_contains($cmd, 'docker logs --tail');
+        })->andReturn(new CommandResult(0, '', ''));
+        $launcherExecutor->shouldReceive('execute')->withArgs(function ($server, $cmd) {
+            return str_contains($cmd, 'ps -q');
+        })->andReturn(new CommandResult(0, '', ''));
+        $launcherExecutor->shouldReceive('execute')->withArgs(function ($server, $cmd) {
+            return str_contains($cmd, ' down') && ! str_contains($cmd, 'ps -q');
+        })->andReturn(new CommandResult(0, '', ''));
+
+        $probe = Mockery::mock(RemoteContainerProbe::class);
+        $probe->shouldReceive('runAndPoll')->andReturn(new ContainerPollResult(
+            timed_out: false, exit_code: 0, health_status: 'exited', state: ['running' => false, 'exit_code' => 0, 'health' => null]
+        ));
+        $probe->shouldReceive('cleanupContainer')->andReturn(null);
+
+        $launcher = new ComposeStackLauncher($launcherExecutor, $compose, $probe);
+
+        $deployer = new MigrationDeployer(
+            $executor,
+            $planner,
+            $bundle,
+            $importer,
+            $launcher,
+            new ComposeInputResolver
+        );
+
+        $restore = createTestRestore($this->user, $this->sourceServer, $this->targetServer, $this->backup);
+        $slug = 'stratum-'.$this->targetServer->id.'-'.$restore->id.'-web-app';
+        Deployment::factory()->create([
+            'restore_id' => $restore->id,
+            'project' => 'web-app',
+            'status' => DeploymentStatus::FAILED,
+            'phase' => DeploymentPhase::DUMPS,
+            'deploy_path' => '/mnt/deploy/'.$slug,
+            'started_at' => now()->subHour(),
+            'completed_at' => now()->subHour(),
+            'error' => 'import failed: connection refused',
+        ]);
+
+        $deployer->deploy($restore);
+
+        $deployment = Deployment::where('restore_id', $restore->getKey())->where('project', 'web-app')->first();
+        expect($deployment->status)->toBe(DeploymentStatus::SUCCEEDED);
+        expect($deployment->error ?? '')->not->toContain('not restore-scoped');
+    });
+
     it('retry with explicit-name database volume fails at empty-target guard and preserves non-retryable error', function (): void {
         // This test covers the scenario where:
         // 1. A database volume has an explicit name: (not restore-scoped)
@@ -3184,6 +3443,8 @@ describe('MigrationDeployer::deploy - cleanup on failure (ADR-0005)', function (
             new CommandResult(0, $composeYaml, ''),
             new CommandResult(0, "FOO=bar\n", ''),
             // Retry attempt: down (retry cleanup)
+            new CommandResult(0, '', ''),
+            // Retry attempt: probe explicit-name volume existence (docker volume inspect) -> exists
             new CommandResult(0, '', ''),
             // Retry attempt: NO volume rm for explicit name (cleanupDatabaseVolumes skips it)
             // Retry attempt: ps -q (assertNotRunning after retry cleanup)

@@ -1417,3 +1417,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1394 Bell dropdown deep-links alerts like the alerts page
 - 2026-12-23 task-1395 Alert rows read as text with a trailing chevron inside the link
 - 2026-12-23 task-1397 Resetter honors the selected-stacks filter; the silent swallow becomes visible
+- 2026-12-23 task-1398 Missing explicit-name volume is not re-marked non-retryable on retry
