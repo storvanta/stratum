@@ -23,6 +23,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('servers/{server}/plan', 'pages::servers.plan')->name('servers.plan');
     Route::livewire('servers/{server}/reports/{report}', 'pages::servers.report')->name('servers.report');
     Route::livewire('servers/{server}/migrate', 'pages::servers.migrate')->name('servers.migrate');
+    Route::livewire('servers/{server}/deployments/{deployment}', 'pages::servers.deployments.show')->name('servers.deployments.show');
 
     Route::livewire('classifications', 'pages::classifications.index')->name('classifications.index');
 

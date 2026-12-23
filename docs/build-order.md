@@ -1420,3 +1420,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1398 Missing explicit-name volume is not re-marked non-retryable on retry
 - 2026-12-23 task-1399 Reset remedy covers stale bind-backed volumes (daemon 'failed to populate volume' class)
 - 2026-12-23 task-1400 Deployment success clears the stale error field
+- 2026-12-23 task-1401 Deployment detail page: route, status, phase, error, and log display (read-only)
