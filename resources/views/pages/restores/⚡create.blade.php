@@ -3,9 +3,11 @@
 use App\Enums\AuditAction;
 use App\Enums\AuditResult;
 use App\Enums\BackupStatus;
+use App\Enums\DeploymentStatus;
 use App\Enums\RestoreStatus;
 use App\Enums\ServerConnectionStatus;
 use App\Jobs\RunRestoreJob;
+use App\Jobs\RunDeploymentJob;
 use App\Livewire\Concerns\HandlesDeploySources;
 use App\Livewire\Concerns\ProvidesRestoreArtifacts;
 use App\Livewire\Restore\FileBrowser;
@@ -22,6 +24,7 @@ use App\Services\Deploy\DeploySourceRequirement;
 use App\Services\Deploy\ManifestComposeFile;
 use App\Services\Restore\AppRestorePathResolver;
 use App\Services\Restore\RestoreRunner;
+use App\Services\Deploy\RetainedDatabaseResetter;
 use App\Services\Restore\StaleInFlightRestoreReaper;
 use App\Services\StorageDiscovery\ApplicationNaming;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -55,6 +58,13 @@ new #[Title('Restore')] class extends Component
     public bool $showConfirmModal = false;
 
     public bool $showBrowseModal = false;
+
+    public bool $showResetRetainedDatabaseModal = false;
+
+    public ?int $resettingRestoreId = null;
+
+    /** @var list<string> */
+    public array $resetVolumeNames = [];
 
     /** @var list<string> */
     public array $selectedBrowsePaths = [];
@@ -388,6 +398,70 @@ new #[Title('Restore')] class extends Component
         }
 
         return $restores;
+    }
+
+    /**
+     * Open the confirm modal for resetting a retained database volume.
+     */
+    public function openResetRetainedDatabaseModal(int $restoreId): void
+    {
+        $restore = $this->authorizeDownload($restoreId);
+
+        $this->resettingRestoreId = $restore->id;
+        $resetter = app(RetainedDatabaseResetter::class);
+        $failedProjectSlugs = $resetter->failedProjectsWithRetainedDatabase($restore);
+        $this->resetVolumeNames = $resetter->volumeNames($restore, $failedProjectSlugs);
+        $this->showResetRetainedDatabaseModal = true;
+    }
+
+    public function closeResetRetainedDatabaseModal(): void
+    {
+        $this->showResetRetainedDatabaseModal = false;
+        $this->resettingRestoreId = null;
+        $this->resetVolumeNames = [];
+    }
+
+    /**
+     * User-gated reset of a retained database import on a failed deployment.
+     */
+    public function resetRetainedDatabase(int $restoreId): void
+    {
+        $restore = $this->authorizeDownload($restoreId);
+
+        $resetter = app(RetainedDatabaseResetter::class);
+        $failedProjectSlugs = $resetter->failedProjectsWithRetainedDatabase($restore);
+
+        $result = $resetter->resetRetainedDatabase($restore, $failedProjectSlugs);
+
+        if (($result['refused'] ?? false) === true) {
+            Flux::toast(variant: 'danger', text: (string) ($result['message'] ?? __('Cannot reset retained database')));
+
+            return;
+        }
+
+        if (($result['removed'] ?? 0) > 0) {
+            $restore
+                ->deployments()
+                ->where('status', DeploymentStatus::FAILED)
+                ->where('error', 'like', '%not retryable%')
+                ->update(['error' => null]);
+
+            $this->closeResetRetainedDatabaseModal();
+
+            try {
+                RunDeploymentJob::dispatch($restore->id);
+            } catch (\Throwable $e) {
+                Flux::toast(variant: 'danger', text: __('Deployment retry failed: :message', ['message' => $e->getMessage()]));
+
+                return;
+            }
+
+            Flux::toast(variant: 'success', text: __('Deployment retry queued'));
+
+            return;
+        }
+
+        Flux::toast(variant: 'info', text: __('No retained database volumes were removed'));
     }
 
     #[Computed]
@@ -1309,6 +1383,14 @@ new #[Title('Restore')] class extends Component
                                             {{ $restore->error }}
                                         </flux:text>
                                     @endif
+                                    @php
+                                        $hasFailedResetDeployment = $restore->deployments->contains(fn ($d) => $d->status === DeploymentStatus::FAILED && $d->error && (str_contains((string) $d->error, 'already contains tables') || str_contains((string) $d->error, 'not restore-scoped')));
+                                    @endphp
+                                    @if ($hasFailedResetDeployment)
+                                        <flux:button variant="outline" size="sm" class="mt-2" wire:click="openResetRetainedDatabaseModal({{ $restore->id }})" data-test="reset-retained-database">
+                                            {{ __('Reset retained database') }}
+                                        </flux:button>
+                                    @endif
                                     @if ($restore->status === RestoreStatus::COMPLETED)
                                         <x-restore.compose-downloads :restore="$restore" :entries="$this->composeArtifactsFor($restore)" :labels="$this->composeProjectLabelsFor($restore)" :warnings="$this->composeWarningsFor($restore)" :deploy-after-restore="$deployAfterRestore" />
                                     @endif
@@ -1428,5 +1510,8 @@ new #[Title('Restore')] class extends Component
                 <livewire:restore.file-browser :serverId="$this->selectedServer->id" :backupId="$this->selectedBackup->id" :selectedPaths="$this->selectedBrowsePaths" />
             @endif
         </flux:modal>
+
+        {{-- Reset retained database confirmation modal (shared) --}}
+        @include('partials.reset-retained-database-modal')
     </div>
 </section>

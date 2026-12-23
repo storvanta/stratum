@@ -3587,3 +3587,95 @@ test('browse-mode restore with deployAfterRestore is rejected at openConfirm and
     expect(Restore::count())->toBe($before);
     Queue::assertNotPushed(RunRestoreJob::class);
 });
+
+test('restore history card renders reset-retained-database trigger for FAILED deployment matching import-refusal class', function (): void {
+    $source = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Source Server',
+    ]);
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+    ]);
+
+    $destination = BackupDestination::factory()->create([
+        'user_id' => $this->user->id,
+    ]);
+    $backup = Backup::factory()->create([
+        'server_id' => $source->id,
+        'repository_id' => backup_repository_for($target, $destination)->id,
+        'status' => BackupStatus::COMPLETED,
+        'snapshot_id' => 'snap123',
+        'manifest' => ['compose_files' => [['project' => 'myproject', 'files' => ['/docker-compose.yml', '/.env']]]],
+    ]);
+
+    $restore = Restore::factory()->create([
+        'server_id' => $source->id,
+        'backup_id' => $backup->id,
+        'target_server_id' => $target->id,
+        'status' => RestoreStatus::COMPLETED,
+        'target_path' => '/var/tmp/stratum/restores/1/1/1',
+        'restore_persistent' => true,
+        'deploy_after_restore' => true,
+    ]);
+
+    Deployment::factory()->create([
+        'restore_id' => $restore->id,
+        'project' => 'myproject',
+        'status' => DeploymentStatus::FAILED,
+        'phase' => DeploymentPhase::DUMPS,
+        'error' => 'database volume myproject_db_data already contains tables; deployment is not retryable',
+        'completed_at' => now(),
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $source->id);
+
+    $component->assertSee('data-test="reset-retained-database"', escape: false);
+});
+
+test('restore history card does NOT render reset-retained-database trigger for unrelated FAILED deployment', function (): void {
+    $source = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Source Server',
+    ]);
+    $target = Server::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Target Server',
+    ]);
+
+    $destination = BackupDestination::factory()->create([
+        'user_id' => $this->user->id,
+    ]);
+    $backup = Backup::factory()->create([
+        'server_id' => $source->id,
+        'repository_id' => backup_repository_for($target, $destination)->id,
+        'status' => BackupStatus::COMPLETED,
+        'snapshot_id' => 'snap123',
+        'manifest' => ['compose_files' => [['project' => 'myproject', 'files' => ['/docker-compose.yml', '/.env']]]],
+    ]);
+
+    $restore = Restore::factory()->create([
+        'server_id' => $source->id,
+        'backup_id' => $backup->id,
+        'target_server_id' => $target->id,
+        'status' => RestoreStatus::COMPLETED,
+        'target_path' => '/var/tmp/stratum/restores/1/1/1',
+        'restore_persistent' => true,
+        'deploy_after_restore' => true,
+    ]);
+
+    Deployment::factory()->create([
+        'restore_id' => $restore->id,
+        'project' => 'myproject',
+        'status' => DeploymentStatus::FAILED,
+        'phase' => DeploymentPhase::VOLUMES,
+        'error' => 'volume mount failed',
+        'completed_at' => now(),
+    ]);
+
+    $component = Livewire::test('pages::restores.create')
+        ->set('serverId', $source->id);
+
+    $component->assertDontSee('data-test="reset-retained-database"', escape: false);
+});

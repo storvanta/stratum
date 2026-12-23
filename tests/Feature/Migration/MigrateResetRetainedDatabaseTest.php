@@ -550,3 +550,92 @@ describe('Livewire component: reset retained database modal', function (): void 
         });
     });
 });
+
+describe('RetainedDatabaseResetter::failedProjectsWithRetainedDatabase', function (): void {
+    it('returns the failed project for already-contains-tables errors', function (): void {
+        $restore = createRestoreWithDatabaseVolumes(
+            $this->user,
+            $this->source,
+            $this->target,
+            [
+                [
+                    'project' => 'web',
+                    'working_dir' => '/opt/web',
+                    'files' => ['/opt/web/docker-compose.yml', '/opt/web/.env'],
+                    'status' => 'ok',
+                ],
+            ],
+            []
+        );
+
+        Deployment::factory()->create([
+            'restore_id' => $restore->id,
+            'project' => 'web',
+            'status' => DeploymentStatus::FAILED,
+            'phase' => DeploymentPhase::DUMPS,
+            'error' => 'database volume web_db_data already contains tables; deployment is not retryable',
+            'completed_at' => now(),
+        ]);
+
+        $resetter = buildResetter(new ResetRetainedDatabaseRecordingExecutor);
+        expect($resetter->failedProjectsWithRetainedDatabase($restore))->toBe(['web']);
+    });
+
+    it('returns the failed project for not-restore-scoped errors', function (): void {
+        $restore = createRestoreWithDatabaseVolumes(
+            $this->user,
+            $this->source,
+            $this->target,
+            [
+                [
+                    'project' => 'api',
+                    'working_dir' => '/opt/api',
+                    'files' => ['/opt/api/docker-compose.yml', '/opt/api/.env'],
+                    'status' => 'ok',
+                ],
+            ],
+            []
+        );
+
+        Deployment::factory()->create([
+            'restore_id' => $restore->id,
+            'project' => 'api',
+            'status' => DeploymentStatus::FAILED,
+            'phase' => DeploymentPhase::VOLUMES,
+            'error' => 'database volume shared_vol is not restore-scoped; deployment is not retryable',
+            'completed_at' => now(),
+        ]);
+
+        $resetter = buildResetter(new ResetRetainedDatabaseRecordingExecutor);
+        expect($resetter->failedProjectsWithRetainedDatabase($restore))->toBe(['api']);
+    });
+
+    it('returns nothing for unrelated failures', function (): void {
+        $restore = createRestoreWithDatabaseVolumes(
+            $this->user,
+            $this->source,
+            $this->target,
+            [
+                [
+                    'project' => 'api',
+                    'working_dir' => '/opt/api',
+                    'files' => ['/opt/api/docker-compose.yml', '/opt/api/.env'],
+                    'status' => 'ok',
+                ],
+            ],
+            []
+        );
+
+        Deployment::factory()->create([
+            'restore_id' => $restore->id,
+            'project' => 'api',
+            'status' => DeploymentStatus::FAILED,
+            'phase' => DeploymentPhase::VOLUMES,
+            'error' => 'volume mount failed',
+            'completed_at' => now(),
+        ]);
+
+        $resetter = buildResetter(new ResetRetainedDatabaseRecordingExecutor);
+        expect($resetter->failedProjectsWithRetainedDatabase($restore))->toBe([]);
+    });
+});

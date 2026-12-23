@@ -961,8 +961,8 @@ new #[Title('Migrate')] class extends Component
         $restore = $this->authorizeDownload($restoreId);
 
         $this->resettingRestoreId = $restore->id;
-        $failedProjectSlugs = $this->getFailedProjectSlugsWithRetainedDatabase($restore);
         $resetter = app(RetainedDatabaseResetter::class);
+        $failedProjectSlugs = $resetter->failedProjectsWithRetainedDatabase($restore);
         $this->resetVolumeNames = $resetter->volumeNames($restore, $failedProjectSlugs);
         $this->showResetRetainedDatabaseModal = true;
     }
@@ -981,8 +981,8 @@ new #[Title('Migrate')] class extends Component
     {
         $restore = $this->authorizeDownload($restoreId);
 
-        $failedProjectSlugs = $this->getFailedProjectSlugsWithRetainedDatabase($restore);
         $resetter = app(RetainedDatabaseResetter::class);
+        $failedProjectSlugs = $resetter->failedProjectsWithRetainedDatabase($restore);
 
         $result = $resetter->resetRetainedDatabase($restore, $failedProjectSlugs);
 
@@ -1006,16 +1006,6 @@ new #[Title('Migrate')] class extends Component
         }
 
         Flux::toast(variant: 'info', text: __('No retained database volumes were removed'));
-    }
-
-    /**
-     * Get project names of projects that have FAILED deployments with 'already contains tables' error.
-     *
-     * @return list<string>
-     */
-    private function getFailedProjectSlugsWithRetainedDatabase(Restore $restore): array
-    {
-        return $restore->deployments->filter(fn ($d) => $d->status === DeploymentStatus::FAILED && str_contains((string) $d->error, 'already contains tables'))->pluck('project')->filter()->values()->all();
     }
 
     public function updatedTargetServerId(): void
@@ -1936,7 +1926,7 @@ new #[Title('Migrate')] class extends Component
                                                             {{ $deployment->phase->label() }}
                                                         </flux:text>
                                                     @endif
-                                                    @if ($deployment->status === DeploymentStatus::FAILED && $deployment->error && str_contains($deployment->error, 'already contains tables'))
+                                                    @if ($deployment->status === DeploymentStatus::FAILED && $deployment->error && (str_contains($deployment->error, 'already contains tables') || str_contains($deployment->error, 'not restore-scoped')))
                                                         <flux:button variant="outline" size="sm" class="mt-2" wire:click="openResetRetainedDatabaseModal({{ $restore->id }})" data-test="reset-retained-database">
                                                             {{ __('Reset retained database') }}
                                                         </flux:button>
@@ -2114,40 +2104,7 @@ new #[Title('Migrate')] class extends Component
             </div>
         </flux:modal>
 
-        {{-- Reset retained database confirmation modal --}}
-        <flux:modal name="reset-retained-database" wire:model="showResetRetainedDatabaseModal" @close="closeResetRetainedDatabaseModal" class="max-w-lg">
-            <div class="space-y-6">
-                <div>
-                    <flux:heading size="lg">{{ __('Reset retained database?') }}</flux:heading>
-                    <flux:subheading class="text-red-600 dark:text-red-400">
-                        {{ __('This removes the retained database volume(s). Removal destroys whatever the volume holds.') }}
-                    </flux:subheading>
-                </div>
-
-                @if (!empty($this->resetVolumeNames))
-                    <div class="space-y-2">
-                        <flux:text size="sm" class="font-medium">{{ __('Database volumes to be removed:') }}</flux:text>
-                        <ul class="list-disc pl-5 text-sm">
-                            @foreach ($this->resetVolumeNames as $volumeName)
-                                <li class="font-mono break-all">{{ $volumeName }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                <flux:text size="sm" class="text-text-muted">
-                    {{ __('Warning: removal destroys whatever the volume holds.') }}
-                </flux:text>
-
-                <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-                    <flux:button variant="filled" wire:click="closeResetRetainedDatabaseModal">{{ __('Cancel') }}</flux:button>
-                    @if ($this->resettingRestoreId !== null)
-                        <flux:button variant="danger" wire:click="resetRetainedDatabase({{ $this->resettingRestoreId }})" data-test="confirm-reset-retained-database">
-                            {{ __('Reset retained database') }}
-                        </flux:button>
-                    @endif
-                </div>
-            </div>
-        </flux:modal>
+        {{-- Reset retained database confirmation modal (shared) --}}
+        @include('partials.reset-retained-database-modal')
     </div>
 </section>

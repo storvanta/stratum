@@ -3,6 +3,7 @@
 namespace App\Services\Deploy;
 
 use App\Contracts\ServerExecutor;
+use App\Enums\DeploymentStatus;
 use App\Models\Restore;
 use App\Models\Server;
 use App\Services\Shared\ComposeInputResolver;
@@ -165,6 +166,30 @@ class RetainedDatabaseResetter
             'message' => null,
             'volumes' => array_values(array_unique($volumes)),
         ];
+    }
+
+    /**
+     * Project names (from manifest) of projects that have FAILED deployments
+     * whose error belongs to the import-refusal classes: a target database
+     * that already contains tables, or a database volume that is not
+     * restore-scoped.
+     *
+     * Shared detection used by both the migration and restore-history cards.
+     *
+     * @return list<string>
+     */
+    public function failedProjectsWithRetainedDatabase(Restore $restore): array
+    {
+        /** @var list<string> $projects */
+        $projects = $restore->deployments
+            ->filter(fn ($d) => $d->status === DeploymentStatus::FAILED && (str_contains((string) $d->error, 'already contains tables') || str_contains((string) $d->error, 'not restore-scoped')))
+            ->pluck('project')
+            ->filter(fn ($p) => is_string($p) && $p !== '')
+            ->map(fn ($p) => (string) $p)
+            ->values()
+            ->all();
+
+        return $projects;
     }
 
     /**
