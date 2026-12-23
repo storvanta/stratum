@@ -21,7 +21,7 @@ test('guests are redirected to login when visiting activity', function (): void 
     $this->get(route('activity.index'))->assertRedirect(route('login'));
 });
 
-test('a restore row carrying an error renders the error text in its feed entry', function (): void {
+test('a restore row carrying an error does not render the raw error in its feed entry', function (): void {
     $user = User::factory()->create();
     $server = Server::factory()->create(['user_id' => $user->id]);
     $targetServer = Server::factory()->create(['user_id' => $user->id]);
@@ -31,6 +31,7 @@ test('a restore row carrying an error renders the error text in its feed entry',
         'target_server_id' => $targetServer->id,
         'status' => RestoreStatus::COMPLETED,
         'started_at' => now()->subMinutes(5),
+        'target_path' => '/mnt/restore',
         'error' => 'Stack deployment failed for 2 of 2 projects: boom',
     ]);
 
@@ -38,7 +39,7 @@ test('a restore row carrying an error renders the error text in its feed entry',
 
     $this->get(route('activity.index'))
         ->assertOk()
-        ->assertSee('Stack deployment failed for 2 of 2 projects: boom');
+        ->assertDontSee('Stack deployment failed for 2 of 2 projects: boom');
 });
 
 test('owner sees all four run types with deep-link urls', function (): void {
@@ -258,4 +259,28 @@ test('the activity table renders as a horizontally scrollable region', function 
     $html = $this->get(route('activity.index'))->getContent();
 
     assertScrollRegion($html, 'Activity', 'min-w-[56rem]');
+});
+
+test('a row with a long context renders the title attribute with the full context and the truncation class', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    $longContext = str_repeat('x', 120);
+
+    Restore::factory()->create([
+        'server_id' => $server->id,
+        'target_server_id' => $server->id,
+        'status' => RestoreStatus::COMPLETED,
+        'started_at' => now()->subMinutes(5),
+        'target_path' => $longContext,
+    ]);
+
+    $this->actingAs($user);
+
+    $html = $this->get(route('activity.index'))->getContent();
+
+    expect(str_contains($html, 'title="'.$longContext.'"'))->toBeTrue();
+    expect(str_contains($html, 'whitespace-nowrap'))->toBeTrue();
+    expect(str_contains($html, 'text-ellipsis'))->toBeTrue();
+    expect(str_contains($html, 'overflow-hidden'))->toBeTrue();
 });

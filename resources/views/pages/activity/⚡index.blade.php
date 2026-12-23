@@ -130,7 +130,7 @@ new #[Title('Activity')] class extends Component {
                                 <flux:link :href="$item->url" wire:navigate>
                                     {{ $item->title }}
                                     @if ($item->context !== '')
-                                        <span class="text-text-muted">· {{ $item->context }}</span>
+                                        <span class="inline-block max-w-xs truncate overflow-hidden text-ellipsis whitespace-nowrap text-text-muted" title="{{ $item->context }}">· {{ $item->context }}</span>
                                     @endif
                                 </flux:link>
                             </flux:table.cell>

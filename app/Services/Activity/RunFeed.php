@@ -172,9 +172,6 @@ class RunFeed
             case RunType::RESTORE:
                 $title = __('Restore #:id', ['id' => $row['id']]);
                 $context = (string) $row['target_path'];
-                if (! empty($row['error'])) {
-                    $context = trim($context.' '.(string) $row['error']);
-                }
                 break;
             case RunType::VERIFICATION:
                 $title = VerificationRunKind::from($row['verification_kind'])->label();

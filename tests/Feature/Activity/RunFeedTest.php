@@ -416,3 +416,32 @@ it('orders equal sort_at rows by type ascending and same-type by id descending',
         ->all();
     expect($backupIds)->toBe([$backupHigh->id, $backupLow->id]);
 });
+
+it('keeps restore context to target_path without appending the raw error', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+
+    $failed = Restore::factory()->create([
+        'server_id' => $server->id,
+        'target_server_id' => $server->id,
+        'status' => RestoreStatus::FAILED,
+        'target_path' => '/mnt/restore-failed',
+        'error' => 'boom error text',
+    ]);
+
+    $completed = Restore::factory()->create([
+        'server_id' => $server->id,
+        'target_server_id' => $server->id,
+        'status' => RestoreStatus::COMPLETED,
+        'target_path' => '/mnt/restore-completed',
+        'error' => 'should not appear',
+    ]);
+
+    $items = collect(app(RunFeed::class)->page($user, null, null, 25)->items());
+
+    $failedItem = $items->firstWhere('id', $failed->id);
+    expect($failedItem->context)->toBe('/mnt/restore-failed');
+
+    $completedItem = $items->firstWhere('id', $completed->id);
+    expect($completedItem->context)->toBe('/mnt/restore-completed');
+});
