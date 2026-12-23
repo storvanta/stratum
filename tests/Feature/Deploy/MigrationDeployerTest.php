@@ -3112,9 +3112,8 @@ describe('MigrationDeployer::deploy - cleanup on failure (ADR-0005)', function (
         // Verify retry succeeded and non-retryable error was recorded
         $deployment = Deployment::where('restore_id', $restore->getKey())->where('project', 'web-app')->first();
         expect($deployment->status)->toBe(DeploymentStatus::SUCCEEDED);
-        expect($deployment->error)->toContain('not restore-scoped');
-        expect($deployment->error)->toContain('web-app_db_data');
-        expect($deployment->error)->toContain('not retryable');
+        expect($deployment->error)->toBeNull();
+        expect($deployment->log_tail)->toBeNull();
 
         // Verify NO volume rm command was issued for the explicit name volume
         $volumeRmCalls = collect($executor->executed)
@@ -3249,8 +3248,8 @@ describe('MigrationDeployer::deploy - cleanup on failure (ADR-0005)', function (
 
         $deployment = Deployment::where('restore_id', $restore->getKey())->where('project', 'web-app')->first();
         expect($deployment->status)->toBe(DeploymentStatus::SUCCEEDED);
-        expect($deployment->error)->toContain('not restore-scoped');
-        expect($deployment->error)->toContain('not retryable');
+        expect($deployment->error)->toBeNull();
+        expect($deployment->log_tail)->toBeNull();
     });
 
     it('retry with missing explicit-name database volume records NO not restore-scoped note and proceeds', function (): void {
@@ -3378,7 +3377,8 @@ describe('MigrationDeployer::deploy - cleanup on failure (ADR-0005)', function (
 
         $deployment = Deployment::where('restore_id', $restore->getKey())->where('project', 'web-app')->first();
         expect($deployment->status)->toBe(DeploymentStatus::SUCCEEDED);
-        expect($deployment->error ?? '')->not->toContain('not restore-scoped');
+        expect($deployment->error)->toBeNull();
+        expect($deployment->log_tail)->toBeNull();
     });
 
     it('retry with explicit-name database volume fails at empty-target guard and preserves non-retryable error', function (): void {
@@ -3693,8 +3693,8 @@ describe('MigrationDeployer::deploy - cleanup on failure (ADR-0005)', function (
         // Verify retry succeeded and non-retryable error was recorded
         $deployment = Deployment::where('restore_id', $restore->getKey())->where('project', 'web-app')->first();
         expect($deployment->status)->toBe(DeploymentStatus::SUCCEEDED);
-        expect($deployment->error)->toContain('external');
-        expect($deployment->error)->toContain('not retryable');
+        expect($deployment->error)->toBeNull();
+        expect($deployment->log_tail)->toBeNull();
 
         // Verify NO volume rm command was issued for the external volume
         $volumeRmCalls = collect($executor->executed)
@@ -3998,10 +3998,8 @@ describe('MigrationDeployer::deploy - cleanup on failure (ADR-0005)', function (
         $deployment1 = Deployment::where('restore_id', $restore1->getKey())->where('project', 'web-app')->first();
         expect($deployment1)->not->toBeNull();
         expect($deployment1->status)->toBe(DeploymentStatus::SUCCEEDED);
-        expect($deployment1->error)->not->toBeNull();
-        expect($deployment1->error)->toContain('not restore-scoped');
-        expect($deployment1->error)->toContain('shared_explicit_volume');
-        expect($deployment1->error)->toContain('not retryable');
+        expect($deployment1->error)->toBeNull();
+        expect($deployment1->log_tail)->toBeNull();
 
         // Test restore2 with separate executor
         $restore2 = Restore::factory()->create([
@@ -4046,10 +4044,8 @@ describe('MigrationDeployer::deploy - cleanup on failure (ADR-0005)', function (
         $deployment2 = Deployment::where('restore_id', $restore2->getKey())->where('project', 'web-app')->first();
         expect($deployment2)->not->toBeNull();
         expect($deployment2->status)->toBe(DeploymentStatus::SUCCEEDED);
-        expect($deployment2->error)->not->toBeNull();
-        expect($deployment2->error)->toContain('not restore-scoped');
-        expect($deployment2->error)->toContain('shared_explicit_volume');
-        expect($deployment2->error)->toContain('not retryable');
+        expect($deployment2->error)->toBeNull();
+        expect($deployment2->log_tail)->toBeNull();
 
         // Verify NO volume rm for the shared explicit volume across both executors
         $volumeRmCalls1 = collect($executor1->executed)

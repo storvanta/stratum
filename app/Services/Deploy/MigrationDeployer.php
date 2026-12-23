@@ -741,12 +741,13 @@ class MigrationDeployer
             $mayHaveStarted = true;
             $this->launcher->up($target, $project);
 
-            // Success - preserve non-retryable error if present
-            $preservedError = (str_contains($deployment->error ?? '', 'not retryable')) ? $deployment->error : null;
+            // Success - a succeeded row never displays a stale failure text.
+            // Non-retryable markers from cleanupDatabaseVolumes (if any) are
+            // recorded on the failed attempt's audit/alert records; clear them here.
             $deployment->update([
                 'status' => DeploymentStatus::SUCCEEDED,
                 'completed_at' => now(),
-                'error' => $preservedError,
+                'error' => null,
                 'log_tail' => null,
             ]);
         } catch (Throwable $e) {
