@@ -76,15 +76,15 @@ Guardrails:
 
 Deployment management — retry, reset of retained database volumes, and log tail — now lives on the **deployment page** (`resources/views/pages/servers/deployments/⚡show.blade.php`), reachable from the **Manage deployment** button on both the restore and migration cards and from `deployment_failed` alerts. The restore/migration cards keep the per-project deployment state (status, phase, error) and the deploy-path display, but no longer host the action buttons.
 
-When a deployment fails because the target database **already contains tables** or the volume is **not restore-scoped**, the deployment page offers **Reset retained database & retry**. The trigger renders only for deployments whose error matches the import-refusal class (`app/Services/Deploy/RetainedDatabaseResetter.php:181-193` — `already contains tables` / `not restore-scoped`).
+When a deployment fails because the target database **already contains tables** or the volume is **not restore-scoped** (the **import-refusal class**), **or because compose failed to populate a volume whose bind target no longer exists** (the **stale bind-backed volume class** — daemon error lines contain both `failed to populate volume` and `no such file or directory`, detected by `RetainedDatabaseResetter::isStaleBindVolumeError`, `app/Services/Deploy/RetainedDatabaseResetter.php:255-258`), the deployment page offers **Reset retained database & retry**. The trigger renders for deployments whose error or log tail matches either class (`resources/views/pages/servers/deployments/⚡show.blade.php:258-259`).
 
 Clicking it opens the shared confirmation modal (`resources/views/partials/reset-retained-database-modal.blade.php`) that:
 
-1. **Lists the exact database volumes** to be removed (resolved from the failed project's rebuilt plan via `RetainedDatabaseResetter::volumeNames()`, `app/Services/Deploy/RetainedDatabaseResetter.php:35-79`).
+1. **Lists the exact database volumes** to be removed — for the import-refusal class, resolved from the failed project's rebuilt plan; for the stale bind-backed class, parsed from the failing daemon lines (`RetainedDatabaseResetter::volumeNames()` collects both via `staleBindVolumeNames()`, `app/Services/Deploy/RetainedDatabaseResetter.php:82-87,266-288`).
 2. **Requires retyping the first volume name** to confirm (`resources/views/partials/reset-retained-database-modal.blade.php:25-28` — `resetVolumeName` must equal `resetVolumeNames[0]`).
-3. **Refuses volumes a container still references** — `docker ps -a --filter volume=<name>` guards removal (`app/Services/Deploy/RetainedDatabaseResetter.php:140-153`).
-4. **Refuses `external:true` volumes** — never touched (`app/Services/Deploy/RetainedDatabaseResetter.php:130-138`).
-5. **Removes accepted volumes** via `docker volume rm` (`app/Services/Deploy/RetainedDatabaseResetter.php:156-158`).
+3. **Refuses volumes a container still references** — `docker ps -a --filter volume=<name>` guards removal for both classes (`app/Services/Deploy/RetainedDatabaseResetter.php:140-153,189-200`).
+4. **Refuses `external:true` volumes** — never touched (import-refusal class only; stale bind-backed volumes are never `external:true`) (`app/Services/Deploy/RetainedDatabaseResetter.php:130-138`).
+5. **Removes accepted volumes** via `docker volume rm` (`app/Services/Deploy/RetainedDatabaseResetter.php:156-158,203-205`).
 6. **Requeues the deployment** automatically after successful removal (`resources/views/pages/servers/deployments/⚡show.blade.php:114` — `RunDeploymentJob::dispatch`).
 
 The alert for this failure class deep-links to the deployment page (`app/Models/Alert.php` deployment_failed branch) and carries the remedy pointer: "reset the database volume from the deployment card and retry" (`app/Services/Alerts/ExecutionAlerts.php:97-99`).

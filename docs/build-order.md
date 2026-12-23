@@ -1423,3 +1423,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1401 Deployment detail page: route, status, phase, error, and log display (read-only)
 - 2026-12-23 task-1402 Deployment page hosts the actions: retry and reset move from the cards
 - 2026-12-23 task-1403 Point every deployment deep-link at the deployment page; site docs
+- 2026-12-23 task-1404 Document the stale bind-backed class in the remedy docs; fix the reversed citation
