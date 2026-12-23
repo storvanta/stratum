@@ -70,6 +70,8 @@ Guardrails:
 - Required (persistent) excluded-mount sources must be provided; a missing path blocks `confirmRestore()` naming the application and mount path.
 - With stack selection (`pickedStackHandles`), `Restore.deploy_project_keys` carries the picked stacks' `ComposeStack::keyFor(project, working_dir)` keys; without selection it stays `null` and every staged stack deploys (`app/Models/Restore.php:29`).
 
+**Deployment-state display on the history card.** For restores that deploy, the restore history card shows each project's deployment state — the stack's friendly label, its phase, and any error text (`resources/views/pages/restores/⚡create.blade.php:1395-1426`). A completed-data restore whose deployment failed therefore reads as "completed data, failed deploy" rather than as a plain "completed" restore (`resources/views/pages/restores/⚡create.blade.php:1404-1424` shows per-project `DeploymentStatus` badge, `DeploymentPhase` label, and the error block).
+
 ### Deployment failure remedy (import-refusal class)
 
 When a deployment fails because the target database **already contains tables** or the volume is **not restore-scoped**, the restore history card auto-offers a **Reset retained database & retry** button (`resources/views/pages/restores/⚡create.blade.php:1400-1407`). The trigger renders only for deployments whose error matches the import-refusal class (`app/Services/Deploy/RetainedDatabaseResetter.php:181-193` — `already contains tables` / `not restore-scoped`).
