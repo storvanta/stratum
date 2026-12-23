@@ -6,6 +6,7 @@ use App\Enums\AlertType;
 use App\Models\Alert;
 use App\Models\Restore;
 use App\Services\Backup\ResticJsonParser;
+use App\Services\Deploy\RetainedDatabaseResetter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 
@@ -94,7 +95,7 @@ class ExecutionAlerts
 
             $message = "Deployment failed for {$project} — restore #{$restore->getKey()}";
 
-            if (str_contains($error, 'already contains tables') || str_contains($error, 'not restore-scoped')) {
+            if (RetainedDatabaseResetter::isRetainedDatabaseError($error)) {
                 $message .= ' reset the database volume from the deployment card and retry';
             }
 

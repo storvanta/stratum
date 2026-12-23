@@ -182,7 +182,7 @@ class RetainedDatabaseResetter
     {
         /** @var list<string> $projects */
         $projects = $restore->deployments
-            ->filter(fn ($d) => $d->status === DeploymentStatus::FAILED && (str_contains((string) $d->error, 'already contains tables') || str_contains((string) $d->error, 'not restore-scoped')))
+            ->filter(fn ($d) => $d->status === DeploymentStatus::FAILED && self::isRetainedDatabaseError((string) $d->error))
             ->pluck('project')
             ->filter(fn ($p) => is_string($p) && $p !== '')
             ->map(fn ($p) => (string) $p)
@@ -190,6 +190,16 @@ class RetainedDatabaseResetter
             ->all();
 
         return $projects;
+    }
+
+    /**
+     * Whether a deployment error belongs to the database-import-refusal
+     * classes: a target database that already contains tables, or a database
+     * volume that is not restore-scoped.
+     */
+    public static function isRetainedDatabaseError(string $error): bool
+    {
+        return str_contains($error, 'already contains tables') || str_contains($error, 'not restore-scoped');
     }
 
     /**

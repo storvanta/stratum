@@ -1398,7 +1398,7 @@ new #[Title('Restore')] class extends Component
                                         </flux:text>
                                     @endif
                                     @php
-                                        $hasFailedResetDeployment = $restore->deployments->contains(fn ($d) => $d->status === DeploymentStatus::FAILED && $d->error && (str_contains((string) $d->error, 'already contains tables') || str_contains((string) $d->error, 'not restore-scoped')));
+                                        $hasFailedResetDeployment = $restore->deployments->contains(fn ($d) => $d->status === DeploymentStatus::FAILED && $d->error && RetainedDatabaseResetter::isRetainedDatabaseError((string) $d->error));
                                     @endphp
                                     @if ($hasFailedResetDeployment)
                                         <flux:button variant="outline" size="sm" class="mt-2" wire:click="openResetRetainedDatabaseModal({{ $restore->id }})" data-test="reset-retained-database">

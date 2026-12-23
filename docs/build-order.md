@@ -1410,3 +1410,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1387 Reset database & retry: auto-offer on failed deployments, reachable from the restore card
 - 2026-12-23 task-1388 Type-the-volume-name confirmation in the reset-database modal
 - 2026-12-23 task-1389 Document the deployment-failure remedy: alerts table, restore/migration pages, ADR 0005 §8
+- 2026-12-23 task-1390 One predicate home for the import-refusal class

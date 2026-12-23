@@ -1940,7 +1940,7 @@ new #[Title('Migrate')] class extends Component
                                                             {{ $deployment->phase->label() }}
                                                         </flux:text>
                                                     @endif
-                                                    @if ($deployment->status === DeploymentStatus::FAILED && $deployment->error && (str_contains($deployment->error, 'already contains tables') || str_contains($deployment->error, 'not restore-scoped')))
+                                                    @if ($deployment->status === DeploymentStatus::FAILED && $deployment->error && RetainedDatabaseResetter::isRetainedDatabaseError((string) $deployment->error))
                                                         <flux:button variant="outline" size="sm" class="mt-2" wire:click="openResetRetainedDatabaseModal({{ $restore->id }})" data-test="reset-retained-database">
                                                             {{ __('Reset retained database') }}
                                                         </flux:button>
