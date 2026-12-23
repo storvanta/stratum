@@ -1010,7 +1010,11 @@ new #[Title('Migrate')] class extends Component
             $restore
                 ->deployments()
                 ->where('status', DeploymentStatus::FAILED)
-                ->where('error', 'like', '%not retryable%')
+                ->where(function ($query) {
+                    $query->where('error', 'like', '%not retryable%')
+                        ->orWhere('error', 'like', '%failed to populate volume%')
+                        ->orWhere('log_tail', 'like', '%failed to populate volume%');
+                })
                 ->update(['error' => null]);
 
             $this->closeResetRetainedDatabaseModal();
@@ -1940,7 +1944,7 @@ new #[Title('Migrate')] class extends Component
                                                             {{ $deployment->phase->label() }}
                                                         </flux:text>
                                                     @endif
-                                                    @if ($deployment->status === DeploymentStatus::FAILED && $deployment->error && RetainedDatabaseResetter::isRetainedDatabaseError((string) $deployment->error))
+                                                    @if ($deployment->status === DeploymentStatus::FAILED && ($deployment->error || $deployment->log_tail) && (RetainedDatabaseResetter::isRetainedDatabaseError((string) ($deployment->error ?? '')) || RetainedDatabaseResetter::isStaleBindVolumeError((string) ($deployment->error ?? '') . "\n" . (string) ($deployment->log_tail ?? ''))))
                                                         <flux:button variant="outline" size="sm" class="mt-2" wire:click="openResetRetainedDatabaseModal({{ $restore->id }})" data-test="reset-retained-database">
                                                             {{ __('Reset retained database') }}
                                                         </flux:button>

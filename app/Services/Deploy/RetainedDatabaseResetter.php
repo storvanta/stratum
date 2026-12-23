@@ -79,6 +79,13 @@ class RetainedDatabaseResetter
             }
         }
 
+        // Append stale bind-backed volume names parsed from FAILED deployments'
+        // daemon errors (deduped). Ownership boundary: only volumes named in
+        // the failing daemon lines are offered.
+        foreach ($this->staleBindVolumeNames($restore) as $staleName) {
+            $names[] = $staleName;
+        }
+
         return array_values(array_unique($names));
     }
 
@@ -96,7 +103,13 @@ class RetainedDatabaseResetter
             return ['removed' => 0, 'refused' => true, 'message' => __('Target server no longer exists'), 'volumes' => []];
         }
 
-        $plan = $this->buildPlan($restore, $target);
+        try {
+            $plan = $this->buildPlan($restore, $target);
+        } catch (\Throwable $e) {
+            Log::warning('retained-database volume collection failed', ['restore_id' => $restore->id, 'error' => $e->getMessage()]);
+
+            $plan = [];
+        }
 
         $removed = 0;
         $volumes = [];
@@ -164,6 +177,34 @@ class RetainedDatabaseResetter
             }
         }
 
+        // Remove stale bind-backed volumes named in FAILED deployments' daemon
+        // lines, with the same container-refusal guard.
+        foreach ($this->staleBindVolumeNames($restore) as $staleName) {
+            if (in_array($staleName, $volumes, true)) {
+                continue;
+            }
+
+            $volumes[] = $staleName;
+
+            $psCommand = 'docker ps -a --filter volume='.ShellQuote::quote($staleName)." --format '{{.Names}}'";
+            $psResult = $this->executor->execute($target, $psCommand);
+            $containers = trim($psResult->stdout);
+            if ($containers !== '') {
+                $containerNames = array_values(array_filter(array_map('trim', explode("\n", $containers))));
+
+                return [
+                    'removed' => $removed,
+                    'refused' => true,
+                    'message' => __('database volume :name is in use by container(s): :containers', ['name' => $staleName, 'containers' => implode(', ', $containerNames)]),
+                    'volumes' => array_values(array_unique($volumes)),
+                ];
+            }
+
+            $rmCommand = 'docker volume rm '.ShellQuote::quote($staleName);
+            $this->executor->execute($target, $rmCommand);
+            $removed++;
+        }
+
         return [
             'removed' => $removed,
             'refused' => false,
@@ -204,6 +245,46 @@ class RetainedDatabaseResetter
     public static function isRetainedDatabaseError(string $error): bool
     {
         return str_contains($error, 'already contains tables') || str_contains($error, 'not restore-scoped');
+    }
+
+    /**
+     * Whether a deployment error/log text belongs to the stale bind-backed
+     * volume class: compose failed to populate a volume because its bind
+     * target no longer exists.
+     */
+    public static function isStaleBindVolumeError(string $text): bool
+    {
+        return str_contains($text, 'failed to populate volume') && str_contains($text, 'no such file or directory');
+    }
+
+    /**
+     * Volume names parsed from FAILED deployments whose error or log_tail
+     * carries the stale bind-backed volume daemon line.
+     *
+     * @return list<string>
+     */
+    public function staleBindVolumeNames(Restore $restore): array
+    {
+        $names = [];
+
+        foreach ($restore->deployments as $deployment) {
+            if (($deployment->status ?? null) !== DeploymentStatus::FAILED) {
+                continue;
+            }
+
+            $text = (string) ($deployment->error ?? '')."\n".(string) ($deployment->log_tail ?? '');
+            if (! self::isStaleBindVolumeError($text)) {
+                continue;
+            }
+
+            if (preg_match_all('#/var/lib/docker/volumes/([^/\\s"\'<>]+)/_data#', $text, $matches)) {
+                foreach ($matches[1] as $name) {
+                    $names[] = $name;
+                }
+            }
+        }
+
+        return array_values(array_unique($names));
     }
 
     /**

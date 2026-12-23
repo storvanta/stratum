@@ -753,3 +753,129 @@ describe('RetainedDatabaseResetter::failedProjectsWithRetainedDatabase', functio
         expect($resetter->failedProjectsWithRetainedDatabase($restore))->toBe([]);
     });
 });
+
+describe('RetainedDatabaseResetter::isStaleBindVolumeError', function (): void {
+    it('matches a daemon error containing both literals', function (): void {
+        $text = 'Error response from daemon: failed to populate volume: /var/lib/docker/volumes/immich-redis/_data: no such file or directory';
+
+        expect(RetainedDatabaseResetter::isStaleBindVolumeError($text))->toBeTrue();
+    });
+
+    it('does not match unrelated failures', function (): void {
+        expect(RetainedDatabaseResetter::isStaleBindVolumeError('volume mount failed'))->toBeFalse();
+        expect(RetainedDatabaseResetter::isStaleBindVolumeError('failed to populate volume only'))->toBeFalse();
+        expect(RetainedDatabaseResetter::isStaleBindVolumeError('no such file or directory only'))->toBeFalse();
+    });
+});
+
+describe('RetainedDatabaseResetter::volumeNames (stale bind)', function (): void {
+    it('includes stale-bind names for a deployment whose log_tail carries the failing line', function (): void {
+        $executor = new ResetRetainedDatabaseRecordingExecutor;
+        $executor->responses = [
+            new CommandResult(0, "services:\n  app:\n    image: nginx:alpine\n", ''),
+            new CommandResult(0, '', ''),
+        ];
+
+        $restore = createRestoreWithDatabaseVolumes(
+            $this->user,
+            $this->source,
+            $this->target,
+            [
+                [
+                    'project' => 'web',
+                    'working_dir' => '/opt/web',
+                    'files' => ['/opt/web/docker-compose.yml', '/opt/web/.env'],
+                    'status' => 'ok',
+                ],
+            ],
+            []
+        );
+
+        Deployment::factory()->create([
+            'restore_id' => $restore->id,
+            'project' => 'web',
+            'status' => DeploymentStatus::FAILED,
+            'phase' => DeploymentPhase::VOLUMES,
+            'error' => 'failed to populate volume: /var/lib/docker/volumes/immich-redis/_data: no such file or directory',
+            'log_tail' => 'failed to populate volume: /var/lib/docker/volumes/immich-redis/_data: no such file or directory',
+            'completed_at' => now(),
+        ]);
+
+        $resetter = buildResetter($executor);
+        $names = $resetter->volumeNames($restore);
+
+        expect($names)->toContain('immich-redis');
+    });
+});
+
+describe('Livewire component: stale bind-backed volume reset', function (): void {
+    beforeEach(function (): void {
+        $this->executor = new ResetRetainedDatabaseRecordingExecutor;
+
+        $duProbeResponse = new CommandResult(255, '', '');
+        $composeResponses = [
+            new CommandResult(0, "services:\n  app:\n    image: nginx:alpine\n", ''),
+            new CommandResult(0, '', ''),
+        ];
+        $this->executor->responses = array_merge([$duProbeResponse], $composeResponses);
+
+        $this->restore = createRestoreWithDatabaseVolumes(
+            $this->user,
+            $this->source,
+            $this->target,
+            [
+                [
+                    'project' => 'web',
+                    'working_dir' => '/opt/web',
+                    'files' => ['/opt/web/docker-compose.yml', '/opt/web/.env'],
+                    'status' => 'ok',
+                ],
+            ],
+            []
+        );
+
+        Deployment::factory()->create([
+            'restore_id' => $this->restore->id,
+            'project' => 'web',
+            'status' => DeploymentStatus::FAILED,
+            'phase' => DeploymentPhase::VOLUMES,
+            'error' => 'failed to populate volume: /var/lib/docker/volumes/model-cache/_data: no such file or directory',
+            'log_tail' => 'failed to populate volume: /var/lib/docker/volumes/model-cache/_data: no such file or directory',
+            'completed_at' => now(),
+        ]);
+
+        [$rootTree, $recording] = recordingRootTree($this->executor);
+        app()->instance(ServerExecutor::class, $recording);
+    });
+
+    it('removes a stale-bind volume and requeues', function (): void {
+        Queue::fake();
+
+        $failedDeployment = Deployment::query()
+            ->where('restore_id', $this->restore->id)
+            ->where('project', 'web')
+            ->firstOrFail();
+
+        $this->executor->responses = array_merge($this->executor->responses, [
+            new CommandResult(0, '', ''),            // docker ps -a (no containers)
+            new CommandResult(0, 'model-cache', ''), // docker volume rm
+        ]);
+
+        $component = Livewire::test('pages::servers.migrate', ['server' => $this->source])
+            ->set('targetServerId', $this->target->id)
+            ->set('resetVolumeNames', ['model-cache'])
+            ->set('resetVolumeName', 'model-cache')
+            ->call('resetRetainedDatabase', $this->restore->id);
+
+        $failedDeployment->refresh();
+        expect($failedDeployment->error)->toBeNull();
+
+        $rmCalls = collect($this->executor->executed)->filter(fn ($call) => str_starts_with($call['command'], 'docker volume rm'));
+        expect($rmCalls)->toHaveCount(1);
+
+        $component->assertDispatched('toast-show', function (string $name, array $params): bool {
+            return ($params['dataset']['variant'] ?? '') === 'success'
+                && ($params['slots']['text'] ?? '') === 'Deployment retry queued';
+        });
+    });
+});
