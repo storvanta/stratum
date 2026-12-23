@@ -3745,3 +3745,13 @@ test('COMPLETED restore with no deployments renders no deployment block', functi
     $component->assertDontSee('data-test="deployment-block"', escape: false)
         ->assertDontSee('data-test="deployment-row"', escape: false);
 });
+
+test('reset-retained-database modal shows honest line and no confirm button when volume names are empty', function (): void {
+    $component = Livewire::test('pages::restores.create')
+        ->set('showResetRetainedDatabaseModal', true)
+        ->set('resettingRestoreId', 1)
+        ->set('resetVolumeNames', []);
+
+    $component->assertDontSee('data-test="confirm-reset-retained-database"', escape: false)
+        ->assertSee('Cannot determine the database volumes for this restore — the deployment log has the details');
+});

@@ -34,10 +34,16 @@
 
         <div class="flex justify-end space-x-2 rtl:space-x-reverse">
             <flux:button variant="filled" wire:click="closeResetRetainedDatabaseModal">{{ __('Cancel') }}</flux:button>
-            @if ($this->resettingRestoreId !== null)
-                <flux:button variant="danger" wire:click="resetRetainedDatabase({{ $this->resettingRestoreId }})" data-test="confirm-reset-retained-database" :disabled="$this->resetVolumeName !== ($this->resetVolumeNames[0] ?? null)">
-                    {{ __('Reset retained database') }}
-                </flux:button>
+            @if (!empty($this->resetVolumeNames))
+                @if ($this->resettingRestoreId !== null)
+                    <flux:button variant="danger" wire:click="resetRetainedDatabase({{ $this->resettingRestoreId }})" data-test="confirm-reset-retained-database" :disabled="$this->resetVolumeName !== ($this->resetVolumeNames[0] ?? null)">
+                        {{ __('Reset retained database') }}
+                    </flux:button>
+                @endif
+            @elseif ($this->resettingRestoreId !== null)
+                <flux:text size="sm" class="text-red-600 dark:text-red-400">
+                    {{ __('Cannot determine the database volumes for this restore — the deployment log has the details') }}
+                </flux:text>
             @endif
         </div>
     </div>

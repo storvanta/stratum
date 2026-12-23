@@ -10,6 +10,7 @@ use App\Enums\ServerConnectionStatus;
 use App\Models\Application;
 use App\Models\Backup;
 use App\Models\BackupDestination;
+use App\Models\ComposeStack;
 use App\Models\Deployment;
 use App\Models\Restore;
 use App\Models\Server;
@@ -20,6 +21,7 @@ use App\Services\Deploy\RetainedDatabaseResetter;
 use App\Services\Deploy\StackProjectPlanBuilder;
 use App\Services\Shared\ComposeInputResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
@@ -207,6 +209,91 @@ describe('RetainedDatabaseResetter::volumeNames', function (): void {
         expect($names)->toContain('web_db_data');
         // Should NOT contain api's volume since that project didn't fail
         expect($names)->not->toContain('api_db_data');
+    });
+
+    it('honors the selected-stacks filter for a selective restore', function (): void {
+        $executor = new ResetRetainedDatabaseRecordingExecutor;
+        // Only the picked project's compose + .env are present in the restore tree.
+        $executor->responses = [
+            new CommandResult(0, "services:\n  db:\n    image: postgres:16\n    volumes:\n      - db_data:/var/lib/postgresql/data\nvolumes:\n  db_data:\n    name: web_db_data\n", ''),
+            new CommandResult(0, '', ''),
+            // Unselected stack's compose file is absent from the restore tree.
+            new CommandResult(1, '', 'No such file'),
+        ];
+
+        $restore = createRestoreWithDatabaseVolumes(
+            $this->user,
+            $this->source,
+            $this->target,
+            [
+                [
+                    'project' => 'web',
+                    'working_dir' => '/opt/web',
+                    'files' => ['/opt/web/docker-compose.yml', '/opt/web/.env'],
+                    'status' => 'ok',
+                ],
+                [
+                    'project' => 'jellyfin',
+                    'working_dir' => '/opt/jellyfin',
+                    'files' => ['/opt/jellyfin/docker-compose.yml', '/opt/jellyfin/.env'],
+                    'status' => 'ok',
+                ],
+            ],
+            [
+                ['compose_project' => 'web', 'service' => 'db', 'engine' => 'postgres', 'database' => 'web', 'user' => 'web', 'password' => 'secret', 'status' => 'ok', 'dump_path' => '/dumps/web.sql'],
+            ]
+        );
+
+        $restore->deploy_project_keys = [ComposeStack::keyFor('web', '/opt/web')];
+        $restore->save();
+
+        $resetter = buildResetter($executor);
+        $names = $resetter->volumeNames($restore, ['web']);
+
+        expect($names)->toBe(['web_db_data']);
+    });
+
+    it('logs a warning and returns [] when buildPlan throws', function (): void {
+        $executor = new ResetRetainedDatabaseRecordingExecutor;
+        // The picked compose file is also missing -> cat fails -> buildPlan throws.
+        $executor->responses = [new CommandResult(1, '', 'No such file')];
+
+        $restore = createRestoreWithDatabaseVolumes(
+            $this->user,
+            $this->source,
+            $this->target,
+            [
+                [
+                    'project' => 'web',
+                    'working_dir' => '/opt/web',
+                    'files' => ['/opt/web/docker-compose.yml', '/opt/web/.env'],
+                    'status' => 'ok',
+                ],
+                [
+                    'project' => 'jellyfin',
+                    'working_dir' => '/opt/jellyfin',
+                    'files' => ['/opt/jellyfin/docker-compose.yml', '/opt/jellyfin/.env'],
+                    'status' => 'ok',
+                ],
+            ],
+            [
+                ['compose_project' => 'web', 'service' => 'db', 'engine' => 'postgres', 'database' => 'web', 'user' => 'web', 'password' => 'secret', 'status' => 'ok', 'dump_path' => '/dumps/web.sql'],
+            ]
+        );
+
+        $restore->deploy_project_keys = [ComposeStack::keyFor('web', '/opt/web')];
+        $restore->save();
+
+        Log::spy();
+        Log::shouldReceive('warning')->once()->with('retained-database volume collection failed', Mockery::on(function (array $context) use ($restore): bool {
+            return ($context['restore_id'] ?? null) === $restore->id
+                && is_string($context['error'] ?? null);
+        }));
+
+        $resetter = buildResetter($executor);
+        $names = $resetter->volumeNames($restore, ['web']);
+
+        expect($names)->toBe([]);
     });
 });
 

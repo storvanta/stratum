@@ -4,10 +4,12 @@ namespace App\Services\Deploy;
 
 use App\Contracts\ServerExecutor;
 use App\Enums\DeploymentStatus;
+use App\Models\ComposeStack;
 use App\Models\Restore;
 use App\Models\Server;
 use App\Services\Shared\ComposeInputResolver;
 use App\Support\ShellQuote;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -47,7 +49,9 @@ class RetainedDatabaseResetter
 
         try {
             $plan = $this->buildPlan($restore, $target);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('retained-database volume collection failed', ['restore_id' => $restore->id, 'error' => $e->getMessage()]);
+
             return [];
         }
 
@@ -211,6 +215,7 @@ class RetainedDatabaseResetter
         // read compose files like MigrationDeployer
         $composeYaml = [];
         $manifestComposeFiles = $restore->backup->manifest['compose_files'] ?? [];
+        $manifestComposeFiles = ComposeStack::filterManifestEntries($manifestComposeFiles, $restore->deploy_project_keys);
         foreach ($manifestComposeFiles as $entry) {
             $status = $entry['status'] ?? 'ok';
             if ($status === 'failed') {
