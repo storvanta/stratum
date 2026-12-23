@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AlertType;
 use App\Models\Alert;
 use App\Models\Server;
 use App\Models\User;
@@ -50,10 +51,15 @@ test('opening sets alerts_seen_at and the badge clears', function (): void {
     expect($user->fresh()->alerts_seen_at)->not->toBeNull();
 });
 
-test('a row links to its server page', function (): void {
+test('a server_unreachable alert falls back to the server page url', function (): void {
     $user = User::factory()->create();
     $server = Server::factory()->create(['user_id' => $user->id]);
-    Alert::factory()->create(['server_id' => $server->id, 'created_at' => now(), 'message' => 'Linked alert']);
+    Alert::factory()->create([
+        'server_id' => $server->id,
+        'alert_type' => AlertType::SERVER_UNREACHABLE,
+        'created_at' => now(),
+        'message' => 'Linked alert',
+    ]);
 
     $this->actingAs($user);
 
@@ -69,6 +75,24 @@ test('the view-all link targets alerts.index', function (): void {
     Livewire::test('alerts.bell-indicator')
         ->set('open', true)
         ->assertSee(route('alerts.index'), false);
+});
+
+test('a deployment_failed alert in the dropdown links to restores.create with its context restore_id', function (): void {
+    $user = User::factory()->create();
+    $server = Server::factory()->create(['user_id' => $user->id]);
+    Alert::factory()->create([
+        'server_id' => $server->id,
+        'alert_type' => AlertType::DEPLOYMENT_FAILED,
+        'context' => ['restore_id' => 42],
+        'created_at' => now(),
+        'message' => 'Deployment failed',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test('alerts.bell-indicator')
+        ->set('open', true)
+        ->assertSee(route('restores.create', ['restore' => 42]), false);
 });
 
 test('the empty state renders with no alerts', function (): void {

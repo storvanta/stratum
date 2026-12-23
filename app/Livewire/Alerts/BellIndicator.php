@@ -119,7 +119,7 @@ class BellIndicator extends Component
 
                 <flux:menu>
                         @forelse ($this->recentAlerts as $alert)
-                            <flux:menu.item :href="route('servers.show', $alert->server)" wire:navigate>
+                            <flux:menu.item :href="$alert->url()" wire:navigate>
                                 <div class="flex w-full flex-col gap-1">
                                     <div class="flex items-center gap-2">
                                         <flux:badge class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ \App\Support\BadgeColors::classFor($alert->alert_type->badgeColor()) }} bg-transparent">
