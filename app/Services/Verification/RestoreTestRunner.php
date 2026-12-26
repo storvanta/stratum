@@ -448,6 +448,39 @@ class RestoreTestRunner
 
         $server = $run->server;
 
+        $attempt = 0;
+        while (true) {
+            $attempt++;
+
+            try {
+                return $this->verifyChildLeg($run, $child, $backup, $server);
+            } catch (\Throwable $e) {
+                if ($this->isConnectionCaused($e) && $attempt === 1) {
+                    $this->executor->disconnect($server);
+
+                    continue;
+                }
+
+                $this->syncFailureSummary($run);
+
+                if ($this->isConnectionCaused($e)) {
+                    return $run->applications()
+                        ->where('status', VerificationRunApplicationStatus::PENDING)
+                        ->exists();
+                }
+
+                throw $e;
+            }
+        }
+    }
+
+    /**
+     * Run one child's full leg (snapshotPaths through verifyStack/verifyApplication).
+     *
+     * Records the child row on failure and rethrows; the caller decides retry.
+     */
+    private function verifyChildLeg(VerificationRun $run, VerificationRunApplication $child, Backup $backup, Server $server): bool
+    {
         $env = $this->resticRepository->build($backup->repository)['env'];
 
         try {
@@ -569,6 +602,26 @@ class RestoreTestRunner
         return $run->applications()
             ->where('status', VerificationRunApplicationStatus::PENDING)
             ->exists();
+    }
+
+    private function isConnectionCaused(\Throwable $e): bool
+    {
+        $current = $e;
+
+        while ($current !== null) {
+            if ($current instanceof ConnectionException) {
+                return true;
+            }
+
+            if ($current instanceof TimeoutException
+                && str_starts_with($current->getMessage(), 'SSH connection to ')) {
+                return true;
+            }
+
+            $current = $current->getPrevious();
+        }
+
+        return false;
     }
 
     /**

@@ -195,7 +195,16 @@ function jobCannedRestoreTestExecutor(
 
     // Snapshots launch connection failure (optional): when set, the restic
     // snapshots container launch throws a ConnectionException.
-    $snapshotConnectionFailure = (bool) ($overrides['snapshot_connection_failure'] ?? false);
+    $rawSnapshotConnectionFailure = $overrides['snapshot_connection_failure'] ?? false;
+    $snapshotConnectionFailureAlways = is_bool($rawSnapshotConnectionFailure)
+        && $rawSnapshotConnectionFailure === true;
+    $snapshotConnectionFailureCount = 0;
+    if (is_int($rawSnapshotConnectionFailure)) {
+        $snapshotConnectionFailureCount = $rawSnapshotConnectionFailure;
+    }
+    if (isset($overrides['snapshot_connection_failure_count'])) {
+        $snapshotConnectionFailureCount = (int) $overrides['snapshot_connection_failure_count'];
+    }
 
     // Scratch-container logs for captureContainer (optional): when set,
     // `docker logs --tail 200` for the scratch container returns this output.
@@ -224,11 +233,12 @@ function jobCannedRestoreTestExecutor(
     $healthCallCount = 0;
     $restorePollCount = 0;
     $snapPollCount = 0;
+    $snapshotConnectionAttempt = 0;
 
     $executor = Mockery::mock(ServerExecutor::class);
 
     $executor->shouldReceive('execute')
-        ->andReturnUsing(function ($srv, $command, $timeoutSeconds = null) use (&$executed, $snapshotLogs, &$healthInspects, $healthTimeout, $healthStartingTimeout, $freeBytes, $sweepListing, $scratchLaunchFailed, $scratchLaunchError, $scratchLaunchTimeout, $scratchLaunchConnectionFailure, $snapshotConnectionFailure, $imageMissing, $pullFailed, $pullError, $scratchLogs, &$healthCallCount, &$restorePollCount, &$snapPollCount): CommandResult {
+        ->andReturnUsing(function ($srv, $command, $timeoutSeconds = null) use (&$executed, $snapshotLogs, &$healthInspects, $healthTimeout, $healthStartingTimeout, $freeBytes, $sweepListing, $scratchLaunchFailed, $scratchLaunchError, $scratchLaunchTimeout, $scratchLaunchConnectionFailure, $snapshotConnectionFailureAlways, $snapshotConnectionFailureCount, &$snapshotConnectionAttempt, $imageMissing, $pullFailed, $pullError, $scratchLogs, &$healthCallCount, &$restorePollCount, &$snapPollCount): CommandResult {
             $executed[] = $command;
 
             $rootTree = rootTreeExecutorArms($command);
@@ -245,7 +255,16 @@ function jobCannedRestoreTestExecutor(
 
             // restic snapshots launch
             if (str_contains($command, 'restic/restic') && str_contains($command, 'snapshots') && str_contains($command, '--json')) {
-                if ($snapshotConnectionFailure) {
+                $snapshotConnectionAttempt++;
+
+                $shouldThrowConnection = false;
+                if ($snapshotConnectionFailureAlways) {
+                    $shouldThrowConnection = true;
+                } elseif ($snapshotConnectionFailureCount > 0 && $snapshotConnectionAttempt <= $snapshotConnectionFailureCount) {
+                    $shouldThrowConnection = true;
+                }
+
+                if ($shouldThrowConnection) {
                     throw new ConnectionException('SSH connection to host failed');
                 }
 

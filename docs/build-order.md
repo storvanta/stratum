@@ -1430,3 +1430,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-23 task-1408 Alert message reads as body text, not link-colored
 - 2026-12-23 task-1409 Alerts page: message as plain text with a separate See more link
 - 2026-12-23 task-1410 Activity feed: restore rows stop inlining raw errors; context truncates with a hover title
+- 2026-12-26 task-1411 Verification run survives connection-caused leg failures: one retry, then record and continue

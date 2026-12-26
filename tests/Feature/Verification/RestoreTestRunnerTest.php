@@ -18,6 +18,7 @@ use App\Models\Application;
 use App\Models\AuditLog;
 use App\Models\Backup;
 use App\Models\BackupDestination;
+use App\Models\BackupRepository;
 use App\Models\Classification;
 use App\Models\DiskLayoutAdvisory;
 use App\Models\Server;
@@ -36,6 +37,7 @@ use App\Services\Verification\RestoreTestRunner;
 use App\Services\Verification\RestoreTestSubjectSelector;
 use App\Services\Verification\ScratchRetentionSweeper;
 use App\Services\Verification\VerificationCadence;
+use App\Services\Verification\VerificationRunLifecycle;
 use Carbon\Carbon;
 
 /**
@@ -1995,4 +1997,212 @@ it('quotes the docker run image reference and RUN_LABEL value', function (): voi
     expect($launch)->not->toBeNull()
         ->and($launch)->toContain("--label com.stratum.run='".$run->getKey()."'")
         ->and($launch)->toEndWith("'evil image; rm -rf /'");
+});
+
+it('retried connection-caused leg failure passes', function (): void {
+    config(['verification.health_check_timeout_seconds' => 300]);
+    [$server, $destination, $backup, $application, $run] = createRestoreTestFixtures();
+
+    $executed = [];
+    $runner = makeRestoreTestRunner($server, $executed, [
+        'snapshot_connection_failure_count' => 1,
+    ]);
+    runShippedRestoreTest($runner, $run);
+
+    $run->refresh();
+    $child = $run->applications()->orderBy('id')->first();
+
+    expect($run->status)->toBe(VerificationRunStatus::PASSED)
+        ->and($child->status)->toBe(VerificationRunApplicationStatus::PASSED)
+        ->and($child->error)->toBeNull()
+        ->and($child->failure_class)->toBeNull();
+});
+
+it('connection-caused leg failure recorded and chain continues', function (): void {
+    config(['verification.health_check_timeout_seconds' => 300]);
+
+    $server = Server::factory()->create();
+    $destination = BackupDestination::factory()->create([
+        'driver' => 's3',
+        'endpoint' => null,
+        'bucket' => 'test-bucket',
+        'access_key' => 'AKIA...',
+        'secret_key' => 'secret...',
+        'path_prefix' => 'test/repo',
+    ]);
+    $repository = BackupRepository::create([
+        'backup_destination_id' => $destination->id,
+        'server_id' => $server->id,
+        'path' => 'test/repo',
+        'repository_password' => 'password123',
+        'keep_daily' => 7,
+        'keep_weekly' => 4,
+        'keep_monthly' => 12,
+    ]);
+    $backup = Backup::factory()->create([
+        'server_id' => $server->id,
+        'repository_id' => $repository->id,
+        'status' => BackupStatus::COMPLETED,
+        'snapshot_id' => 'abc123',
+    ]);
+
+    foreach (range(1, 2) as $i) {
+        $application = Application::factory()->create([
+            'server_id' => $server->id,
+            'image' => 'lscr.io/linuxserver/jellyfin:latest',
+            'container_name' => 'app'.$i,
+            'runtime_env' => ['POSTGRES_PASSWORD=secret', 'PGDATA=/var/lib/postgresql/data'],
+        ]);
+        $storageItem = StorageItem::factory()->create([
+            'server_id' => $server->id,
+            'application_id' => $application->id,
+            'name' => 'db'.$i,
+            'mount_path' => '/var/lib/postgresql/data',
+            'host_path' => '/var/lib/docker/volumes/db'.$i.'/_data',
+            'docker_volume_name' => 'db'.$i,
+            'mount_type' => MountType::VOLUME,
+            'size_bytes' => 1024 * 1024 * 1024,
+        ]);
+        Classification::factory()->create([
+            'storage_item_id' => $storageItem->id,
+            'data_nature' => DataNature::PERSISTENT,
+            'tier' => Tier::CONFIDENT,
+            'confidence' => 95,
+            'reason' => 'test',
+        ]);
+    }
+
+    $run = VerificationRun::factory()->create([
+        'server_id' => $server->id,
+        'kind' => VerificationRunKind::RESTORE_TEST,
+        'status' => VerificationRunStatus::QUEUED,
+        'started_at' => null,
+        'completed_at' => null,
+        'rto_seconds' => null,
+    ]);
+
+    $executed = [];
+    $runner = makeRestoreTestRunner($server, $executed, [
+        'snapshot_connection_failure_count' => 2,
+    ]);
+    runShippedRestoreTest($runner, $run);
+
+    $run->refresh();
+    $children = $run->applications()->orderBy('id')->get();
+    $first = $children->first();
+    $second = $children->last();
+
+    expect($run->status)->toBe(VerificationRunStatus::FAILED)
+        ->and($first->failure_class)->toBe(RestoreTestFailureClass::Connect)
+        ->and($second->status)->toBe(VerificationRunApplicationStatus::PASSED);
+
+    $hasDockerRun = collect($executed)->contains(
+        fn ($command) => str_contains($command, 'docker run -d') && str_contains($command, 'stratum-restore-test-')
+    );
+    expect($hasDockerRun)->toBeTrue();
+});
+
+it('non-connection leg failure still aborts', function (): void {
+    config(['verification.health_check_timeout_seconds' => 300]);
+
+    $server = Server::factory()->create();
+    $destination = BackupDestination::factory()->create([
+        'driver' => 's3',
+        'endpoint' => null,
+        'bucket' => 'test-bucket',
+        'access_key' => 'AKIA...',
+        'secret_key' => 'secret...',
+        'path_prefix' => 'test/repo',
+    ]);
+    $repository = BackupRepository::create([
+        'backup_destination_id' => $destination->id,
+        'server_id' => $server->id,
+        'path' => 'test/repo',
+        'repository_password' => 'password123',
+        'keep_daily' => 7,
+        'keep_weekly' => 4,
+        'keep_monthly' => 12,
+    ]);
+    $backup = Backup::factory()->create([
+        'server_id' => $server->id,
+        'repository_id' => $repository->id,
+        'status' => BackupStatus::COMPLETED,
+        'snapshot_id' => 'abc123',
+    ]);
+
+    foreach (range(1, 2) as $i) {
+        $application = Application::factory()->create([
+            'server_id' => $server->id,
+            'image' => 'lscr.io/linuxserver/jellyfin:latest',
+            'container_name' => 'app'.$i,
+            'runtime_env' => ['POSTGRES_PASSWORD=secret', 'PGDATA=/var/lib/postgresql/data'],
+        ]);
+        $storageItem = StorageItem::factory()->create([
+            'server_id' => $server->id,
+            'application_id' => $application->id,
+            'name' => 'db'.$i,
+            'mount_path' => '/var/lib/postgresql/data',
+            'host_path' => '/var/lib/docker/volumes/db'.$i.'/_data',
+            'docker_volume_name' => 'db'.$i,
+            'mount_type' => MountType::VOLUME,
+            'size_bytes' => 1024 * 1024 * 1024,
+        ]);
+        Classification::factory()->create([
+            'storage_item_id' => $storageItem->id,
+            'data_nature' => DataNature::PERSISTENT,
+            'tier' => Tier::CONFIDENT,
+            'confidence' => 95,
+            'reason' => 'test',
+        ]);
+    }
+
+    $run = VerificationRun::factory()->create([
+        'server_id' => $server->id,
+        'kind' => VerificationRunKind::RESTORE_TEST,
+        'status' => VerificationRunStatus::QUEUED,
+        'started_at' => null,
+        'completed_at' => null,
+        'rto_seconds' => null,
+    ]);
+
+    $executed = [];
+    $runner = makeRestoreTestRunner($server, $executed);
+
+    $lifecycle = app(VerificationRunLifecycle::class);
+
+    try {
+        $adopted = $lifecycle->adopt($run);
+        $runner->prepare($run);
+        $run->refresh();
+
+        $firstChild = $run->applications()->orderBy('id')->first();
+        $firstChild?->update(['application_id' => null]);
+        $run->refresh();
+
+        while ($runner->verifyNext($run)) {
+            $run->refresh();
+            if ($run->status !== VerificationRunStatus::RUNNING) {
+                break;
+            }
+        }
+
+        $run->refresh();
+        if ($run->status === VerificationRunStatus::RUNNING) {
+            $runner->finalize($run);
+        }
+    } catch (Throwable $e) {
+        $run->refresh();
+        $lifecycle->handleFailure($run, $e, $run->server, app(AuditLogger::class));
+    }
+
+    $run->refresh();
+    $first = $run->applications()->orderBy('id')->first();
+
+    expect($run->status)->toBe(VerificationRunStatus::FAILED)
+        ->and($first->status)->toBe(VerificationRunApplicationStatus::FAILED);
+
+    $hasDockerRun = collect($executed)->contains(
+        fn ($command) => str_contains($command, 'docker run -d') && str_contains($command, 'stratum-restore-test-')
+    );
+    expect($hasDockerRun)->toBeFalse();
 });
