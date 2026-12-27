@@ -718,6 +718,77 @@ function createRestoreTestFixtures(): array
 }
 
 /**
+ * Create fixtures with two applications (each with a storage item and
+ * PERSISTENT classification) sharing one server/destination/backup/run.
+ *
+ * @return array{0: Server, 1: BackupDestination, 2: Backup, 3: VerificationRun}
+ */
+function createTwoApplicationRestoreTestFixtures(): array
+{
+    $server = Server::factory()->create();
+    $destination = BackupDestination::factory()->create([
+        'driver' => 's3',
+        'endpoint' => null,
+        'bucket' => 'test-bucket',
+        'access_key' => 'AKIA...',
+        'secret_key' => 'secret...',
+        'path_prefix' => 'test/repo',
+    ]);
+    $repository = BackupRepository::create([
+        'backup_destination_id' => $destination->id,
+        'server_id' => $server->id,
+        'path' => 'test/repo',
+        'repository_password' => 'password123',
+        'keep_daily' => 7,
+        'keep_weekly' => 4,
+        'keep_monthly' => 12,
+    ]);
+    $backup = Backup::factory()->create([
+        'server_id' => $server->id,
+        'repository_id' => $repository->id,
+        'status' => BackupStatus::COMPLETED,
+        'snapshot_id' => 'abc123',
+    ]);
+
+    foreach (range(1, 2) as $i) {
+        $application = Application::factory()->create([
+            'server_id' => $server->id,
+            'image' => 'lscr.io/linuxserver/jellyfin:latest',
+            'container_name' => 'app'.$i,
+            'runtime_env' => ['POSTGRES_PASSWORD=secret', 'PGDATA=/var/lib/postgresql/data'],
+        ]);
+        $storageItem = StorageItem::factory()->create([
+            'server_id' => $server->id,
+            'application_id' => $application->id,
+            'name' => 'db'.$i,
+            'mount_path' => '/var/lib/postgresql/data',
+            'host_path' => '/var/lib/docker/volumes/db'.$i.'/_data',
+            'docker_volume_name' => 'db'.$i,
+            'mount_type' => MountType::VOLUME,
+            'size_bytes' => 1024 * 1024 * 1024,
+        ]);
+        Classification::factory()->create([
+            'storage_item_id' => $storageItem->id,
+            'data_nature' => DataNature::PERSISTENT,
+            'tier' => Tier::CONFIDENT,
+            'confidence' => 95,
+            'reason' => 'test',
+        ]);
+    }
+
+    $run = VerificationRun::factory()->create([
+        'server_id' => $server->id,
+        'kind' => VerificationRunKind::RESTORE_TEST,
+        'status' => VerificationRunStatus::QUEUED,
+        'started_at' => null,
+        'completed_at' => null,
+        'rto_seconds' => null,
+    ]);
+
+    return [$server, $destination, $backup, $run];
+}
+
+/**
  * Create full report fixture with all data (persistent, derived, unresolved).
  */
 function createFullFixture(Server $server): void

@@ -18,7 +18,6 @@ use App\Models\Application;
 use App\Models\AuditLog;
 use App\Models\Backup;
 use App\Models\BackupDestination;
-use App\Models\BackupRepository;
 use App\Models\Classification;
 use App\Models\DiskLayoutAdvisory;
 use App\Models\Server;
@@ -2021,65 +2020,7 @@ it('retried connection-caused leg failure passes', function (): void {
 it('connection-caused leg failure recorded and chain continues', function (): void {
     config(['verification.health_check_timeout_seconds' => 300]);
 
-    $server = Server::factory()->create();
-    $destination = BackupDestination::factory()->create([
-        'driver' => 's3',
-        'endpoint' => null,
-        'bucket' => 'test-bucket',
-        'access_key' => 'AKIA...',
-        'secret_key' => 'secret...',
-        'path_prefix' => 'test/repo',
-    ]);
-    $repository = BackupRepository::create([
-        'backup_destination_id' => $destination->id,
-        'server_id' => $server->id,
-        'path' => 'test/repo',
-        'repository_password' => 'password123',
-        'keep_daily' => 7,
-        'keep_weekly' => 4,
-        'keep_monthly' => 12,
-    ]);
-    $backup = Backup::factory()->create([
-        'server_id' => $server->id,
-        'repository_id' => $repository->id,
-        'status' => BackupStatus::COMPLETED,
-        'snapshot_id' => 'abc123',
-    ]);
-
-    foreach (range(1, 2) as $i) {
-        $application = Application::factory()->create([
-            'server_id' => $server->id,
-            'image' => 'lscr.io/linuxserver/jellyfin:latest',
-            'container_name' => 'app'.$i,
-            'runtime_env' => ['POSTGRES_PASSWORD=secret', 'PGDATA=/var/lib/postgresql/data'],
-        ]);
-        $storageItem = StorageItem::factory()->create([
-            'server_id' => $server->id,
-            'application_id' => $application->id,
-            'name' => 'db'.$i,
-            'mount_path' => '/var/lib/postgresql/data',
-            'host_path' => '/var/lib/docker/volumes/db'.$i.'/_data',
-            'docker_volume_name' => 'db'.$i,
-            'mount_type' => MountType::VOLUME,
-            'size_bytes' => 1024 * 1024 * 1024,
-        ]);
-        Classification::factory()->create([
-            'storage_item_id' => $storageItem->id,
-            'data_nature' => DataNature::PERSISTENT,
-            'tier' => Tier::CONFIDENT,
-            'confidence' => 95,
-            'reason' => 'test',
-        ]);
-    }
-
-    $run = VerificationRun::factory()->create([
-        'server_id' => $server->id,
-        'kind' => VerificationRunKind::RESTORE_TEST,
-        'status' => VerificationRunStatus::QUEUED,
-        'started_at' => null,
-        'completed_at' => null,
-        'rto_seconds' => null,
-    ]);
+    [$server, $destination, $backup, $run] = createTwoApplicationRestoreTestFixtures();
 
     $executed = [];
     $runner = makeRestoreTestRunner($server, $executed, [
@@ -2105,65 +2046,7 @@ it('connection-caused leg failure recorded and chain continues', function (): vo
 it('non-connection leg failure still aborts', function (): void {
     config(['verification.health_check_timeout_seconds' => 300]);
 
-    $server = Server::factory()->create();
-    $destination = BackupDestination::factory()->create([
-        'driver' => 's3',
-        'endpoint' => null,
-        'bucket' => 'test-bucket',
-        'access_key' => 'AKIA...',
-        'secret_key' => 'secret...',
-        'path_prefix' => 'test/repo',
-    ]);
-    $repository = BackupRepository::create([
-        'backup_destination_id' => $destination->id,
-        'server_id' => $server->id,
-        'path' => 'test/repo',
-        'repository_password' => 'password123',
-        'keep_daily' => 7,
-        'keep_weekly' => 4,
-        'keep_monthly' => 12,
-    ]);
-    $backup = Backup::factory()->create([
-        'server_id' => $server->id,
-        'repository_id' => $repository->id,
-        'status' => BackupStatus::COMPLETED,
-        'snapshot_id' => 'abc123',
-    ]);
-
-    foreach (range(1, 2) as $i) {
-        $application = Application::factory()->create([
-            'server_id' => $server->id,
-            'image' => 'lscr.io/linuxserver/jellyfin:latest',
-            'container_name' => 'app'.$i,
-            'runtime_env' => ['POSTGRES_PASSWORD=secret', 'PGDATA=/var/lib/postgresql/data'],
-        ]);
-        $storageItem = StorageItem::factory()->create([
-            'server_id' => $server->id,
-            'application_id' => $application->id,
-            'name' => 'db'.$i,
-            'mount_path' => '/var/lib/postgresql/data',
-            'host_path' => '/var/lib/docker/volumes/db'.$i.'/_data',
-            'docker_volume_name' => 'db'.$i,
-            'mount_type' => MountType::VOLUME,
-            'size_bytes' => 1024 * 1024 * 1024,
-        ]);
-        Classification::factory()->create([
-            'storage_item_id' => $storageItem->id,
-            'data_nature' => DataNature::PERSISTENT,
-            'tier' => Tier::CONFIDENT,
-            'confidence' => 95,
-            'reason' => 'test',
-        ]);
-    }
-
-    $run = VerificationRun::factory()->create([
-        'server_id' => $server->id,
-        'kind' => VerificationRunKind::RESTORE_TEST,
-        'status' => VerificationRunStatus::QUEUED,
-        'started_at' => null,
-        'completed_at' => null,
-        'rto_seconds' => null,
-    ]);
+    [$server, $destination, $backup, $run] = createTwoApplicationRestoreTestFixtures();
 
     $executed = [];
     $runner = makeRestoreTestRunner($server, $executed);
