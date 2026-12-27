@@ -604,6 +604,23 @@ class RestoreTestRunner
             ->exists();
     }
 
+    /**
+     * Walk the entire exception chain to decide retry policy for a leg.
+     *
+     * This predicate deliberately inspects every link in the chain
+     * (getPrevious()) so a connection failure buried underneath a wrapped
+     * stage exception still counts for the leg's retry decision in
+     * verifyNext() (disconnect + retry once, then record the failure and continue the chain).
+     *
+     * Do NOT unify this with the direct-type check in
+     * verifyApplication() around the runAndPoll() catch (ConnectionException
+     * / TimeoutException with an "SSH connection to " message). That check
+     * intentionally classifies only that seam's own throw to pick the
+     * Connect vs ContainerCreate failure class, and broadening it to a
+     * whole-chain walk would misclassify a wrapped connection error as a
+     * container-creation failure at that stage. The two granularities are
+     * intentional and must stay separate.
+     */
     private function isConnectionCaused(\Throwable $e): bool
     {
         $current = $e;
