@@ -2035,7 +2035,9 @@ it('connection-caused leg failure recorded and chain continues', function (): vo
 
     expect($run->status)->toBe(VerificationRunStatus::FAILED)
         ->and($first->failure_class)->toBe(RestoreTestFailureClass::Connect)
-        ->and($second->status)->toBe(VerificationRunApplicationStatus::PASSED);
+        ->and($second->status)->toBe(VerificationRunApplicationStatus::PASSED)
+        ->and($run->results['failure']['class'])->toBe('connect')
+        ->and($run->results['failure']['application'])->toBe($first->application_name);
 
     $hasDockerRun = collect($executed)->contains(
         fn ($command) => str_contains($command, 'docker run -d') && str_contains($command, 'stratum-restore-test-')
