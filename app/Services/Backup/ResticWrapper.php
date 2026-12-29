@@ -61,6 +61,7 @@ class ResticWrapper
         $probeContainer = 'stratum-restic-init-'.uniqid();
         $probeCmd = $this->buildResticCommand($probeContainer, $env, 'cat config', $resticImage);
         $initContainer = null;
+        $reprobeContainer = null;
 
         try {
             $probeResult = $this->probe->runAndPoll($server, $probeContainer, $probeCmd, $options);
@@ -102,7 +103,19 @@ class ResticWrapper
                     || str_contains($lowerLogs, 'already initialized')
                     || str_contains($lowerLogs, 'config file already exists')
                 ) {
-                    throw new \RuntimeException('A repository already exists at this path with a different password. A legacy record deleted before the tombstone must use the recovery kit or have the remote repository deleted manually.');
+                    $reprobeContainer = 'stratum-restic-init-'.uniqid();
+                    $reprobeCmd = $this->buildResticCommand($reprobeContainer, $env, 'cat config', $resticImage);
+
+                    $reprobeResult = $this->probe->runAndPoll($server, $reprobeContainer, $reprobeCmd, $options);
+
+                    if ($reprobeResult->exit_code === 0) {
+                        return;
+                    }
+
+                    $reprobeLogs = $this->executor->execute($server, "docker logs {$reprobeContainer} 2>&1")->stdout;
+                    $reprobeTail = ResticJsonParser::tailErrorOutput($reprobeLogs);
+
+                    throw new \RuntimeException('A repository already exists at this path with a different password. A legacy record deleted before the tombstone must use the recovery kit or have the remote repository deleted manually. (Probe error: '.$reprobeTail.')');
                 }
 
                 $errorTail = ResticJsonParser::tailErrorOutput($initLogs);
@@ -113,6 +126,9 @@ class ResticWrapper
             $this->probe->cleanupContainer($server, $probeContainer);
             if (is_string($initContainer)) {
                 $this->probe->cleanupContainer($server, $initContainer);
+            }
+            if (is_string($reprobeContainer)) {
+                $this->probe->cleanupContainer($server, $reprobeContainer);
             }
         }
     }

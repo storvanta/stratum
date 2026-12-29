@@ -1434,3 +1434,4 @@ points you to for this task."* Then name the specific item below. Implement the 
 - 2026-12-27 task-1412 Shared two-child fixture for the retry-semantics tests
 - 2026-12-27 task-1413 Chain-continues test pins the failure summary the run carries
 - 2026-12-27 task-1414 Document why isConnectionCaused and the runAndPoll catch stay separate
+- 2026-12-29 task-1415 Init guard: a transient probe failure no longer reads as a password mismatch
